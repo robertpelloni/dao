@@ -13,6 +13,7 @@ import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
 import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
 import { globalBiometricVerifier } from '../core/biometric';
+import { globalZKP } from '../core/zkp';
 import { HttpOracleFeed } from '../core/feeds';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
@@ -1003,6 +1004,16 @@ if (require.main === module) {
     } catch (err) {
       console.error('[oracle] Auto-refresh failed to start:', err instanceof Error ? err.message : err);
     }
+
+    // ZKP artifact warm-up (Phase 10 optimization): the first prove/verify in
+    // a fresh process downloads the Semaphore artifacts (~15s cold, measured).
+    // Burn that cost at boot so the FIRST USER's ZKP verification isn't the one
+    // that pays it. Fire-and-forget: warmUp never throws and boot must not wait.
+    void globalZKP.warmUp().then(r => {
+      console.log(r.warmed
+        ? `[zkp] Artifacts warmed in ${r.ms}ms.`
+        : `[zkp] Warm-up skipped (${r.error}) — first proof will be slow.`);
+    });
 
     // No Autonomous Watchdog: it was archived to archive/protocol-bot/
     // (2026-11-19). Starting this server must never mutate git.

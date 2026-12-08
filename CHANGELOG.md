@@ -1,3 +1,15 @@
+## [1.1.128] - 2026-12-08
+### Added — Phase 10 complete: ZKP pipeline optimization (last Phase 10 item)
+- **`ZKPManager.warmUp()`** + server boot call: the first prove/verify in a fresh process downloads the Semaphore artifacts (~15s cold, measured vs ~0.5s warm). The cost now lands at BOOT (fire-and-forget, never blocks or fails startup) instead of on the first user's ZKP verification. Live-verified: `[zkp] Artifacts warmed in 1511ms` in the daemon log.
+- **Membership-fingerprint group cache** in `zkp-worker.ts`: the "optimized" worker rebuilt the Merkle tree O(n) on EVERY proof; identical membership now reuses the built Group (bounded cache, eviction on overflow) and ANY membership change rebuilds — a stale tree would mint invalid proofs. String commitments coerce to BigInt at the tree boundary (garbage members fail cleanly instead of corrupting the tree).
+- **`tests/zkpOptimization.test.ts`** (4 tests): cache-hit without rebuild, changed-membership rebuild, cached-group proofs still verify (real Semaphore roundtrips on tiny groups), warmUp's non-fatal contract.
+
+### Fixed
+- **Test bug caught while writing the cache tests**: fake membership strings ('111111111111') don't include the prover's commitment, so `generateProof` correctly rejected them — tests now derive real commitments from real identities. The worker's string→BigInt coercion gap was found by the same failure.
+
+### Known issue (documented)
+- Running `npx jest tests/zkp.test.ts` in ISOLATION leaves jest hanging on open handles (Semaphore artifact-fetch sockets); the full suite exits normally. Use `--forceExit` for isolated ZKP runs (in the runbook). Root cause is external (snarkjs/undici keep-alive); a config-level fix is on TODO.
+
 ## [1.1.127] - 2026-12-08
 ### Added — Phase 10: mobile/biometric verification (WebAuthn-style)
 - **`src/core/biometric.ts`** — `BiometricVerifier`: real security-ceremony logic — challenge issuance with 2-min TTL, **single-use replay protection**, challenge binding (the attestation must echo the exact issued challenge), ceremony-type binding (`webauthn.get`), strict structural validation. What is NOT real (the authenticator signature check) is disclosed in every response (`signatureVerified: false` + disclosure text). New issues supersede old challenges; challenges are user-bound.

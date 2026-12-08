@@ -43,6 +43,34 @@ export class ZKPManager {
     return await verifyProof(proof); // v4: tree depth is carried inside the proof
   }
 
+  /**
+   * Warm the Semaphore artifact cache at boot (Phase 10: ZKP pipeline
+   * optimization).
+   *
+   * WHY: the first prove/verify in a fresh process downloads the official
+   * proving/verification artifacts — measured at ~15s cold on this machine
+   * (the jest run for tests/zkp.test.ts) versus ~0.5s once cached. Without a
+   * warm-up, the FIRST USER's ZKP verification after a daemon restart eats
+   * that cost synchronously. A throwaway 1-member roundtrip at boot moves the
+   * cost to startup where it belongs. Failures are non-fatal: the pipeline
+   * still works cold, just slower — so warmUp returns timing info and never
+   * throws.
+   */
+  async warmUp(): Promise<{ warmed: boolean; ms: number; error?: string }> {
+    const t0 = Date.now();
+    try {
+      const throwaway = new ZKPManager();
+      const identity = throwaway.createIdentity(`warmup-${t0}`);
+      throwaway.addMember(identity.commitment);
+      const proof = await throwaway.prove(identity, 'warmup', 'warmup-scope');
+      await throwaway.verify(proof);
+      return { warmed: true, ms: Date.now() - t0 };
+    } catch (err) {
+      // Do not throw: a warm-up failure must never block the server boot.
+      return { warmed: false, ms: Date.now() - t0, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
   getGroupRoot(): string {
     return this.group.root.toString();
   }

@@ -1,3 +1,42 @@
+# HANDOFF: 2026-12-08 (session 12, v1.1.128) — PHASE 10 COMPLETE
+
+## Current State
+- Version: **1.1.128** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **38 suites / 172 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137 (with ZKP artifact warm-up + oracle scheduler + CoinGecko feed), Vite :5173 (**requires `LIQUIDGOV_API_URL=http://localhost:3137`**). Smoke 13/13.
+- **Phase 10 is DONE** — all items shipped: PWA polish → oracle → oracle scheduling → real feeds → cross-chain routing → biometric ZKP → ZKP pipeline optimization.
+
+## What this session did (1.1.128)
+1. **ZKP artifact warm-up** (`ZKPManager.warmUp()` + boot call): the first prove/verify in a fresh process downloads Semaphore artifacts (~15s cold vs ~0.5s warm, measured). Cost now lands at boot, fire-and-forget. Live: `[zkp] Artifacts warmed in 1511ms`.
+2. **Membership-fingerprint group cache** (`zkp-worker.ts`): was rebuilding the Merkle tree O(n) per proof. Same membership → cached tree (stats exposed via `groupCacheStats()`); changed membership → rebuild (stale trees would mint invalid proofs). Bounded cache with eviction. String→BigInt coercion at the tree boundary.
+3. **`tests/zkpOptimization.test.ts`** (4 tests, real Semaphore roundtrips on tiny groups).
+
+## Non-obvious learnings this session
+- **Benchmarks before optimization**: 3 rounds of prove/verify showed 1335ms → 596ms → 498ms — proving artifacts ARE cached in-process, so the real target was (a) the cross-restart cold download and (b) the worker's O(n) rebuild. Measuring first stopped me from "optimizing" what was already fast.
+- **Fake test members break real proofs**: `'111111111111'`-style membership strings don't contain the prover's commitment, so generateProof correctly rejected them. Real commitments from real `Identity(seed)` objects fixed it — and exposed a genuine gap (worker passed strings where Semaphore needs BigInt).
+- **`--detectOpenHandles` can itself hang** past any sane budget when the handle is inside snarkjs/undici artifact machinery. Pragmatic call: document `--forceExit` for isolated ZKP runs (full suite exits fine) + TODO for a config fix.
+- **Edit-tool content drift**: an oldText built from a stale read failed on `(2026-11-19)` parens I'd dropped from a comment. Re-read with `cat -A`-style precision before retrying. Also: PARTIAL APPLY means exactly one edit landed — verify with grep before assuming.
+- **Third orphan-daemon occurrence**: `✗ START FAILED: [FATAL] Port 3137 is already in use` + netstat reclaim. Now a `tray restart` TODO item (automate the sequence).
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Next milestone: pull from ROADMAP.md (Phase 10 complete).
+3. Backlog: `tray restart`, jest open-handle fix, `server.ts` route split, `VALID_TRANSITIONS_UI` dedup.
+
+## Runbook (UPDATED — ZKP note)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 38 suites / 172 tests
+npx jest tests/zkp.test.ts --forceExit      # isolated ZKP runs need --forceExit (open handles)
+PORT=3137 npx ts-node scripts/tray.ts start  # ✓/✗ (orphan on port? netstat-reclaim first)
+bash scripts/smoke-routes.sh                 # run after EVERY restart
+grep "\[zkp\]" daemon.log                    # warm-up proof: "Artifacts warmed in ...ms"
+cd frontend && npm run build
+LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort   # env REQUIRED or /api 502s
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 11, v1.1.127)
 
 ## Current State
