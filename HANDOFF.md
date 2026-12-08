@@ -602,3 +602,21 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Convert core-module logs (oracle/zkp/crowdfunding console.* in src/core) to the logger incrementally.
 - Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits).
+
+---
+
+## Session: Phase 11 Production Hardening Pass 5 — v1.1.134 (2026-12-08, cycle 27)
+### Shipped
+- **Core runtime logging conversion complete** (33 call sites, 10 files): governanceCycle, crowdfunding, identity, storage, triage, network, proposalStateMachine, security, tasks, bridge/relayer, chains/bridge — all JSON-structured with domain fields. Bracket literals preserved verbatim in msg ([SUNSET]/[SECURITY]/[GOVERNANCE]/[MOCK IPFS]/[TriageAgent]/[NetworkManager]/[AUTONOMOUS EXECUTION]/[PAYLOAD]/[ACTION]/[EXECUTION AUDIT]/[SecurityEngine]/[Relayer]/[MultiChainBridge]).
+- **Deliberate exemptions with rationale**: src/core/zkp-worker.ts (browser Worker — process.stdout does not exist there; console is correct) and src/cli/simulate.ts (console output IS the CLI UX).
+- **Bind-check window 20s → 45s** after a SECOND live near-miss (loaded machine reached 'listening at' at ~t+17s; last read just missed). Verified live: "✓ OK: Server bound and listening."
+- Triage emergency line elevated info→warn (anomaly detector firing). All other levels mapped 1:1.
+- **197/197 tests green** (40 suites), smoke 13/13, structured access lines verified live.
+
+### Traps reinforced
+- LSP pi-lens snapshots lag multi-edit batches: TS2304/require findings at drifting line numbers (95→101→22) were all stale; `npm run build:backend` + `tsc --noEmit` is the authority (both exited 0 while the lens still complained).
+- Boot-time polling needs real margin: under load the ZKP import graph pushes 'listening at' to t+17s+; check windows measured against happy-path timings have zero margin.
+- TS6305 = stale .tsbuildinfo cache class — clear regenerable caches, never built binaries.
+
+### Next
+- Phase 10 backlog (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits) or production hardening pass 6 (log shipping/retention, /metrics dashboards).
