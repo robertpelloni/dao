@@ -75,12 +75,56 @@ export class DaemonController {
     }
   }
 
+  /**
+   * Reclaim OUR OWN orphaned daemon from the port before starting a new one.
+   *
+   * WHY: the orphan scenario hit THREE times on 2026-12-08 — the pidfile was
+   * git-tracked, so `git checkout -- .daemon.pid` kept restoring a STALE pid;
+   * stopDaemon then targeted a dead PID ("not currently active") while the
+   * real daemon held the port and start died with [FATAL] EADDRINUSE.
+   * (The pidfile is now untracked — this reclaim is the belt-and-braces for
+   * any future desync like a crashed stop or a reboot mid-flight.)
+   *
+   * SAFETY: only kills a process whose command line is OUR server entry
+   * (dist/api/server.js or src/api/server.ts). A foreign owner of the port
+   * (e.g. the other project on :3000) is reported and left untouched.
+   */
+  private static reclaimPortIfOurs(): void {
+    const port = process.env.PORT || '3000';
+    try {
+      // PowerShell: resolve the port's owner PID, then inspect its command
+      // line (the WMIC-free identity probe documented in the runbook).
+      const script = `$c = Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1; if ($c) { $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($c.OwningProcess)"; Write-Output ($c.OwningProcess.ToString() + '|' + $p.CommandLine) }`;
+      const out = execSync(`powershell -NoProfile -Command "${script.replace(/"/g, '\"')}"`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      if (!out) return; // port free — nothing to reclaim
+      const [pid, cmdline = ''] = out.split('|');
+      const isOurs = /dist[\\/]api[\\/]server\.js|src[\\/]api[\\/]server\.ts/.test(cmdline);
+      if (!isOurs) {
+        console.warn(`[DaemonController] Port ${port} is held by PID ${pid} which is NOT the LiquidGov daemon — leaving it untouched.`);
+        console.warn(`[DaemonController] Owner command line: ${cmdline.slice(0, 120)}`);
+        return;
+      }
+      console.log(`[DaemonController] Reclaiming port ${port} from orphaned daemon PID ${pid}...`);
+      process.kill(Number(pid), 'SIGTERM');
+      // Give the OS a beat to release the socket (synchronous — same CLI-exit
+      // constraint as the bind check below).
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+      console.log('[DaemonController] Port reclaimed.');
+    } catch {
+      // Reclaim is best-effort: if the probe fails we still try to start and
+      // the bind check below reports the truth.
+    }
+  }
+
   static startDaemon() {
     const status = this.getStatus();
     if (status.running) {
       console.log(`[DaemonController] Daemon is already running with PID ${status.pid}`);
       return;
     }
+
+    // Self-heal the orphan case before spawning (see reclaimPortIfOurs).
+    this.reclaimPortIfOurs();
 
     console.log('[DaemonController] Launching LiquidGov backend daemon...');
     const outStream = fs.openSync(LOG_FILE, 'a');
@@ -167,9 +211,12 @@ export class DaemonController {
   static restartDaemon() {
     console.log('[DaemonController] Restarting daemon...');
     this.stopDaemon();
-    setTimeout(() => {
-      this.startDaemon();
-    }, 1000);
+    // SYNCHRONOUS delay — the old `setTimeout(() => this.startDaemon(), 1000)`
+    // silently never ran: the tray CLI exits before the timer fires (the exact
+    // trap documented in startDaemon's bind check). So `restart` used to only
+    // STOP. Atomics.wait keeps the process alive without dependencies.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+    this.startDaemon();
   }
 
   static showLogs(lines: number = 20) {

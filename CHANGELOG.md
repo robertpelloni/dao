@@ -1,3 +1,12 @@
+## [1.1.129] - 2026-12-08
+### Fixed — daemon lifecycle: the orphan mystery solved (root cause found)
+- **`.daemon.pid` was git-tracked** (listed in `.gitignore`, but ignore rules don't untrack). Every release step `git checkout -- .daemon.pid` restored a STALE pid → `stopDaemon` targeted a dead PID ("not currently active") → the real daemon kept the port → `start` died with `[FATAL] EADDRINUSE`. This was behind the THREE orphan incidents of 2026-12-08. Now untracked (`git rm --cached`) — it is runtime process state, not documentation.
+- **`restartDaemon` only ever STOPPED**: it scheduled `startDaemon` in a `setTimeout`, but the tray CLI exits before timers fire — the exact trap `startDaemon`'s own bind-check comments warn about. Now synchronous (`Atomics.wait` between stop and start). Live-verified: terminate → relaunch → `✓ OK: Server bound and listening`.
+- **Self-healing port reclaim** (`reclaimPortIfOurs`): before spawning, if the target port is held, the tray identifies the owner via the CIM command-line probe and KILLS it only when it is our own `dist/api/server.js`/`src/api/server.ts` process — foreign port owners are reported and left untouched. Live-verified: pidfile deleted + orphan holding the port → `start` reclaimed and rebound automatically.
+
+### Changed
+- `ROADMAP.md` Phase 10 checklist synced to reality: four shipped items (cross-chain treasury routing, ZKP pipeline optimization, external oracle, PWA deployment) now carry their version references. Only the native mobile app remains (far-horizon Tier 3).
+
 ## [1.1.128] - 2026-12-08
 ### Added — Phase 10 complete: ZKP pipeline optimization (last Phase 10 item)
 - **`ZKPManager.warmUp()`** + server boot call: the first prove/verify in a fresh process downloads the Semaphore artifacts (~15s cold, measured vs ~0.5s warm). The cost now lands at BOOT (fire-and-forget, never blocks or fails startup) instead of on the first user's ZKP verification. Live-verified: `[zkp] Artifacts warmed in 1511ms` in the daemon log.

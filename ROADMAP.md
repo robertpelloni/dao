@@ -57,13 +57,19 @@ more than that.
 - [x] Mobile PWA Hardening: Valid iconography and real-time system notifications for critical events.
 - [x] File Storage: **mock** IPFS provider for content-addressed specs and evidence. *(Mock — the word was already in the item; it is not decentralized storage.)*
 
-## Phase 10: The Sovereign Internet (Future)
-- [ ] Native Mobile App (iOS/Android) with biometric ZKP signers.
-- [ ] Cross-chain Treasury Routing (Bridge Integration).
+## Phase 10: The Sovereign Internet
+- [ ] Native Mobile App (iOS/Android) with biometric ZKP signers. *(far-horizon; the WebAuthn-style biometric factor shipped — see below)*
+- [x] Cross-chain Treasury Routing (Bridge Integration) — **shipped 2026-12-08 (1.1.126)**: `src/chains/ledger.ts` `ChainLedger` (local-ledger routing with conservation + validation), `GET /bridge/treasury` (per-chain breakdown + oracle USD equivalents), `POST /bridge/route`, `TreasuryRouting` card, 8 tests.
 - [x] Automated Jury Selection via On-chain VRF — **shipped 2026-12-08 (1.1.121)**: `src/core/vrf.ts` (HMAC-transcript mock VRF, deterministic + publicly verifiable), API draw/verify routes, `JuryPanel` UI with PASS/FAIL audit, 9 tests. Production upgrade path (Chainlink VRF / RANDAO) is localized to `generateJurySeed`/`selectJury`.
-- [ ] Production-grade ZKP Circuit optimization.
-- [ ] External Oracle integration (Real-world data feeds).
-- [ ] Mobile App (PWA) deployment.
+- [x] Production-grade ZKP Circuit optimization — **shipped 2026-12-08 (1.1.128)**: artifact warm-up at boot (15s cold cost moved off the first user), membership-fingerprint group cache (O(n)-per-proof rebuild eliminated), BigInt tree boundary, 4 tests.
+- [x] External Oracle integration (Real-world data feeds) — **shipped 2026-12-08 (1.1.123 + 1.1.125)**: `src/core/oracle.ts` (median aggregation, confidence, staleness), `src/core/feeds.ts` `HttpOracleFeed` (CoinGecko, bulk fetch), `OracleScheduler` (5-min auto-refresh), `OraclePanel`, 25 tests.
+- [x] Mobile App (PWA) deployment — **shipped 2026-12-08 (1.1.122)**: `PwaStatus` install prompt + offline banner, workbox service worker, verified live via CDP.
+- [x] Mobile/biometric verification factor — **shipped 2026-12-08 (1.1.127)**: `src/core/biometric.ts` (WebAuthn-style ceremony: real challenge TTL + single-use replay protection, disclosed simulated signature check), real `navigator.credentials.get` UI ceremony, 9 tests.
+
+> Phase 10 board status (2026-12-08): all short-horizon items complete. The
+> only open item is the native mobile app (far-horizon Tier 3 — needs app
+> store infra, not just code). Next milestone should be defined from the
+> product vision: production deployment hardening or real contract integration.
 
 <!-- Deduplicated 2026-11-17: a second, conflicting "Phase 7: Infrastructure &
      Scalability" and "Phase 8: Mainnet Preparation" block was appended below

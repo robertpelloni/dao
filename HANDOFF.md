@@ -1,3 +1,42 @@
+# HANDOFF: 2026-12-08 (session 13, v1.1.129)
+
+## Current State
+- Version: **1.1.129** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **38 suites / 172 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137 (self-healing tray), Vite :5173 (**requires `LIQUIDGOV_API_URL=http://localhost:3137`**). Smoke 13/13.
+
+## What this session did (1.1.129) — ORPHAN MYSTERY SOLVED
+1. **Root cause of the three orphan-daemon incidents**: `.daemon.pid` was GIT-TRACKED (it sat in `.gitignore`, but ignore rules don't untrack existing files). Every release's `git checkout -- .daemon.pid` restored a STALE pid → `stopDaemon` targeted a dead PID → the live daemon kept the port → `start` died on `[FATAL] EADDRINUSE`. Fixed with `git rm --cached .daemon.pid` (runtime process state, not documentation).
+2. **`restartDaemon` only ever STOPPED**: `setTimeout(() => startDaemon(), 1000)` never fires because the tray CLI exits first — the same trap `startDaemon`'s own bind-check comments document. Now synchronous via `Atomics.wait`.
+3. **`reclaimPortIfOurs()`** self-heals any future desync: identity-checked kill (CIM command line must match OUR `dist/api/server.js`/`src/api/server.ts`), foreign port owners reported and untouched. Live-verified both flows.
+4. **`ROADMAP.md` Phase 10 checklist synced** to shipped reality (4 items carried stale `[ ]`).
+
+## Non-obvious learnings this session
+- **A `.gitignore` entry does NOT untrack a file** — `git ls-files --error-unmatch` is the definitive check. Tracked runtime state (pidfiles, lockfiles) silently poisons release scripts that `git checkout --` it.
+- **The setTimeout-in-CLI trap has now bitten TWICE in one file** (bind check + restart). Repo rule: anything a CLI must do before exiting is SYNCHRONOUS (`Atomics.wait` for delays) or it silently doesn't happen.
+- **Kill-by-identity, never kill-by-port**: the reclaim checks the owning process's command line against OUR server entry points before SIGTERM — the :3000 foreign node process must never be collateral.
+- A mis-serialized edit batch (edits as string instead of array) fails validation loudly — re-send with proper structure; no partial state to clean up.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Next milestone needs DEFINING (Phase 10 short-horizon board is clean; candidates in TODO: production deployment hardening, real contract integration, external-audit prep).
+3. Backlog: jest open-handle fix (isolated ZKP runs), `server.ts` route split, `VALID_TRANSITIONS_UI` dedup.
+
+## Runbook (UPDATED — tray is now self-healing)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 38 suites / 172 tests
+npx jest tests/zkp.test.ts --forceExit      # isolated ZKP runs need --forceExit
+PORT=3137 npx ts-node scripts/tray.ts restart  # stop + reclaim + start + bind check, all in one
+bash scripts/smoke-routes.sh                 # run after EVERY restart
+grep -E "\[zkp\]|Reclaim" daemon.log         # warm-up + reclaim evidence
+cd frontend && npm run build
+LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort   # env REQUIRED or /api 502s
+# release note: .daemon.pid is UNTRACKED since 1.1.129 — never `git checkout --` it
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 12, v1.1.128) — PHASE 10 COMPLETE
 
 ## Current State
