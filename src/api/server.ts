@@ -307,8 +307,24 @@ app.post('/users/:id/welcome', (req: Request, res: Response) => {
 
 app.post('/proposals', (req: Request, res: Response) => {
   const data = req.body;
+  // Required-field validation (added 2026-12-08): previously any body was
+  // accepted and a missing `id` silently created an unaddressable proposal
+  // (surfaced when a test sent generic field names and got a 201 with
+  // id: undefined). The dashboard ProposalForm sends all of these fields, so
+  // tightening the contract breaks nothing in the UI.
+  const missing = ['title', 'abstract', 'detailedSpecs', 'proposerId', 'committeeId']
+    .filter(f => !data[f] || typeof data[f] !== 'string');
+  if (missing.length > 0) {
+    return res.status(400).json({ error: `Missing or invalid required fields: ${missing.join(', ')}` });
+  }
+  if (typeof data.totalTargetBudget !== 'number' || data.totalTargetBudget <= 0) {
+    return res.status(400).json({ error: 'totalTargetBudget must be a positive number' });
+  }
+  // The id is server-authoritative when omitted; the UI's client-generated id
+  // is accepted for backward compatibility but must at least be a real string.
+  const proposalId = data.id || `prop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const proposal: Proposal = {
-    id: data.id,
+    id: proposalId,
     title: data.title,
     abstract: data.abstract,
     detailedSpecs: data.detailedSpecs,

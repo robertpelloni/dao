@@ -1,3 +1,15 @@
+## [1.1.119] - 2026-12-08
+### Added
+- **Dashboard user switcher** (header): the dashboard ran as hardcoded `useDashboard('alice')`, making the unverified→verified journey only testable via curl. The new selector swaps the entire dashboard context (identity, voting rights, delegations, transactions) for any citizen; verified live end-to-end via CDP (bob → gate disabled + tooltip → PoH verify → gate opens).
+
+### Fixed
+- **`POST /proposals` accepted garbage**: any body passed and a missing `id` silently created an unaddressable proposal (a test got 201 with `id: undefined`). Now validates required string fields (`title`, `abstract`, `detailedSpecs`, `proposerId`, `committeeId`), requires a positive `totalTargetBudget`, and generates a server-side id when omitted. The dashboard `ProposalForm` already sends the full contract, so nothing in the UI changed.
+- `tests/docker.e2e.test.ts` was posting without `detailedSpecs` — exactly the contract drift the new validation exists to surface; payload corrected (was: passing against a lax contract).
+- Dead pre-consolidation leftovers removed from `App.tsx` (unused `Users`/`Shield`/`Activity` icons, unused `setActiveTab`).
+
+### Known gap (documented)
+- Identity profiles are in-memory only (`IdentityManager.profiles` Map) while store users persist in sqlite — a daemon restart silently resets everyone to unverified (observed live: alice showed Unverified after the 1.1.119 daemon cycle). Persistence for identity profiles is the top candidate for the next pass.
+
 ## [1.1.118] - 2026-12-08
 ### Added — Phase 9 cross-chain modules finally wired end-to-end
 - **`src/bridge/relayer.ts` + `src/chains/bridge.ts` had zero routes, zero UI, zero tests** — an entire ROADMAP phase was invisible. New `src/api/routes/bridge.ts` (`/bridge/status`, `/connect`, `/sync-reputation`, `/relay-delegation`, `/sync-treasury`, `/execute-payload`, `/verify-identity`, `/bridge-delegation`) with field validation (400), honest refusals where the stubs would silently no-op (404 unknown delegator/proposal, 409 relayer rejection), and a `stub: true` disclosure flag on every simulated result so mock output can't be mistaken for real cross-chain activity.

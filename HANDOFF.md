@@ -1,3 +1,40 @@
+# HANDOFF: 2026-12-08 (session 3, v1.1.119)
+
+## Current State
+- Version: **1.1.119** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **29 suites / 114 tests** green (was 111 — +3 proposal-validation regressions). Backend + frontend builds clean.
+- Services running: daemon :3137 (tray-managed, BelowNormal), Vite :5173.
+
+## What this session did (1.1.119)
+1. **`POST /proposals` hardened**: required string fields (`title`, `abstract`, `detailedSpecs`, `proposerId`, `committeeId`), positive `totalTargetBudget`, server-side id when omitted. Previously any body passed and a missing id created an unaddressable proposal. Regression tests added — immediately caught `tests/docker.e2e.test.ts` posting without `detailedSpecs` (contract drift the validation exists to surface).
+2. **Dashboard user switcher** (header `<select>`): `useDashboard` now owns switchable `userId` state; the whole context (identity, votes, delegations, transactions) reloads per citizen. Verified live end-to-end via CDP: bob → vote buttons disabled + tooltip + gate note → PoH verify → refresh → enabled, note gone.
+3. Cleaned dead pre-consolidation leftovers in `App.tsx` (unused icons, unused `setActiveTab`; `activeTab` itself is still read at the legacy proposals block guard).
+
+## Non-obvious learnings this session
+- **Identity profiles are in-memory only** (`IdentityManager.profiles` Map) while store users persist in sqlite: a daemon restart silently resets EVERYONE to unverified (observed live — alice showed Unverified after the cycle). Top TODO item now.
+- **The edit tool corrupted a file once** (`tests/docker.e2e.test.ts` collapsed to a giant whitespace line, TS1127). Fix pattern: `git checkout -- <file>` then re-apply and verify with `wc -l` + region dump before trusting edits.
+- The header refresh button is NOT `header button[0]` (that's the mobile sidebar toggle) — target the `rounded-full` class when driving the UI via CDP.
+- Muse.ai sidebar re-checked 2026-12-08: still **no dao/LiquidGov lane** — the dispatch remains blocked per the guardrail.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked** (above) — needs a dao side chat from the user.
+2. Identity-profile persistence (TODO.md) — next pass candidate.
+3. `verificationScore` semantics inconsistent (0 after verifyHuman, 100 after verifyManually) — TODO.md.
+4. Phase 10 feature pick still open.
+
+## Runbook
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 29 suites / 114 tests
+cd frontend && npm install && npm run build
+PORT=3137 npx ts-node scripts/tray.ts start  # ts-node cold boot can take 120s+ under load
+cd frontend && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+# If page POSTs hang but curl works: stale Vite/sockets — restart backend AND Vite, open a FRESH tab.
+node scripts/cdp-eval.mjs <targetId> -    # one-shot eval (stdin); async/promise evals do NOT resolve
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 2, v1.1.118)
 
 ## Current State

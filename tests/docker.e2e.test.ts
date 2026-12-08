@@ -40,6 +40,7 @@ describe('Phase 10: API E2E Integration Suite', () => {
         id: proposalId,
         title: 'Docker E2E Proposal',
         abstract: 'Testing via HTTP',
+        detailedSpecs: 'End-to-end lifecycle test proposal created via the HTTP API',
         proposerId: 'alice',
         committeeId: 'General',
         totalTargetBudget: 5000,

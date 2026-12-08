@@ -3,7 +3,12 @@ import { io } from 'socket.io-client';
 import api from '../api/client.js';
 import { User, Proposal, Committee, GovernanceCycle } from '../../../src/models/types.js';
 
-export function useDashboard(userId: string) {
+export function useDashboard(initialUserId: string) {
+  // Switchable user context: the dashboard used to hardcode 'alice' at the
+  // call site, which made multi-user flows (unverified -> verified vote-gate
+  // journey) impossible to exercise without curl. switchUser() changes this
+  // state and every fetch below re-runs via the fetchData dependency.
+  const [userId, setUserId] = useState(initialUserId);
   const [user, setUser] = useState<User | null>(null);
   const [isVerified, setIsVerified] = useState(false);
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -99,6 +104,8 @@ export function useDashboard(userId: string) {
 
   return {
     user,
+    userId,
+    switchUser: setUserId,
     isVerified,
     proposals,
     committees,

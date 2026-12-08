@@ -103,4 +103,31 @@ describe('API hardening (verify-human contract + CORS allowlist)', () => {
     expect(auto.status).toBe(201);
     expect(auto.body.proposal?.id).toBeDefined();
   });
+
+  test('POST /proposals rejects missing required fields with 400 (was: silently created garbage)', async () => {
+    // Regression: the route used to accept any body; a test sending generic
+    // field names got 201 with id: undefined — an unaddressable proposal.
+    const res = await request(app).post('/proposals').set(auth())
+      .send({ title: 'Only a title' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('abstract');
+    expect(res.body.error).toContain('proposerId');
+  });
+
+  test('POST /proposals rejects a non-positive budget with 400', async () => {
+    const res = await request(app).post('/proposals').set(auth())
+      .send({ title: 'T', abstract: 'A', detailedSpecs: 'S', proposerId: 'h-alice',
+              committeeId: 'General', totalTargetBudget: 0 });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('totalTargetBudget');
+  });
+
+  test('POST /proposals generates a server-side id when omitted', async () => {
+    const res = await request(app).post('/proposals').set(auth())
+      .send({ title: 'No id given', abstract: 'A', detailedSpecs: 'S', proposerId: 'h-alice',
+              committeeId: 'General', totalTargetBudget: 100 });
+    expect(res.status).toBe(201);
+    expect(res.body.id).toMatch(/^prop-/);
+    expect(res.body.status).toBe('DRAFT');
+  });
 });

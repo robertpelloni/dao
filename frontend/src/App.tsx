@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Layout, Globe, Users, FileText, Shield, RefreshCw, ChevronLeft, Activity, Plus, X, Info } from 'lucide-react'
+import { Layout, Globe, FileText, RefreshCw, ChevronLeft, Plus, X, Info } from 'lucide-react'
 import { IdentityWidget } from './components/IdentityWidget.js'
 import { ProposalList } from './components/ProposalList.js'
 import { TreasuryDashboard } from './components/TreasuryDashboard'
@@ -14,7 +14,9 @@ import { useDashboard } from './hooks/useDashboard.js'
 import { Milestone } from '../../src/models/types.js'
 
 function App() {
-  const [activeTab, setActiveTab] = useState('proposals')
+  // activeTab is read below (guards the legacy proposals block) but never
+  // written since the dashboard consolidated to single-page sections.
+  const [activeTab] = useState('proposals')
   const [showForm, setShowForm] = useState(false)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const {
@@ -32,7 +34,9 @@ function App() {
     selectedProposal,
     setSelectedProposalId,
     loading,
-    refresh
+    refresh,
+    userId,
+    switchUser
   } = useDashboard('alice')
 
   return (
@@ -68,6 +72,21 @@ function App() {
               {isVerified ? 'Verified' : 'Unverified'}
             </p>
           </div>
+          {/* User switcher: the dashboard runs as one citizen at a time; this
+              select swaps the whole dashboard context (profile, votes,
+              delegations, transactions) so the unverified -> verified journey
+              is demoable interactively instead of API-only. */}
+          <select
+            value={userId}
+            onChange={(e) => switchUser(e.target.value)}
+            title="Switch the acting user — the entire dashboard (identity, voting rights, delegations) reloads for the selected citizen"
+            aria-label="Switch acting user"
+            className="w-28 bg-white border border-slate-200 text-slate-700 text-xs font-bold px-2 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer"
+          >
+            {(allUsers.length > 0 ? allUsers.map(u => u.id) : [userId]).map(id => (
+              <option key={id} value={id}>{id}</option>
+            ))}
+          </select>
           <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white shadow-sm font-black border-2 border-white">
             {user?.name?.[0] || 'G'}
           </div>
