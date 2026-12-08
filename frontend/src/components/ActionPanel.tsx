@@ -1,7 +1,23 @@
 import React, { useState } from 'react';
-import { Proposal, User } from '../../../src/models/types.js';
-import { ThumbsUp, ThumbsDown, DollarSign, CheckCircle2, UserPlus, Info } from 'lucide-react';
+import { Proposal, ProposalStatus, User } from '../../../src/models/types.js';
+import { ThumbsUp, ThumbsDown, DollarSign, CheckCircle2, UserPlus, Info, GitBranch, Banknote } from 'lucide-react';
 import api from '../api/client.js';
+
+// Mirror of VALID_TRANSITIONS in src/core/proposalStateMachine.ts. That module
+// imports the sqlite-backed globalStore, so it cannot be bundled into the
+// frontend; the server remains the enforcement authority and rejects illegal
+// transitions with 400 regardless of what this map says.
+const VALID_TRANSITIONS_UI: Record<ProposalStatus, ProposalStatus[]> = {
+  'DRAFT': ['SPONSORED', 'EMERGENCY'],
+  'EMERGENCY': ['ACTIVE_VOTING', 'FAST_TRACKED', 'REJECTED'],
+  'FAST_TRACKED': ['FUNDED', 'REJECTED'],
+  'SPONSORED': ['ACTIVE_VOTING', 'REJECTED'],
+  'ACTIVE_VOTING': ['FUNDED', 'REJECTED'],
+  'FUNDED': ['IN_PROGRESS', 'REJECTED'],
+  'REJECTED': [],
+  'IN_PROGRESS': ['COMPLETED', 'REJECTED'],
+  'COMPLETED': []
+};
 
 interface ActionPanelProps {
   proposal: Proposal;
@@ -14,6 +30,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onActi
   const [contribution, setContribution] = useState(10);
   const [tokenSymbol, setTokenSymbol] = useState('USD');
   const [loading, setLoading] = useState(false);
+  const [targetStatus, setTargetStatus] = useState<ProposalStatus | ''>('');
 
   if (!user) return null;
 
@@ -75,6 +92,39 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onActi
     }
   };
 
+  // Releases verified milestone funds via the crowdfunding engine
+  // (POST /proposals/:id/release-milestone). Previously unreachable from the UI:
+  // milestones could be jury-verified but their funds never released.
+  const handleReleaseMilestone = async (milestoneId: string) => {
+    try {
+      setLoading(true);
+      const res = await api.post(`/proposals/${proposal.id}/release-milestone`, { milestoneId });
+      if (!res.data?.success) alert('Release refused: milestone quorum not yet met or already released.');
+      onAction();
+    } catch (err) {
+      alert('Milestone release failed: ' + (err as any).response?.data?.error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Manual lifecycle transition (POST /proposals/:id/transition). The server
+  // validates against the same state machine and returns 400 on illegal moves.
+  const handleTransition = async () => {
+    if (!targetStatus) return;
+    try {
+      setLoading(true);
+      await api.post(`/proposals/${proposal.id}/transition`, { status: targetStatus });
+      setTargetStatus('');
+      onAction();
+    } catch (err) {
+      alert('Transition failed: ' + (err as any).response?.data?.error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const legalTargets = VALID_TRANSITIONS_UI[proposal.status] ?? [];
   const showJurySection = proposal.status === 'FUNDED' || proposal.status === 'IN_PROGRESS';
 
   return (
@@ -203,6 +253,43 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onActi
            </button>
         )}
 
+        {/* Lifecycle Transition Section — drives the proposal state machine directly */}
+        <section className="border-t pt-6">
+          <div className="flex justify-between items-center mb-4">
+            <h4 className="font-bold flex items-center gap-2 text-slate-800">
+              <GitBranch size={18} className="text-amber-500" />
+              Lifecycle Transition
+            </h4>
+            <div className="group relative">
+              <Info size={14} className="text-slate-300 cursor-help" />
+              <div className="absolute bottom-full right-0 mb-2 w-64 p-2 bg-slate-800 text-white text-[10px] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+                Moves the proposal through the governance state machine (DRAFT → SPONSORED → ACTIVE_VOTING → FUNDED → IN_PROGRESS → COMPLETED). Illegal jumps are rejected by the server.
+              </div>
+            </div>
+          </div>
+          {legalTargets.length === 0 ? (
+            <p className="text-xs text-center text-slate-400 font-medium italic">No further transitions from {proposal.status}.</p>
+          ) : (
+            <div className="flex gap-2">
+              <select
+                value={targetStatus}
+                onChange={(e) => setTargetStatus(e.target.value as ProposalStatus | '')}
+                className="flex-1 border rounded-xl px-3 py-2 bg-white text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-amber-500 outline-none"
+              >
+                <option value="">Select target state…</option>
+                {legalTargets.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+              <button
+                disabled={loading || !targetStatus}
+                onClick={handleTransition}
+                className="bg-amber-500 text-white font-bold px-4 py-2 rounded-xl hover:bg-amber-600 transition-colors disabled:opacity-50 text-sm"
+              >
+                Apply
+              </button>
+            </div>
+          )}
+        </section>
+
         {showJurySection && (
           <section className="border-t pt-6">
             <h4 className="font-bold flex items-center gap-2 text-slate-800 mb-4">
@@ -225,6 +312,15 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onActi
                       {(m as any).juryVotes?.includes(user.id) ? 'Voted' : 'Verify'}
                     </button>
                   </div>
+                  {/* Release pays out this milestone's target budget once jury quorum is met */}
+                  <button
+                    disabled={loading}
+                    onClick={() => handleReleaseMilestone(m.id)}
+                    title="Release this milestone's funds from escrow once jury quorum is met"
+                    className="w-full mt-2 flex items-center justify-center gap-1.5 text-xs bg-white border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded-lg font-bold hover:bg-indigo-100 disabled:opacity-50"
+                  >
+                    <Banknote size={13} /> Release Funds
+                  </button>
                 </div>
               ))}
               {proposal.milestones.every(m => m.isCompleted) && (

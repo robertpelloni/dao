@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 // @ts-ignore
 import * as d3 from 'd3';
-import axios from 'axios';
+// Shared axios client (baseURL '/api' + JWT interceptor). The previous raw
+// axios call hardcoded http://localhost:3000, which broke any deployment where
+// the API is not on localhost:3000 and bypassed auth entirely.
+import api from '../api/client';
 import { TrendingUp } from 'lucide-react';
 
 interface TrendData {
@@ -17,7 +20,8 @@ export const CycleTrends = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await axios.get('http://localhost:3000/api/governance/trends');
+        // Server route: GET /governance/trends (server.ts) -> historical cycle metrics.
+        const res = await api.get('/governance/trends');
         setData(res.data);
       } catch (err) {
         console.error('Failed to fetch trends', err);

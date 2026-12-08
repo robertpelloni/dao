@@ -52,6 +52,13 @@
 - **`build:backend` must stay src-only** (`tsconfig.build.json`): plain `tsc` over the repo compiles tests into `dist/` and fails on test-only types.
 - **Subject pools live beside token pools** in `TreasuryManager` (`${token}::${subject}` keys); token-only callers and tests are untouched. Committee sunset and `REALLOCATE_FUNDS` depend on them.
 
+## Version 1.1.114: Green Baseline + Full UI Wiring (2026-12-07)
+- **Stale `node_modules` is the hidden build-breaker:** `@semaphore-protocol/proof@3.15.2` sat in `node_modules` while the lockfile resolved v4.14.5 (TS2554 at `zkp.ts:43` — v3 `verifyProof` takes a treeDepth arg, v4 doesn't). When the backend build breaks on a signature nobody touched, diff `node_modules` versions against the lockfile before touching code.
+- **npm 11 `allowScripts` gate:** `better-sqlite3`'s `node-gyp rebuild` is blocked on install; `npm rebuild better-sqlite3` is now a required step of the runbook after every clean install.
+- **The frontend may not import `src/core/*` modules that touch `globalStore`** (they drag better-sqlite3 into the browser bundle). `ActionPanel` carries a mirrored `VALID_TRANSITIONS_UI` map; the server remains the enforcement point. A future `src/shared/` types-only module would remove the duplication (tracked in TODO).
+- **Jest on this workstation must budget for load:** multiple agents run concurrently, so real-crypto suites (zkp groth16 roundtrip 8-40s) flake at Jest's 5s default. Global `testTimeout: 30000` + 120s for the zkp roundtrip; assertions remain unmocked.
+- **13 backend endpoints had no UI at all** (lifecycle transitions, milestone release, PoH verify-human, auto-generate-proposal, auto-provision, security-metrics, identity-analytics, cycles, /summary, treasury pools/intake/allocate). The recurring failure mode from 1.1.112 (contract drift) had a second shape: endpoints that exist but are unreachable. `CycleTrends` also hardcoded `http://localhost:3000` — raw axios outside `api/client.ts` is now a review red flag.
+
 ## Version 1.0.53-1.0.96: The Voluntary State
 - **Fiscal Autonomy:** Targeted Voluntary Taxation ensures that citizens decide exactly where their capital goes. This is implemented via subject-specific matching pools in the treasury.
 - **Economic Power:** Stake-based reputation ($10 USD = 1 Rep) ensures that those who support the system have a material voice in its governance.

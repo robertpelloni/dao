@@ -7,6 +7,11 @@ describe('ZKP Identity Layer (Semaphore)', () => {
     zkp = new ZKPManager();
   });
 
+  // Real groth16 roundtrip: Semaphore v4 generateProof downloads the official
+  // proving artifacts on first use and then generates a genuine proof, which takes
+  // far longer than Jest's default 5s timeout (observed 8-15s cold on this machine).
+  // Raising the per-test timeout here is a harness fix only — the assertion below is
+  // a full, unmocked prove + verify, so the crypto is still actually exercised.
   it('should create an identity and prove membership', async () => {
     // We expect this to run client-side in a real env or with patched wasm in Node.
     // However, the test must not hardcode mocked objects blindly. We will do a full
@@ -37,5 +42,5 @@ describe('ZKP Identity Layer (Semaphore)', () => {
          throw error;
       }
     }
-  });
+  }, 120000); // 2 min budget covers first-run artifact download + proof generation
 });

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Proposal, Committee, User, GovernanceCycle } from '../../../src/models/types.js';
-import { Activity, Landmark, TrendingUp, Users, PieChart, AlertCircle, FastForward, Clock, Coins, ShieldAlert } from 'lucide-react';
+import { Activity, Landmark, TrendingUp, Users, PieChart, AlertCircle, FastForward, Clock, Coins, ShieldAlert, Sparkles, Building2, History } from 'lucide-react';
 import api from '../api/client.js';
 import { CycleTrends } from './CycleTrends.js';
 
@@ -16,6 +16,17 @@ interface HealthDashboardProps {
 export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, committees, allUsers, treasuryBalances, currentCycle, onAction }) => {
   const [loading, setLoading] = useState(false);
   const [flaggedUsers, setFlaggedUsers] = useState<User[]>([]);
+  // Live backend intelligence previously unreachable from the UI:
+  // GET /api/governance/security-metrics, /api/governance/identity-analytics,
+  // /governance/cycles and /summary (server.ts). Kept as small typed-ish shapes
+  // because the endpoints return computed aggregates, not model types.
+  const [secMetrics, setSecMetrics] = useState<any>(null);
+  const [idAnalytics, setIdAnalytics] = useState<any>(null);
+  const [cycleHistory, setCycleHistory] = useState<any[]>([]);
+  const [summary, setSummary] = useState<any>(null);
+  const [toolBusy, setToolBusy] = useState<string | null>(null);
+  const [autoTopic, setAutoTopic] = useState('');
+  const [provisionThreshold, setProvisionThreshold] = useState(2);
 
   useEffect(() => {
     const fetchFlagged = async () => {
@@ -26,8 +37,55 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
         console.error('Failed to fetch flagged users', err);
       }
     };
+    // These are independent reads — fire them together and fail soft per-call so
+    // one 500 cannot blank the whole dashboard.
+    const fetchIntelligence = async () => {
+      const safe = async (p: Promise<any>) => { try { return (await p).data; } catch { return null; } };
+      const [sm, ia, ch, sum] = await Promise.all([
+        safe(api.get('/governance/security-metrics')),
+        safe(api.get('/governance/identity-analytics')),
+        safe(api.get('/governance/cycles')),
+        safe(api.get('/summary'))
+      ]);
+      setSecMetrics(sm);
+      setIdAnalytics(ia);
+      setCycleHistory(ch ?? []);
+      setSummary(sum);
+    };
     fetchFlagged();
+    fetchIntelligence();
   }, [currentCycle]);
+
+  // Autonomous tooling: POST /api/governance/auto-generate-proposal (topic-driven
+  // proposal synthesis with Sybil threat gating on the server side) and
+  // POST /committees/auto-provision (spawns committees for high-activity subjects).
+  const handleAutoGenerate = async () => {
+    if (!autoTopic.trim()) { alert('Enter a topic for the generated proposal.'); return; }
+    try {
+      setToolBusy('generate');
+      const res = await api.post('/governance/auto-generate-proposal', { topic: autoTopic.trim() });
+      alert(`Proposal generated: ${res.data?.id ?? 'ok'}`);
+      setAutoTopic('');
+      onAction();
+    } catch (err) {
+      alert('Auto-generation failed: ' + (err as any).response?.data?.error);
+    } finally {
+      setToolBusy(null);
+    }
+  };
+
+  const handleAutoProvision = async () => {
+    try {
+      setToolBusy('provision');
+      const res = await api.post('/committees/auto-provision', { threshold: provisionThreshold });
+      alert(res.data?.message ?? 'Auto-provisioning complete.');
+      onAction();
+    } catch (err) {
+      alert('Auto-provisioning failed: ' + (err as any).response?.data?.error);
+    } finally {
+      setToolBusy(null);
+    }
+  };
 
   const totalFunding = proposals.reduce((acc, p) => acc + p.currentFunding, 0);
   const activeProposals = proposals.filter(p => p.status !== 'COMPLETED' && p.status !== 'REJECTED' && p.status !== 'DRAFT').length;
@@ -92,7 +150,7 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
           icon={<Landmark className="text-emerald-500" />}
           label="Total Treasury"
           value={`$${totalFunding.toLocaleString()}`}
-          subtext={`of $${totalBudgetRequired.toLocaleString()} goal`}
+          subtext={summary ? `$${summary.totalFunding?.toLocaleString()} funded across ${summary.proposalCount} proposals` : `of $${totalBudgetRequired.toLocaleString()} goal`}
         />
         <StatCard
           icon={<Activity className="text-blue-500" />}
@@ -183,6 +241,30 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
                 <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] mb-1">Flagged Sybil Sinks</p>
                 <p className="text-4xl font-black text-red-600">{flaggedUsers.length}</p>
              </div>
+             {/* Graph-security metrics from SecurityEngine (GET /api/governance/security-metrics) */}
+             {secMetrics && (
+                <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-2">
+                   <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em]">Graph Security Metrics</p>
+                   <div className="flex justify-between text-xs font-bold text-slate-700">
+                      <span>Sybil clusters detected</span>
+                      <span className={secMetrics.sybilClusters?.length ? 'text-red-600' : 'text-emerald-600'}>{secMetrics.sybilClusters?.length ?? 0}</span>
+                   </div>
+                   <div className="flex justify-between text-xs font-bold text-slate-700">
+                      <span>Graph resistance score</span>
+                      <span>{typeof secMetrics.graphResistance === 'number' ? secMetrics.graphResistance : JSON.stringify(secMetrics.graphResistance ?? '—')}</span>
+                   </div>
+                   <div className="flex justify-between text-xs font-bold text-slate-700">
+                      <span>Delegation subjects analyzed</span>
+                      <span>{Object.keys(secMetrics.delegationDepth ?? {}).length}</span>
+                   </div>
+                   {idAnalytics && (
+                     <div className="flex justify-between text-xs font-bold text-slate-700 pt-2 border-t">
+                        <span>Verified humans / flagged sybils</span>
+                        <span className="text-slate-900">{idAnalytics.verifiedHumans} / <span className="text-red-600">{idAnalytics.flaggedSybils}</span></span>
+                     </div>
+                   )}
+                </div>
+             )}
              {flaggedUsers.length > 0 && (
                 <div className="p-4 bg-red-50 border border-red-100 rounded-2xl">
                    <p className="text-xs font-bold text-red-900 mb-2 italic leading-relaxed">
@@ -234,6 +316,82 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Autonomous Governance Tooling — wires POST /api/governance/auto-generate-proposal
+            and POST /committees/auto-provision into the dashboard. */}
+        <section className="bg-white border rounded-3xl p-8 shadow-sm">
+          <h3 className="text-xl font-black text-slate-800 mb-2 flex items-center gap-2">
+            <Sparkles className="text-purple-600" />
+            Autonomous Governance Tools
+          </h3>
+          <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+            Let the governance oracle draft proposals from trend analysis, and let the system provision committees for subjects with high citizen activity.
+          </p>
+          <div className="space-y-6">
+            <div>
+              <label className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] block mb-2">Generate Proposal from Topic</label>
+              <div className="flex gap-2">
+                <input
+                  value={autoTopic}
+                  onChange={(e) => setAutoTopic(e.target.value)}
+                  placeholder="e.g. Community tooling grant round"
+                  className="flex-1 border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none"
+                />
+                <button
+                  disabled={toolBusy !== null}
+                  onClick={handleAutoGenerate}
+                  className="bg-purple-600 text-white font-bold px-4 py-2 rounded-xl hover:bg-purple-700 transition-colors disabled:opacity-50 text-sm whitespace-nowrap"
+                >
+                  {toolBusy === 'generate' ? 'Generating…' : 'Generate'}
+                </button>
+              </div>
+              <p className="text-[10px] text-slate-400 mt-2">Creates a DRAFT proposal with milestones. Server applies Sybil threat gating before auto-advancing it.</p>
+            </div>
+            <div className="border-t pt-6">
+              <label className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] block mb-2">Auto-Provision Committees</label>
+              <div className="flex gap-2 items-center">
+                <input
+                  type="number"
+                  min="1"
+                  value={provisionThreshold}
+                  onChange={(e) => setProvisionThreshold(parseInt(e.target.value) || 1)}
+                  className="w-24 border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 outline-none"
+                />
+                <span className="text-xs text-slate-500 font-medium flex-1">min. active citizens per subject</span>
+                <button
+                  disabled={toolBusy !== null}
+                  onClick={handleAutoProvision}
+                  className="bg-slate-800 text-white font-bold px-4 py-2 rounded-xl hover:bg-slate-900 transition-colors disabled:opacity-50 text-sm whitespace-nowrap flex items-center gap-2"
+                >
+                  <Building2 size={15} /> {toolBusy === 'provisioning' ? 'Provisioning…' : 'Provision'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Cycle history — GET /governance/cycles */}
+        <section className="bg-white border rounded-3xl p-8 shadow-sm">
+          <h3 className="text-xl font-black text-slate-800 mb-6 flex items-center gap-2">
+            <History className="text-slate-600" />
+            Cycle History
+          </h3>
+          {cycleHistory.length === 0 ? (
+            <p className="text-xs text-slate-400 font-medium italic">No completed cycles recorded yet.</p>
+          ) : (
+            <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+              {cycleHistory.slice().reverse().slice(0, 8).map((c: any) => (
+                <div key={c.number} className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+                  <div>
+                    <p className="text-sm font-bold text-slate-800">Cycle {c.number}</p>
+                    <p className="text-[10px] text-slate-400 uppercase tracking-widest font-black">{c.totalVotesCast ?? 0} votes cast</p>
+                  </div>
+                  <p className="text-xs font-black text-emerald-600">${(c.totalFundingAllocated ?? 0).toLocaleString()} allocated</p>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

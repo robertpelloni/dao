@@ -1,0 +1,77 @@
+{
+  "nextId": 7,
+  "tasks": [
+    {
+      "id": "1",
+      "subject": "Repo sync & branch reconciliation (dao + submodules)",
+      "description": "Fetch all, sync upstream, merge feature branches into main both directions, update submodules recursively, keep progress.",
+      "status": "completed",
+      "activeForm": "Syncing repos and reconciling branches",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1796691677790,
+      "updatedAt": 1796696762409
+    },
+    {
+      "id": "2",
+      "subject": "Gap analysis: ROADMAP.md + TODO.md refresh",
+      "description": "Analyze codebase for unfinished work, missing UI wiring, fragile logic; update ROADMAP.md and TODO.md.",
+      "status": "completed",
+      "activeForm": "Analyzing gaps and updating roadmap",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1796691677808,
+      "updatedAt": 1796698128763
+    },
+    {
+      "id": "3",
+      "subject": "Docs & version governance bump",
+      "description": "Update VISION/MEMORY/DEPLOY/IDEAS/CHANGELOG, bump VERSION.md (1.1.114), sync references, commit+push.",
+      "status": "in_progress",
+      "activeForm": "Updating docs and versioning",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1796691677838,
+      "updatedAt": 1796698128891
+    },
+    {
+      "id": "4",
+      "subject": "Build + full test run (backend & frontend)",
+      "description": "npm run build:backend, npm test (30 suites), frontend npm install + build (was blocked by registry TLS earlier). Throttle heavyweight processes below-normal priority.",
+      "status": "completed",
+      "activeForm": "Building and testing",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1796691677865,
+      "updatedAt": 1796696951491
+    },
+    {
+      "id": "5",
+      "subject": "Dashboard/tray audit + Edge CDP/Muse.ai coordination attempt",
+      "description": "Verify dashboard feature coverage/tooltips, tray daemon lifecycle, attempt Edge CDP :9222 audit and Muse.ai coordination; document findings.",
+      "status": "pending",
+      "activeForm": "Auditing dashboard and coordination channels",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1796691677880,
+      "updatedAt": 1796691677880
+    },
+    {
+      "id": "6",
+      "subject": "HANDOFF.md + status report",
+      "description": "Write session handoff, final push, produce the 5-point status report.",
+      "status": "pending",
+      "activeForm": "Writing handoff and report",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1796691677898,
+      "updatedAt": 1796691677898
+    }
+  ]
+}

@@ -1,3 +1,24 @@
+## [1.1.114] - 2026-12-07
+### Added
+- **Full backend→UI wiring pass** (13 previously unreachable endpoints, per the "every feature must be surfaced" standard):
+  - Proposal **Lifecycle Transition** control in `ActionPanel`: legal-target dropdown mirroring `VALID_TRANSITIONS` (server-side state machine stays the enforcement point) driving `POST /proposals/:id/transition`.
+  - **Release Funds** button per milestone in the Jury Verification section (`POST /proposals/:id/release-milestone`) — milestones could be jury-verified before, but funds were never releasable from the UI.
+  - **Verify via Web-of-Trust** button in `IdentityView` (`POST /identity/:id/verify-human`) as the non-ZKP attestation path.
+  - **Autonomous Governance Tools** panel in `HealthDashboard`: topic-driven proposal generation (`POST /api/governance/auto-generate-proposal`) and committee auto-provisioning with activity threshold (`POST /committees/auto-provision`).
+  - **Graph Security Metrics** block in Security & Trust (`GET /api/governance/security-metrics`, `GET /api/governance/identity-analytics`): sybil clusters, graph resistance, delegation-subject coverage, verified-human/flagged-sybil counts.
+  - **Cycle History** panel (`GET /governance/cycles`) and network summary stats (`GET /summary`) in `HealthDashboard`.
+  - Treasury **Matching Pools / Intake / Allocate** column (`GET /treasury/pools`, `POST /treasury/intake`, `POST /treasury/allocate`) in `TreasuryDashboard`, with tooltips.
+
+### Fixed
+- `CycleTrends` fetched trends via raw axios against hardcoded `http://localhost:3000`; now uses the shared API client (JWT interceptor + `/api` proxy-safe).
+- Empty catch block in `IdentityView`'s delegator fetch silently swallowed failures; now logs per subject and degrades gracefully.
+- `tests/zkp.test.ts` timeout: the full Semaphore groth16 roundtrip legitimately exceeds Jest's 5s default (artifact download + proof gen, observed 8-40s under load); per-test budget raised to 120s. `jest.config.js` global `testTimeout` raised to 30s to kill load-induced flakes on this multi-agent workstation.
+- **Green baseline restored**: stale `node_modules` held `@semaphore-protocol/proof@3.15.2` against the lockfile's v4.14.5 (build broke with TS2554 at `zkp.ts:43`); clean `npm install` + `npm rebuild better-sqlite3` (npm 11's allowScripts gate blocks its install script by default). Backend build clean, Jest 27/27 suites (86/86), frontend `npm run build` passes.
+
+### Changed
+- Merged `dependabot/npm_and_yarn` group branch (frontend axios 1.20.0, vite 8.3.8, follow-redirects 1.16.3, nanoid 3.3.20, and 6 transitive bumps); all other local/remote feature branches verified fully merged, remaining ones fast-forwarded to `main`.
+- Per the Executive Protocol directive: `dao.db`, `.hypernexus/`, and `.pi/tasks/` are now **tracked** (memory/session/database state is no longer gitignored).
+
 ## [1.1.113] - 2026-11-17
 ### Added
 - **Dashboard section navigation + guidance**: sidebar now jumps to the single-page sections (Overview, Treasury, Identity & Power, Proposals, Committees, Autonomous Tasks) with descriptive tooltips; Committees and Autonomous Tasks headings gained explainer tooltips (including the warning that task Execute runs git sync/merge/push). Treasury deposit form gained an optional **Subject pool** field wiring Voluntary Tax Routing (subject pools from 1.1.109) into the UI.

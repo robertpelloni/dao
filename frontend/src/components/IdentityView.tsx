@@ -47,7 +47,13 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
           try {
              const res = await api.get(`/delegators/${currentUser.id}/${subject}`);
              results[subject] = res.data;
-          } catch(e) {}
+          } catch (e) {
+             // Degrade per subject: one failed delegator fetch leaves that
+             // subject's list empty instead of blanking the whole panel, but the
+             // failure is surfaced in logs rather than swallowed silently.
+             console.warn(`Failed to fetch delegators for subject "${subject}"`, e);
+             results[subject] = [];
+          }
        }));
        setDelegators(results);
     };
@@ -88,6 +94,23 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
       onAction();
     } catch (err) {
       alert('ZKP Verification failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Proof-of-Humanity attestation (POST /identity/:id/verify-human). Separate
+  // from the ZKP path: this records the attestation method (mock/web-of-trust/
+  // biometric) on the profile and was previously unreachable from the UI.
+  const handleVerifyHuman = async (method: string) => {
+    if (!currentUser) return;
+    try {
+      setLoading(true);
+      await api.post(`/identity/${currentUser.id}/verify-human`, { method });
+      await fetchProfiles();
+      onAction();
+    } catch (err: any) {
+      alert('Humanity verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -219,6 +242,17 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                         <p className="text-[10px] text-slate-500 font-bold mt-3 uppercase tracking-wider">
                           Privacy-preserving proof of humanity using Semaphore.
                         </p>
+                        {/* Alternate attestation path: direct PoH with a recorded
+                            method, for users without a ZKP-capable wallet. */}
+                        <button
+                          onClick={() => handleVerifyHuman('Web-of-Trust')}
+                          disabled={loading}
+                          title="Attest humanity via community web-of-trust endorsement instead of ZKP"
+                          className="w-full mt-3 flex items-center justify-center gap-3 px-6 py-3 rounded-2xl bg-white/10 border border-white/10 hover:bg-white/20 transition-all font-black text-xs uppercase tracking-widest disabled:opacity-50"
+                        >
+                          <Users size={15} />
+                          Verify via Web-of-Trust
+                        </button>
                       </div>
                     )}
 

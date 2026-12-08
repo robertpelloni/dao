@@ -5,6 +5,9 @@ import { TreasuryManager } from './treasury';
 /**
  * Valid state transitions for a Proposal.
  */
+// NOTE: deliberately not exported — the frontend cannot import this module (it
+// pulls in the sqlite-backed globalStore), so ActionPanel keeps a mirrored copy
+// of this map for its lifecycle dropdown; the server stays the enforcement point.
 const VALID_TRANSITIONS: Record<ProposalStatus, ProposalStatus[]> = {
   'DRAFT': ['SPONSORED', 'EMERGENCY'],
   'EMERGENCY': ['ACTIVE_VOTING', 'FAST_TRACKED', 'REJECTED'],

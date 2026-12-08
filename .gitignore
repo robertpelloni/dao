@@ -3,7 +3,6 @@ dist/
 coverage/
 .DS_Store
 *.log
-dao.db
 src/**/*.js
 src/**/*.js.map
 src/**/*.d.ts
@@ -37,3 +36,10 @@ test-results/
 .jules/
 frontend/playwright-report/
 !frontend/src/vite-env.d.ts
+
+# Per Executive Protocol directive (2026-12-07): memory, session, and database
+# state is tracked, not ignored. dao.db (60KB, demo-seed SQLite store) and the
+# .hypernexus / .pi session markers are non-sensitive and portable across agents.
+!dao.db
+!.hypernexus/
+!.pi/tasks/
