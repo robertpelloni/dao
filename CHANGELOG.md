@@ -1,3 +1,14 @@
+## [1.1.133] - 2026-12-08
+
+### Added
+- **Structured JSON logging** (Phase 11 pass 4, `src/api/logger.ts`): hand-rolled, zero-dep JSON-lines logger — `ts`/`level`/`component`/`msg` + fields, `LOG_LEVEL` filtering, child loggers with pinned `requestId`. One structured access line per request rides the telemetry finish hook (same closure as the metrics counters, so log fields and /metrics tallies cannot drift).
+- **Credential redaction at the logging chokepoint**: key-name redaction (`token`/`secret`/`password`/`authorization`/`cookie`/`apikey`) plus JWT-shaped value detection even under innocent keys, depth-capped tree walk, and a never-throw guarantee (cyclic fields fall back to a minimal line — logging must not crash the daemon). 7 tests in `tests/logger.test.ts` (redaction, depth cap, level filtering, cyclic safety). Full suite **197/197 green** (40 suites).
+- All 13 `console.*` call sites in `server.ts` converted to structured logs. **Load-bearing literals preserved**: `listening at`, `[FATAL]`, `[shutdown]`, `[oracle]`, `[zkp]`, `[Seed]` stay verbatim in `msg` — the tray bind check and runbook greps depend on them (verified live after conversion).
+
+### Fixed
+- **Bind-check race in `tray.ts` `startDaemon`** (caught live: "no verdict after 20s" on a perfectly healthy daemon): `logStart` was captured AFTER the spawn, and the compiled daemon logs `listening at` within ~180ms — the parent's pidfile write landed the window start after the listening line, so the poll only saw later lines. `logStart` now captures BEFORE the spawn (race-proof: every child byte lands at >= offset).
+- **Metrics-map sort** without a comparator (stringified-tuple ordering) — now explicit `localeCompare` on the route key.
+- **`new Array(n)` sparse-array footgun** in the histogram buckets — typed literal instead, which surfaced three `noUncheckedIndexedAccess` sites (all now `?? 0` guarded).
 ## [1.1.132] - 2026-12-08
 
 ### Added

@@ -134,6 +134,14 @@ export class DaemonController {
 
     console.log('[DaemonController] Launching LiquidGov backend daemon...');
     const outStream = fs.openSync(LOG_FILE, 'a');
+    // logStart is captured BEFORE the spawn — the child can write its first
+    // line before the parent reaches any post-spawn bookkeeping (caught live:
+    // the compiled daemon logged 'listening at' within ~180ms while the parent
+    // was still writing the pidfile, so the bind-check window STARTED after
+    // the listening line and the poll saw only the later oracle/zkp lines →
+    // "no verdict after 20s" on a perfectly healthy daemon). Capturing the
+    // offset here is race-proof: every child byte lands at >= logStart.
+    const logStart = fs.statSync(LOG_FILE).size;
     // Why the API server, not src/cli/simulate.ts (the original target): simulate
     // is a one-shot simulation that exits; the daemon users actually want in the
     // tray is the long-lived API server the dashboard talks to (src/api/server.ts
@@ -155,7 +163,6 @@ export class DaemonController {
       child.unref();
       console.log(`[DaemonController] Started daemon process with PID ${child.pid}`);
       console.log(`[DaemonController] Log file: ${LOG_FILE}`);
-      const logStart = fs.statSync(LOG_FILE).size;
 
       // Verify the BIND, not just the spawn (added 2026-12-08 after two
       // stale-daemon incidents): the spawn succeeding proves nothing — if the

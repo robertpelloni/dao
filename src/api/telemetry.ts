@@ -18,6 +18,12 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'crypto';
+import { createLogger } from './logger';
+
+// Access-log lines ride the SAME finish hook as the counters: one timer, one
+// closure, and the log line's fields are guaranteed to match what /metrics
+// tallied (they cannot drift apart because they are computed together).
+const httpLog = createLogger('http');
 
 /** In-flight + cumulative request bookkeeping. Module-level by design: one
  *  process = one registry, and the daemon is a single process. */
@@ -33,7 +39,9 @@ const counters = {
 /** Buckets for a latency histogram. Coarse on purpose — these exist to spot
  *  "something got slow", not to price tail latency. */
 const latencyBucketsMs = [5, 25, 100, 250, 1000, 5000];
-const latencyCounts = new Array(latencyBucketsMs.length + 1).fill(0); // last = +Inf
+// Literal-array fill (not new Array(n)): no-array-constructor lint + the
+// length-based constructor is the classic sparse-array footgun.
+const latencyCounts: number[] = [0, 0, 0, 0, 0, 0, 0]; // buckets + +Inf
 
 /** Reset all counters — exported for tests (and ONLY tests; a live reset
  *  would silently blind the scrape). */
@@ -86,7 +94,23 @@ export function telemetryMiddleware(req: Request, res: Response, next: NextFunct
     const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
     let bucketIndex = latencyBucketsMs.findIndex(bound => elapsedMs <= bound);
     if (bucketIndex === -1) bucketIndex = latencyBucketsMs.length; // +Inf
-    latencyCounts[bucketIndex]++;
+    // ?? 0: typed arrays are T | undefined on indexed read under
+    // noUncheckedIndexedAccess (the old new Array().fill() returned any[] and
+    // silently dodged this check — the typed literal surfaced all three sites).
+    latencyCounts[bucketIndex] = (latencyCounts[bucketIndex] ?? 0) + 1;
+
+    // One structured access line per request, correlated by requestId with
+    // whatever the handler logged. Path is the MATCHED ROUTE pattern, not the
+    // raw URL: raw URLs carry tokens/ids in query strings (the classic log
+    // leak) and poison log cardinality for the same reason they'd poison
+    // metrics.
+    httpLog.info('request', {
+      requestId,
+      method: req.method,
+      route: routeLabel,
+      status: res.statusCode,
+      durationMs: Math.round(elapsedMs * 10) / 10
+    });
   });
 
   next();
@@ -120,7 +144,7 @@ export function renderPrometheusMetrics(): string {
 
   lines.push('# HELP liquidgov_requests_by_route_total Requests by matched route.');
   lines.push('# TYPE liquidgov_requests_by_route_total counter');
-  for (const [route, n] of [...counters.byRoute.entries()].sort()) {
+  for (const [route, n] of [...counters.byRoute.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     lines.push(`liquidgov_requests_by_route_total{route="${route}"} ${n}`);
   }
 
@@ -129,10 +153,10 @@ export function renderPrometheusMetrics(): string {
   lines.push('# TYPE liquidgov_request_duration_ms histogram');
   let cumulative = 0;
   latencyBucketsMs.forEach((bound, i) => {
-    cumulative += latencyCounts[i];
+    cumulative += latencyCounts[i] ?? 0;
     lines.push(`liquidgov_request_duration_ms_bucket{le="${bound}"} ${cumulative}`);
   });
-  cumulative += latencyCounts[latencyBucketsMs.length];
+  cumulative += latencyCounts[latencyBucketsMs.length] ?? 0;
   lines.push(`liquidgov_request_duration_ms_bucket{le="+Inf"} ${cumulative}`);
   lines.push(`liquidgov_request_duration_ms_count ${cumulative}`);
 

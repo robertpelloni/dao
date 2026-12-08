@@ -14,6 +14,14 @@ import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } fro
 import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
 import { globalBiometricVerifier } from '../core/biometric';
 import { telemetryMiddleware, renderPrometheusMetrics } from './telemetry';
+import { createLogger } from './logger';
+
+// Structured logger for everything this file emits (Phase 11 pass 4).
+// PRESERVED LITERALS: several strings here are load-bearing for EXTERNAL
+// greps — the tray's bind check matches 'listening at' (scripts/tray.ts),
+// runbook greps match '[shutdown]', '[FATAL]', '[oracle]', '[zkp]', '[Seed]'.
+// The JSON `msg` keeps those prefixes verbatim; structure goes in fields.
+const log = createLogger('api');
 import { globalZKP } from '../core/zkp';
 import { HttpOracleFeed } from '../core/feeds';
 import { CrowdfundingEngine } from '../core/crowdfunding';
@@ -130,9 +138,9 @@ app.post('/auth/login', (req: Request, res: Response) => {
 
 // --- WebSocket Setup ---
 io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
+  log.info('socket connected', { socketId: socket.id });
   socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.id);
+    log.info('socket disconnected', { socketId: socket.id });
   });
 });
 
@@ -990,7 +998,7 @@ app.get('/health', (_req: Request, res: Response) => {
   try {
     version = fs.readFileSync(path.join(__dirname, '../../VERSION.md'), 'utf8').trim();
   } catch (err) {
-    console.error('Failed to read version file', err);
+    log.warn('[health] Failed to read version file', { error: err instanceof Error ? err.message : String(err) });
   }
   res.json({ status: 'OK', version });
 });
@@ -1015,7 +1023,7 @@ function seedDemoData(): void {
   // Now verification is real server state and the demo ships one working voter;
   // bob/charlie/dave stay unverified so the vote-gating UI is demonstrable.
   globalIdentity.verifyManually('alice');
-  console.log('[Seed] Demo data created (alice/bob/charlie/dave, General-Committee; alice verified). Set LIQUIDGOV_NO_SEED=true to skip.');
+  log.info('[Seed] Demo data created (alice/bob/charlie/dave, General-Committee; alice verified). Set LIQUIDGOV_NO_SEED=true to skip.');
 }
 
 /**
@@ -1027,15 +1035,15 @@ function seedDemoData(): void {
  * stuck keep-alive socket can't hang the stop.
  */
 export function gracefulShutdown(signal: string): void {
-  console.log(`[shutdown] ${signal} received — draining connections...`);
+  log.info('[shutdown] received — draining connections...', { signal });
   try { globalOracleScheduler.stop(); } catch { /* scheduler may not be started */ }
   const force = setTimeout(() => {
-    console.error('[shutdown] Force-exiting after 5s drain timeout.');
+    log.error('[shutdown] Force-exiting after 5s drain timeout.', { signal });
     process.exit(1);
   }, 5000);
   force.unref?.();
   httpServer.close(() => {
-    console.log('[shutdown] Clean exit.');
+    log.info('[shutdown] Clean exit.', { signal });
     process.exit(0);
   });
   // socket.io keeps long-lived sockets that would block close() forever —
@@ -1053,14 +1061,15 @@ if (require.main === module) {
   // dead. Exit with an actionable message instead.
   httpServer.on('error', (err: NodeJS.ErrnoException) => {
     if (err.code === 'EADDRINUSE') {
-      console.error(`[FATAL] Port ${port} is already in use. Set PORT=<free port> (e.g. PORT=3137) and restart.`);
+      log.error(`[FATAL] Port ${port} is already in use. Set PORT=<free port> (e.g. PORT=3137) and restart.`, { code: err.code });
     } else {
-      console.error('[FATAL] HTTP server error:', err.message);
+      log.error('[FATAL] HTTP server error', { message: err.message, code: err.code });
     }
     process.exit(1);
   });
   httpServer.listen(port, () => {
-    console.log(`LiquidGov API server listening at http://localhost:${port}`);
+    // 'listening at' is the tray's bind-check substring — keep it verbatim.
+    log.info(`LiquidGov API server listening at http://localhost:${port}`, { port });
 
     // Auto-refresh price feeds so the treasury section never shows silently
     // stale rates (Phase 10 follow-up). Failures inside the scheduler must not
@@ -1076,9 +1085,9 @@ if (require.main === module) {
       // First async tick merges the real feed immediately so the UI shows real
       // prices within seconds instead of waiting a full interval.
       void globalOracleScheduler.tickAsync();
-      console.log('[oracle] Auto-refresh started (every 5 min, incl. real CoinGecko feed).');
+      log.info('[oracle] Auto-refresh started (every 5 min, incl. real CoinGecko feed).');
     } catch (err) {
-      console.error('[oracle] Auto-refresh failed to start:', err instanceof Error ? err.message : err);
+      log.error('[oracle] Auto-refresh failed to start:', { error: err instanceof Error ? err.message : String(err) });
     }
 
     // ZKP artifact warm-up (Phase 10 optimization): the first prove/verify in
@@ -1086,9 +1095,10 @@ if (require.main === module) {
     // Burn that cost at boot so the FIRST USER's ZKP verification isn't the one
     // that pays it. Fire-and-forget: warmUp never throws and boot must not wait.
     void globalZKP.warmUp().then(r => {
-      console.log(r.warmed
+      log.info(r.warmed
         ? `[zkp] Artifacts warmed in ${r.ms}ms.`
-        : `[zkp] Warm-up skipped (${r.error}) — first proof will be slow.`);
+        : `[zkp] Warm-up skipped (${r.error}) — first proof will be slow.`,
+        { warmed: r.warmed, ms: r.ms });
     });
 
     // No Autonomous Watchdog: it was archived to archive/protocol-bot/
