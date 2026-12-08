@@ -18,12 +18,13 @@ describe('OracleScheduler', () => {
     fetchPrice: (pair: string): PricePoint => ({ source: 'f', pair, price, timestamp: clock() })
   });
 
-  /** Minimal fake setInterval/clearInterval that records the callback for manual ticking. */
+  /** Minimal fake setInterval/clearInterval that records the callback for manual ticking.
+   *  fire() returns the callback's result so async ticks can be awaited. */
   function fakeTimers() {
-    let cb: (() => void) | null = null;
+    let cb: (() => unknown) | null = null;
     let cleared = false;
     return {
-      setIntervalFn: ((fn: () => void) => { cb = fn; return 1 as unknown as ReturnType<typeof setInterval>; }) as unknown as typeof setInterval,
+      setIntervalFn: ((fn: () => unknown) => { cb = fn; return 1 as unknown as ReturnType<typeof setInterval>; }) as unknown as typeof setInterval,
       clearIntervalFn: (() => { cleared = true; cb = null; }) as unknown as typeof clearInterval,
       fire: () => cb && cb(),
       wasCleared: () => cleared
@@ -43,7 +44,7 @@ describe('OracleScheduler', () => {
     expect(sched.status().lastRefresh).toBe(1000);
   });
 
-  test('each tick refreshes and updates status age', () => {
+  test('each tick refreshes and updates status age', async () => {
     let now = 0;
     const oracle = new PriceOracle([feed(7, () => now)], 60_000, () => now);
     const t = fakeTimers();
@@ -51,7 +52,7 @@ describe('OracleScheduler', () => {
     sched.start();
 
     now = 5_000;
-    t.fire(); // interval tick
+    await t.fire(); // interval tick (async — must be awaited before asserting)
     expect(oracle.getRate('ETH', 'USD')!.ageMs).toBe(0);
     expect(sched.status().ageMs).toBe(0);
 

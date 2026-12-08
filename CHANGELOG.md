@@ -1,3 +1,15 @@
+## [1.1.125] - 2026-12-08
+### Added — real price feeds (CoinGecko) behind the `OracleFeed` interface
+- **`src/core/feeds.ts`**: `HttpOracleFeed` — real prices from CoinGecko's public API, injectable fetch, per-request timeout, strict shape validation. Failure contract identical to every feed: throw → dropped from the median, never a fabricated price.
+- **Bulk `fetchPrices`** (one request per tick instead of one per pair): discovered live that per-pair bursts hit CoinGecko's rate limit and 4/5 pairs silently lost the real source. Now one request covers all pairs; pairs the API omits are simply absent (honest, not an error).
+- `RateReport.sources` lists contributing feeds; the panel tooltip shows them.
+- 12 new tests (`tests/feeds.test.ts`): pair→id mapping, every failure mode, bulk-vs-single preference, wholesale bulk-failure survival, `addFeed` runtime registration.
+
+### Fixed — daemon crash from a floating promise (P1)
+- **`PriceOracle.refresh()` called async feeds and discarded their promises with a bare `continue`** — an unawaited `HTTP 429` rejection became an `unhandledRejection` and Node KILLED the daemon (found in `daemon.log`, the second unexplained daemon death). Two-layer fix: feeds can be marked `async` (sync path skips them without invoking — no wasted rate-limit budget either), and unmarked promise-returning feeds get `point.catch()` attached. Regression tests cover both paths.
+- **`POST /oracle/refresh` used the sync path** and therefore silently refreshed only simulators after the fix above — now uses `refreshAsync` so the manual button pulls real data (live-verified: `coingecko` on all 5 pairs).
+- **Dashboard 502 on every API call**: the running Vite proxied `/api` to the default `:3000` (a foreign process) instead of `LIQUIDGOV_API_URL=http://localhost:3137`. Restarted with the correct target; proxy chain live-verified end-to-end.
+
 ## [1.1.124] - 2026-12-08
 ### Added — oracle production-ization: automatic feed refresh
 - **`OracleScheduler`** (`src/core/oracle.ts`): refreshes the majors (ETH/BTC/DAI/USDC/UNI per USD) every 5 minutes — started at server boot. Data can no longer go silently stale just because nobody clicked "Refresh". Timers are injected (deterministic tests, no sleeps); `stop()` is idempotent. Status records `lastRefresh`/`lastRefreshCount`/`ageMs` honestly (null = never ran).

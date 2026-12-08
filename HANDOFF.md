@@ -1,3 +1,42 @@
+# HANDOFF: 2026-12-08 (session 9, v1.1.125)
+
+## Current State
+- Version: **1.1.125** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **35 suites / 151 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137 (with real CoinGecko feed + scheduler), Vite :5173 **must be started with `LIQUIDGOV_API_URL=http://localhost:3137`** (see below). Smoke 13/13.
+
+## What this session did (1.1.125)
+1. **Real price feeds**: `HttpOracleFeed` (CoinGecko) behind the `OracleFeed` interface — injectable fetch, timeouts, strict shape validation, drop-on-failure. Bulk `fetchPrices` does ONE request per tick (the per-pair version got 4/5 pairs rate-limited away in live testing).
+2. **P1 fix — daemon crash**: `PriceOracle.refresh()` called async feeds and discarded their promises; an unhandled `HTTP 429` rejection KILLED the Node process (second unexplained daemon death, root-caused from `daemon.log`). Two-layer fix: `async`-marked feeds aren't invoked on the sync path; unmarked promise-returning feeds get `.catch()` attached. Regression tests included.
+3. **`POST /oracle/refresh` silently skipped real feeds** after the above (sync path) — now `refreshAsync`.
+4. **Vite proxy 502**: the running Vite defaulted to `:3000` (foreign process owns it). Restart with `LIQUIDGOV_API_URL=http://localhost:3137`.
+
+## Non-obvious learnings this session
+- **`continue` after calling an async function is a floating promise** — in Node, its rejection is fatal (`unhandledRejection` kills the process by default). "Skipping" an async call requires either not invoking it (marker flag) or neutralizing the promise (`void p.catch(() => {})`).
+- **A crashed daemon's EVIDENCE lives in `daemon.log`** — always tail it before theorizing. The stack pointed at exactly one throw site.
+- **The default of a config can be a trap**: `LIQUIDGOV_API_URL || 'http://localhost:3000'` means a Vite started without the env var silently proxies to whatever owns :3000. The runbook knows this; the operator (me, last session) didn't pass it.
+- **knip's "unused export" on `RateReport` was a real redundancy**: the panel had its own copy. Fixed with a TYPE-ONLY import (`import type` is erased at build — safe across the frontend/src boundary even though oracle.ts transitively imports better-sqlite3). But mind the path depth: `components/` needs `../../../src/...` not `../../src/...`.
+- The edit tool's read-guard expires between batches — `read` the region and retry (hit twice this session).
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Phase 10 remaining: mobile/biometric ZKP, cross-chain routing polish, ZKP circuit optimization.
+3. Deferred: `server.ts` route split (complexity advisories), `VALID_TRANSITIONS_UI` dedup, OraclePanel cc advisory.
+
+## Runbook (UPDATED — Vite step changed)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 35 suites / 151 tests
+PORT=3137 npx ts-node scripts/tray.ts start  # verifies the bind — ✓/✗
+bash scripts/smoke-routes.sh                 # run after EVERY restart
+cd frontend && npm run build
+LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort   # env REQUIRED or /api 502s
+# oracle pipeline check (via the Vite proxy, same path the browser uses):
+curl -X POST http://localhost:5173/api/oracle/refresh -H "Authorization: Bearer $TOKEN" -d '{}'
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 8, v1.1.124)
 
 ## Current State

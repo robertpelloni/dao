@@ -18,8 +18,8 @@ grep — that is why it previously contained only grep noise.
 - [x] Route smoke script — DONE 2026-12-08 (1.1.122): `scripts/smoke-routes.sh` checks one route per surface (13 checks incl. the VRF jury routes). Run after every daemon restart.
 - [x] Phase 10 item shipped 2026-12-08 (1.1.122): **PWA deployment polish** — `PwaStatus` install prompt + offline banner, verified live via CDP.
 - [x] Phase 10 item shipped 2026-12-08 (1.1.123): **External oracle integration** — `src/core/oracle.ts` (median aggregation, confidence, staleness), `/oracle/*` routes, `OraclePanel` in the Treasury section, 8 tests.
-- [ ] Phase 10 remaining: mobile/biometric ZKP, cross-chain routing polish, ZKP circuit optimization.
-- [x] Oracle auto-refresh — DONE 2026-12-08 (1.1.124): `OracleScheduler` (5-min interval, started at server boot), `GET /oracle/status` pipeline telemetry, panel line "Auto-refresh every 5 min — last ran Xs ago", 5 tests. Remaining: swap simulated feeds for real Chainlink/Uniswap TWAP sources.
+- [x] Oracle auto-refresh — DONE 2026-12-08 (1.1.124): `OracleScheduler` (5-min interval, started at server boot), `GET /oracle/status` pipeline telemetry, panel line "Auto-refresh every 5 min — last ran Xs ago", 5 tests.
+- [x] Real oracle feeds — DONE 2026-12-08 (1.1.125): `HttpOracleFeed` (CoinGecko) behind the `OracleFeed` interface with bulk `fetchPrices` (rate-limit fix found live), `RateReport.sources`, panel source tooltips, 12 tests. Also fixed the floating-promise daemon crash (P1) and the Vite proxy 502.
 - [ ] Phase 10 remaining: mobile/biometric ZKP, cross-chain routing polish, ZKP circuit optimization.
 - [x] Deferred lint-sweep cleanup — done 2026-12-08 (1.1.117): all handler catches now surface `err.response?.data?.error`; `ActionPanel` consolidated to one `runAction` runner.
 - [x] Browser-test remaining interactive flows in the dashboard — done 2026-12-08 (1.1.117): full ActionPanel journey verified live via CDP (select card → contribute full amount → finalize → jury verify ×2 → release funds → lifecycle targets), plus socket.io `PROPOSAL_UPDATED` round-trip (3 receipts). Remaining console entries: only intentional success dialogs.

@@ -12,6 +12,7 @@ import { delegate, revokeDelegation, calculateEffectivePower } from '../core/del
 import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
 import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
+import { HttpOracleFeed } from '../core/feeds';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
 import { globalGovernance } from '../core/governanceCycle';
@@ -629,12 +630,15 @@ app.get('/oracle/status', (_req: Request, res: Response) => {
  * POST /oracle/refresh — pull all feeds for the requested pairs.
  * Body: { pairs?: string[] } (default: the standard majors).
  * Returns the fresh reports so the caller sees exactly what changed.
+ * Uses refreshAsync so the REAL HTTP feed is included — the sync refresh()
+ * deliberately skips async feeds (they float unawaited promises, see the
+ * oracle module note) and would silently refresh only the simulators.
  */
-app.post('/oracle/refresh', (req: Request, res: Response) => {
+app.post('/oracle/refresh', async (req: Request, res: Response) => {
   const pairs: string[] = Array.isArray(req.body.pairs) && req.body.pairs.length > 0
     ? req.body.pairs.map((p: string) => String(p).toUpperCase())
     : ['ETH/USD', 'BTC/USD', 'DAI/USD', 'USDC/USD', 'UNI/USD'];
-  globalPriceOracle.refresh(pairs);
+  await globalPriceOracle.refreshAsync(pairs);
   res.json({ refreshed: pairs, rates: globalPriceOracle.getRates() });
 });
 
@@ -945,8 +949,17 @@ if (require.main === module) {
     // stale rates (Phase 10 follow-up). Failures inside the scheduler must not
     // kill the server — the tick() it calls already drops failing feeds.
     try {
+      // Register the REAL price feed (CoinGecko) alongside the simulators at
+      // BOOT, not module scope: importing this file must never touch the
+      // network (tests import it constantly). A dead API drops out of the
+      // median gracefully — simulators keep the aggregate alive and
+      // /oracle/rates honestly shows fewer sources.
+      globalPriceOracle.addFeed(new HttpOracleFeed());
       globalOracleScheduler.start();
-      console.log('[oracle] Auto-refresh started (every 5 min).');
+      // First async tick merges the real feed immediately so the UI shows real
+      // prices within seconds instead of waiting a full interval.
+      void globalOracleScheduler.tickAsync();
+      console.log('[oracle] Auto-refresh started (every 5 min, incl. real CoinGecko feed).');
     } catch (err) {
       console.error('[oracle] Auto-refresh failed to start:', err instanceof Error ? err.message : err);
     }

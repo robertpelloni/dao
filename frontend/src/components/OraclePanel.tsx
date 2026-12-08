@@ -14,15 +14,11 @@ import api from '../api/client'
  * Stale rates get an explicit warning: never silently trade on old data.
  */
 
-interface RateReport {
-  pair: string
-  rate: number
-  feedCount: number
-  confidence: number
-  timestamp: number
-  ageMs: number
-  stale: boolean
-}
+// Type-only import: erased at build time, so oracle.ts's transitive imports
+// (treasury → Store → better-sqlite3) never reach the browser bundle.
+// Path is one level deeper than App.tsx's '../../src/models/types.js' because
+// this file lives in components/.
+import type { RateReport } from '../../../src/core/oracle.js'
 
 interface SchedulerStatus {
   running: boolean
@@ -118,7 +114,7 @@ export function OraclePanel() {
               </div>
             </div>
             <div className="text-right text-[11px] text-slate-500">
-              <div title={`Median of ${r.feedCount} feed(s)`}>{r.feedCount} feeds</div>
+              <div title={`Median of ${r.feedCount} feed(s): ${r.sources.join(', ')}`}>{r.feedCount} feeds</div>
               <div title="1.0 = all feeds agree exactly">{(r.confidence * 100).toFixed(1)}% agree</div>
               <div className="flex items-center gap-1 justify-end">
                 {r.stale && <AlertTriangle className="w-3 h-3 text-amber-500" />}

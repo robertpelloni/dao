@@ -34,6 +34,7 @@ export interface RateReport {
   pair: string;
   rate: number;         // median across feeds
   feedCount: number;    // feeds that contributed
+  sources: string[];    // which feeds contributed (auditability)
   confidence: number;   // 0..1 — agreement across feeds (1 = unanimous)
   timestamp: number;    // when the newest contributing feed observed it
   ageMs: number;
@@ -42,7 +43,26 @@ export interface RateReport {
 
 export interface OracleFeed {
   name: string;
-  fetchPrice(pair: string, now: number): PricePoint;
+  /**
+   * True when fetchPrice resolves asynchronously (HTTP feeds, etc.). The SYNC
+   * refresh() path skips such feeds WITHOUT invoking them — invoking would
+   * both waste rate-limit budget and float a promise nobody awaits (that
+   * exact pattern crashed the daemon 2026-12-08: a discarded 429 rejection
+   * became an unhandledRejection and Node killed the process).
+   */
+  readonly async?: boolean;
+  /**
+   * Sync for simulated feeds, async for real HTTP feeds (Phase 10 follow-up).
+   * `refresh()` only collects sync results; `refreshAsync()` awaits both.
+   */
+  fetchPrice(pair: string, now: number): PricePoint | Promise<PricePoint>;
+  /**
+   * Optional bulk path: fetch MANY pairs in one request. Discovered live
+   * (2026-12-08): per-pair HTTP calls burst 5 requests into CoinGecko's free
+   * tier and 4/5 got rate-limited away. refreshAsync() prefers this when a
+   * feed provides it — one request per tick instead of one per pair.
+   */
+  fetchPrices?(pairs: string[], now: number): Promise<PricePoint[]>;
 }
 
 /**
@@ -80,18 +100,81 @@ export class PriceOracle {
     private now: () => number = () => Date.now()
   ) {}
 
-  /** Pull every feed for the requested pairs. Missing/throwing feeds are dropped, not fatal. */
+  /**
+   * Register an extra feed at runtime (e.g. the real HTTP feed at server boot,
+   * so importing this module never touches the network).
+   */
+  addFeed(feed: OracleFeed): void {
+    this.feeds.push(feed);
+  }
+
+  /**
+   * Pull every SYNC feed for the requested pairs. Async (HTTP) feeds are
+   * skipped here — use refreshAsync() to include them. Missing/throwing feeds
+   * are dropped, not fatal.
+   */
   refresh(pairs: string[]): void {
     for (const pair of pairs) {
       const points: PricePoint[] = [];
       for (const feed of this.feeds) {
+        if (feed.async) continue; // don't even invoke — see the interface note
         try {
-          points.push(feed.fetchPrice(pair, this.now()));
+          const point = feed.fetchPrice(pair, this.now());
+          if (point instanceof Promise) {
+            // Unmarked async feed: neutralize the floating rejection (a bare
+            // `continue` here is what crashed the daemon) and skip storing.
+            void point.catch(() => { /* feed failed — same drop contract */ });
+            continue;
+          }
+          points.push(point);
         } catch {
           // A failing feed must not take down the aggregate — the whole point
           // of multi-source aggregation is surviving bad feeds.
         }
       }
+      if (points.length > 0) this.last.set(pair, points);
+    }
+  }
+
+  /**
+   * Pull ALL feeds (sync + async) for the requested pairs. Results REPLACE the
+   * pair's feed set wholesale: a feed that fails this cycle is simply absent
+   * from the aggregate rather than leaving stale points from a previous cycle.
+   *
+   * Bulk-capable feeds (fetchPrices) are called ONCE per refresh instead of
+   * once per pair — rate-limit protection discovered live (see OracleFeed).
+   */
+  async refreshAsync(pairs: string[]): Promise<void> {
+    // pair -> points collected this cycle
+    const collected = new Map<string, PricePoint[]>();
+    const add = (point: PricePoint) => {
+      const list = collected.get(point.pair) ?? [];
+      list.push(point);
+      collected.set(point.pair, list);
+    };
+
+    for (const feed of this.feeds) {
+      try {
+        if (feed.fetchPrices) {
+          // Bulk path: one call for all pairs. A feed may legitimately return
+          // fewer pairs than asked (unsupported pair) — absence is fine.
+          for (const point of await feed.fetchPrices(pairs, this.now())) add(point);
+        } else {
+          for (const pair of pairs) {
+            try {
+              add(await feed.fetchPrice(pair, this.now()));
+            } catch {
+              // Per-pair failure on a non-bulk feed drops only that pair.
+            }
+          }
+        }
+      } catch {
+        // Whole-feed failure (bulk request died, etc.): drop the feed, keep
+        // whatever the other feeds contributed. Same contract as refresh().
+      }
+    }
+
+    for (const [pair, points] of collected) {
       if (points.length > 0) this.last.set(pair, points);
     }
   }
@@ -115,6 +198,7 @@ export class PriceOracle {
       pair,
       rate: median,
       feedCount: points.length,
+      sources: points.map(p => p.source).sort(),
       confidence: Number(confidence.toFixed(4)),
       timestamp,
       ageMs: this.now() - timestamp,
@@ -174,10 +258,13 @@ export class OracleScheduler {
     private clearIntervalFn: typeof clearInterval = clearInterval
   ) {}
 
-  /** Refresh once immediately, then on every interval tick. Returns itself for chaining. */
+  /** Refresh once immediately (sync — instant simulator data), then on every
+   * interval tick via tickAsync() so HTTP feeds are included in steady state.
+   * The interval callback RETURNS the tick promise so tests can await the
+   * fake interval fire deterministically (fire-and-forget for setInterval). */
   start(): this {
     this.tick();
-    this.timer = this.setIntervalFn(() => this.tick(), this.intervalMs);
+    this.timer = this.setIntervalFn(() => this.tickAsync(), this.intervalMs);
     return this;
   }
 
@@ -191,6 +278,17 @@ export class OracleScheduler {
   /** One refresh cycle. Public so tests (and the manual endpoint) can drive it directly. */
   tick(): void {
     this.oracle.refresh(this.pairs);
+    this.lastRefresh = this.now();
+    this.lastRefreshCount = this.pairs.length;
+  }
+
+  /**
+   * Async variant: includes HTTP feeds. The interval callback and server boot
+   * use this; tick() stays sync so existing callers/tests keep deterministic
+   * behavior with simulator-only feeds.
+   */
+  async tickAsync(): Promise<void> {
+    await this.oracle.refreshAsync(this.pairs);
     this.lastRefresh = this.now();
     this.lastRefreshCount = this.pairs.length;
   }
