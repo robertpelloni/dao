@@ -11,6 +11,7 @@ import { calculateVoteCost } from '../core/qv';
 import { delegate, revokeDelegation, calculateEffectivePower } from '../core/delegation';
 import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
+import { globalPriceOracle } from '../core/oracle';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
 import { globalGovernance } from '../core/governanceCycle';
@@ -589,6 +590,42 @@ app.get('/proposals/:id/milestones/:mid/jury-verify', (req: Request, res: Respon
     transcript
   );
   res.json({ drawn: true, verified, jurors: milestone.assignedJury, seed: milestone.jurySelectionSeed });
+});
+
+/**
+ * Phase 10 (oracle): aggregated price reports with freshness + confidence.
+ * GET /oracle/rates — every tracked pair's median rate, feed count,
+ * confidence and age. Data is only as fresh as the last POST /oracle/refresh
+ * (the PoC simulates feeds; production would refresh on a schedule).
+ */
+app.get('/oracle/rates', (_req: Request, res: Response) => {
+  res.json({ rates: globalPriceOracle.getRates() });
+});
+
+/**
+ * GET /oracle/rates/:pair — one pair, e.g. /oracle/rates/ETH-USD.
+ * 404 when the pair was never refreshed (explicit, not a silent null).
+ */
+app.get('/oracle/rates/:pair', (req: Request, res: Response) => {
+  const raw = s(req.params.pair).toUpperCase();
+  const [base, quote] = raw.split('-');
+  if (!base || !quote) return res.status(400).json({ error: 'Pair must look like ETH-USD' });
+  const report = globalPriceOracle.getRate(base, quote);
+  if (!report) return res.status(404).json({ error: `No oracle data for ${raw} — POST /oracle/refresh first` });
+  res.json(report);
+});
+
+/**
+ * POST /oracle/refresh — pull all feeds for the requested pairs.
+ * Body: { pairs?: string[] } (default: the standard majors).
+ * Returns the fresh reports so the caller sees exactly what changed.
+ */
+app.post('/oracle/refresh', (req: Request, res: Response) => {
+  const pairs: string[] = Array.isArray(req.body.pairs) && req.body.pairs.length > 0
+    ? req.body.pairs.map((p: string) => String(p).toUpperCase())
+    : ['ETH/USD', 'BTC/USD', 'DAI/USD', 'USDC/USD', 'UNI/USD'];
+  globalPriceOracle.refresh(pairs);
+  res.json({ refreshed: pairs, rates: globalPriceOracle.getRates() });
 });
 
 app.post('/proposals/:id/score', (req: Request, res: Response) => {

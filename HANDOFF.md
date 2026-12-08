@@ -1,3 +1,40 @@
+# HANDOFF: 2026-12-08 (session 7, v1.1.123)
+
+## Current State
+- Version: **1.1.123** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **32 suites / 132 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137 (restarted this session after dying overnight), Vite :5173.
+- **Third Phase 10 item shipped**: external oracle integration.
+
+## What this session did (1.1.123)
+1. **Oracle module** (`src/core/oracle.ts`): median aggregation across pluggable feeds (outlier-resistant), confidence = feed agreement, staleness flagging (15 min), failing feeds dropped gracefully. Simulated feeds stand in for Chainlink/Uniswap behind the same `OracleFeed` interface.
+2. **Routes**: `GET /oracle/rates`, `GET /oracle/rates/:pair` (explicit 404 when never refreshed), `POST /oracle/refresh`.
+3. **`OraclePanel`** in the Treasury section (rate cards + stale badges), wired through the shared JWT client.
+4. **`scripts/smoke-routes.sh` caught a dead daemon** on the cycle's first call — its first real-world catch. Restarted via the tray; the new bind check reported `✓ OK` live.
+
+## Non-obvious learnings this session
+- **Bare `fetch()` gets 401** from the global auth middleware — frontend components MUST use `frontend/src/api/client.ts` (auto-login + `Authorization` header). Caught live on the first CDP pass of OraclePanel.
+- **axios responses expose `.data`, not `.json()`** — a fetch-style `res.json()` is a compile error after switching clients.
+- **Test fixtures lie about clocks**: `fixedFeed(name, price, ts)` stamps a CONSTANT timestamp; a staleness test that expected `refresh()` to renew data failed until the feed was made clock-aware. When testing time-dependent logic, make the fixture read the same clock the unit uses.
+- **Do NOT make `ExchangeRateOracle.getRate` delegate to the new oracle** — the simulated feeds reference the legacy table as their price source, so delegation would make feeds circularly self-referential. Legacy conversion math and the live price layer are deliberately independent.
+- Confidence is `1 - spread/median` clamped: an extreme outlier collapses confidence to 0 (honest) while the median holds the rate — assert that, not "slightly less than 1".
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Phase 10 remaining: mobile/biometric ZKP, cross-chain routing polish, ZKP circuit optimization. Oracle: scheduled auto-refresh + real feeds (TODO).
+3. Deferred: `server.ts` route split, `VALID_TRANSITIONS_UI` dedup, ActionPanel complexity advisory.
+
+## Runbook (unchanged from session 6 except test count)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 32 suites / 132 tests
+PORT=3137 npx ts-node scripts/tray.ts start  # verifies the bind — ✓/✗
+bash scripts/smoke-routes.sh                 # run after EVERY restart
+cd frontend && npm run build && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 6, v1.1.122)
 
 ## Current State

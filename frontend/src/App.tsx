@@ -3,6 +3,7 @@ import { Layout, Globe, FileText, RefreshCw, ChevronLeft, Plus, X, Info } from '
 import { IdentityWidget } from './components/IdentityWidget.js'
 import { ProposalList } from './components/ProposalList.js'
 import { TreasuryDashboard } from './components/TreasuryDashboard'
+import { OraclePanel } from './components/OraclePanel'
 import { ActionPanel } from './components/ActionPanel.js'
 import { ProposalForm } from './components/ProposalForm.js'
 import { CommitteeList } from './components/CommitteeList.js'
@@ -288,6 +289,9 @@ function App() {
 
                      <section id="treasury-section" className="scroll-mt-24">
                        <TreasuryDashboard />
+                       <div className="mt-6">
+                         <OraclePanel />
+                       </div>
                      </section>
 
                      <section id="identity-section" className="scroll-mt-24">

@@ -1,3 +1,13 @@
+## [1.1.123] - 2026-12-08
+### Added — Phase 10: external oracle integration (real-world data feeds)
+- **`src/core/oracle.ts`** replaces the era of the hardcoded `ExchangeRateOracle` rate table for live pricing: pluggable `OracleFeed` sources aggregated by **MEDIAN** (one compromised feed cannot move the price), confidence = feed agreement, and explicit **staleness flagging** (15 min default). Failing feeds are dropped without breaking the aggregate; all feeds failing means NO rate (never invents one). Simulated feeds stand in for Chainlink/Uniswap behind the same interface. Deliberately does NOT delegate `ExchangeRateOracle.getRate` — the simulators reference the legacy table and delegating would make feeds circularly self-referential.
+- **API**: `GET /oracle/rates` (all reports), `GET /oracle/rates/:pair` (404 with guidance when never refreshed), `POST /oracle/refresh` (pull feeds; returns what changed).
+- **`OraclePanel`** in the Treasury section: per-pair cards with median rate, feed count, agreement %, age, and an amber stale warning — users can see when a price is trustworthy. Wired through the shared authenticated API client.
+- **`tests/oracle.test.ts`** (8 tests): median outlier resistance, unanimous confidence, failing-feed survival, staleness thresholds, honest empty states, simulator sanity.
+
+### Fixed
+- The daemon died between sessions (ECONNREFUSED) — `scripts/smoke-routes.sh` caught it on the first call of the cycle (its first real-world catch). Restarted via the tray, whose new bind check reported `✓ OK` live.
+
 ## [1.1.122] - 2026-12-08
 ### Added — Phase 10: PWA deployment polish
 - **`PwaStatus` header widget**: captures `beforeinstallprompt` and offers "Install app" from the header (hidden in standalone display mode and after install), plus a dismissible fixed overlay banner on network loss ("You are offline — data may be stale…") driven by `online`/`offline` events. Verified live via CDP with the headless-audit recipe: offline event → banner appears with correct copy; online event → banner clears.
