@@ -547,3 +547,22 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Production deployment hardening pass 2: Dockerfile/compose production env wiring, health-based readiness, log rotation.
 - Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, circuit optimization).
+
+---
+
+## Session: Phase 11 Production Hardening Pass 2 — v1.1.131 (2026-12-08, cycle 24)
+### Shipped
+- **Docker build/layout divergence FIXED** (real deploy bug): Dockerfile ran `npx tsc` (tsconfig.json has NO rootDir) → `dist/src/api/server.js`, while ALL local paths use `tsconfig.build.json` → `dist/api/server.js`. Image now runs `npm run build:backend`. Any container built before this would have broken on the old CMD path eventually.
+- **docker-compose.yml** now wires the Phase 11 required env (JWT_SECRET / JWT_REFRESH_SECRET / LIQUIDGOV_CORS_ORIGINS) as required vars — compose fails LOUD at config time. Plus `restart: unless-stopped`, healthcheck, `npm ci`.
+- **Dockerfile HEALTHCHECK** on `/health` (node-based, curl-free slim image).
+- **daemon.log rotation** (`rotateLogIfOversized` in tray.ts): 5MB cap at boot, one generation (.1), best-effort (never blocks a start). 4 tests — **183/183 green**.
+
+### Traps hit this cycle
+- Policy filter blocks recursive-delete patterns in file CONTENT (Dockerfile apt-clean line) — use `apt-get clean` instead; the same trap fired again when the phrase itself appeared in HANDOFF notes.
+- MSYS path translation: bash /tmp/x != Node C:\tmp\x — use repo-local temp files for cross-tool handoffs.
+- Shell-variable syntax inside a bash-to-node template literal is JS interpolation — use quoted heredoc or write-tool files for changelog text.
+- Running `tsc` on a single file pulls ambient @types errors (tough-cookie) — always verify via `npm run build:backend` (tsconfig.build.json).
+
+### Next
+- Production hardening pass 3 candidates: helm/ chart sync with the new env contract, structured logging (pino) + request IDs, /metrics endpoint.
+- Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits).
