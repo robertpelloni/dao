@@ -528,3 +528,22 @@ cd frontend && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --st
 # browser audit: activate tab via GET /json/activate/<id>, then
 node scripts/cdp-audit.mjs <targetId> http://localhost:5173/ scripts/audit-steps.json
 ```
+
+---
+
+## Session: Phase 11 Production Hardening — v1.1.130 (2026-02-10, cycle 23)
+### Shipped
+- **Production startup guards** (enforced, not comments): `NODE_ENV=production` now REFUSES to boot when `JWT_SECRET`/`JWT_REFRESH_SECRET` are missing or the public dev fallbacks (forgeable tokens!) or when `LIQUIDGOV_CORS_ORIGINS` is unset (dev localhost defaults). Fail-loud guards in `src/utils/auth.ts` + `src/api/server.ts`. 7 new tests in `tests/productionHardening.test.ts` — **179/179 green**.
+- **Graceful shutdown**: SIGTERM/SIGINT drain handler (`gracefulShutdown`) + loopback-only Bearer-authed `POST /admin/shutdown`. Tray `stopDaemon` drains first, hard-kills as fallback. **Verified live**: `Drained and exited cleanly` → `[shutdown] Clean exit.`
+- DEPLOY.md "Production Startup Requirements (ENFORCED)" section.
+
+### Three Windows traps (all live-debugged, documented in code)
+1. `execSync` + `$(...)` — cmd.exe does NOT expand command substitution → literal string sent as token.
+2. `execSync` + `\"` — cmd.exe does NOT escape quotes → login JSON corrupted.
+3. `/auth/login` 404s unknown users ("User not found") — synthetic 'tray-admin' id always failed.
+**Solution:** `execFileSync` (exact argv, no shell) + login as seeded admin `alice`.
+Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminateProcess — signal handlers NEVER fire (Node semantics). Hence the HTTP drain route.
+
+### Next
+- Production deployment hardening pass 2: Dockerfile/compose production env wiring, health-based readiness, log rotation.
+- Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, circuit optimization).
