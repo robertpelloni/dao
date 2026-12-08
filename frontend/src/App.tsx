@@ -10,6 +10,7 @@ import { IdentityView } from './components/IdentityView.js'
 import { HealthDashboard } from './components/HealthDashboard.js'
 import TaskMonitor from './components/TaskMonitor.js'
 import { BridgePanel } from './components/BridgePanel.js'
+import { JuryPanel } from './components/JuryPanel.js'
 import { useDashboard } from './hooks/useDashboard.js'
 import { Milestone } from '../../src/models/types.js'
 
@@ -215,6 +216,8 @@ function App() {
                             <div className="flex-1">
                               <p className={`font-bold ${m.isCompleted ? 'text-gray-400 line-through' : 'text-slate-800'}`}>{m.description}</p>
                               <p className="text-xs text-slate-400 font-black uppercase tracking-widest mt-0.5">Budget: ${m.targetBudget}</p>
+                              {/* Phase 10: VRF jury draw + public verifiability */}
+                              <JuryPanel proposalId={selectedProposal.id} milestone={m} onAction={refresh} />
                             </div>
                           </div>
                         ))}

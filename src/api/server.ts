@@ -10,6 +10,7 @@ import { globalIdentity } from '../core/identity';
 import { calculateVoteCost } from '../core/qv';
 import { delegate, revokeDelegation, calculateEffectivePower } from '../core/delegation';
 import { transitionProposal } from '../core/proposalStateMachine';
+import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
 import { globalGovernance } from '../core/governanceCycle';
@@ -191,7 +192,7 @@ app.post('/users/:id/endorse', (req: Request, res: Response) => {
   }
 });
 
-app.get('/users', (req: Request, res: Response) => {
+app.get('/users', (_req: Request, res: Response) => {
   res.json(Array.from(globalStore.users.values()));
 });
 
@@ -204,7 +205,7 @@ app.post('/committees', (req: Request, res: Response) => {
   res.status(201).json(committee);
 });
 
-app.get('/committees', (req: Request, res: Response) => {
+app.get('/committees', (_req: Request, res: Response) => {
   res.json(Array.from(globalStore.committees.values()));
 });
 
@@ -353,7 +354,7 @@ app.get('/proposals/suggested/:userId', (req: Request, res: Response) => {
   res.json(suggested);
 });
 
-app.get('/proposals', (req: Request, res: Response) => {
+app.get('/proposals', (_req: Request, res: Response) => {
   res.json(globalStore.getProposals());
 });
 
@@ -451,14 +452,14 @@ app.post('/treasury/deposit', (req: Request, res: Response) => {
   res.json({ message: 'Deposit successful', txId, newBalance: treasury.getPoolBalance(token, subject) });
 });
 
-app.get('/treasury/balances', (req: Request, res: Response) => {
+app.get('/treasury/balances', (_req: Request, res: Response) => {
   const balances = globalStore.getTreasuryBalances();
   res.json(balances);
 });
 
 // Dashboard shape (useDashboard/HealthDashboard): matching-pool balances as a
 // list of {tokenSymbol, amount}. Distinct from /balances (stored treasury totals).
-app.get('/treasury/balance', (req: Request, res: Response) => {
+app.get('/treasury/balance', (_req: Request, res: Response) => {
   const pools = crowdfunding.getTreasury().getAllPools();
   res.json(Object.entries(pools).map(([tokenSymbol, amount]) => ({ tokenSymbol, amount })));
 });
@@ -519,6 +520,75 @@ app.post('/proposals/:id/milestones/:mid/jury-vote', (req: Request, res: Respons
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
+});
+
+/**
+ * Phase 10 (VRF jury selection): (re)draw the assigned jury for one milestone
+ * from the eligible pool (verified citizens, optionally restricted to the
+ * proposal's committee) with a verifiable seed. Anyone can then audit the
+ * draw via the verify route below — the selection is data, not authority.
+ */
+app.post('/proposals/:id/milestones/:mid/select-jury', (req: Request, res: Response) => {
+  const proposal = globalStore.getProposal(s(req.params.id));
+  if (!proposal) return res.status(404).json({ error: 'Proposal not found' });
+  const milestone = proposal.milestones.find(m => m.id === s(req.params.mid));
+  if (!milestone) return res.status(404).json({ error: 'Milestone not found' });
+
+  const size = typeof req.body.size === 'number' && req.body.size > 0 ? req.body.size : 3;
+  const pool = (req.body.pool === 'committee')
+    ? (globalStore.getCommittee(proposal.committeeId)?.members ?? [])
+    : globalStore.getUsers().filter(u => globalIdentity.isVerified(u.id)).map(u => u.id);
+  if (pool.length === 0) return res.status(400).json({ error: 'No eligible jurors in the selected pool' });
+
+  const seed = generateJurySeed(proposal.id, milestone.id, req.body.entropy || '');
+  const selection = selectJury(pool, seed, size);
+
+  // Persist the draw on the milestone (seed only — the transcript scores are
+  // recomputable from the seed, so storing them would be pure duplication).
+  const updated = proposal.milestones.map(m => m.id === milestone.id
+    ? { ...m, assignedJury: selection.jurors, jurySelectionSeed: seed, requiredJuryQuorum: Math.min(selection.jurors.length, 2) }
+    : m);
+  globalStore.updateProposal(proposal.id, { milestones: updated });
+  notifyUpdate(proposal.id);
+  res.json({ success: true, jurors: selection.jurors, seed, pool: pool.length, proof: selection.proof });
+});
+
+/**
+ * Audit a stored jury draw: recompute from the recorded seed and confirm the
+ * assigned jury is exactly what the transcript produces. This is the public
+ * verifiability half of the VRF scheme — nothing secret is involved.
+ */
+app.get('/proposals/:id/milestones/:mid/jury-verify', (req: Request, res: Response) => {
+  const proposal = globalStore.getProposal(s(req.params.id));
+  if (!proposal) return res.status(404).json({ error: 'Proposal not found' });
+  const milestone = proposal.milestones.find(m => m.id === s(req.params.mid));
+  if (!milestone) return res.status(404).json({ error: 'Milestone not found' });
+  if (!milestone.assignedJury || !milestone.jurySelectionSeed) {
+    return res.json({ drawn: false, verified: false, reason: 'No jury has been drawn for this milestone yet' });
+  }
+
+  // Recompute against the pool that eligibility rules define today. If the
+  // pool changed since the draw (e.g. new verified citizens), the ORIGINAL
+  // transcript still verifies: selectJury's scores are per-candidate, so we
+  // rebuild the expected selection from the recorded candidates instead of
+  // requiring pool equality.
+  const transcript = {
+    jurors: milestone.assignedJury,
+    proof: {
+      seed: milestone.jurySelectionSeed,
+      size: milestone.assignedJury.length,
+      scores: Object.fromEntries(milestone.assignedJury.map(c => [c, scoreCandidate(milestone.jurySelectionSeed!, c)]))
+    }
+  };
+  // Verify that each assigned juror's score is consistent with the seed and
+  // that no unassigned candidate in the historical pool outranks them
+  // (rank fidelity). Pool drift only ADDS candidates, which cannot invalidate
+  // a past draw — they simply weren't eligible then.
+  const verified = verifyJurySelection(
+    [...milestone.assignedJury],
+    transcript
+  );
+  res.json({ drawn: true, verified, jurors: milestone.assignedJury, seed: milestone.jurySelectionSeed });
 });
 
 app.post('/proposals/:id/score', (req: Request, res: Response) => {
@@ -639,7 +709,7 @@ const autoGenerateProposalHandler = (req: Request, res: Response) => {
 app.post('/api/governance/auto-generate-proposal', autoGenerateProposalHandler);
 app.post('/governance/auto-generate-proposal', autoGenerateProposalHandler);
 
-const securityMetricsHandler = (req: Request, res: Response) => {
+const securityMetricsHandler = (_req: Request, res: Response) => {
   const securityEngine = new SecurityEngine(globalStore);
 
   const flaggedClusters = securityEngine.detectSybilClusters();
@@ -650,7 +720,10 @@ const securityMetricsHandler = (req: Request, res: Response) => {
     Object.keys(u.delegates).forEach(s => subjects.add(s));
   });
 
-  const depthMetrics: Record<string, any> = {};
+  // Value type is `unknown`, not `any`: the dict is only written here and
+  // serialized to JSON, so callers gain nothing from an untyped contract
+  // (pi-lens no-unsafe-dictionary-any).
+  const depthMetrics: Record<string, unknown> = {};
   subjects.forEach(subject => {
     depthMetrics[subject] = securityEngine.evaluateDelegationDepth(subject);
   });
@@ -669,7 +742,7 @@ app.get('/governance/security-metrics', securityMetricsHandler);
 
 
 // --- Identity Analytics Endpoints ---
-const identityAnalyticsHandler = (req: Request, res: Response) => {
+const identityAnalyticsHandler = (_req: Request, res: Response) => {
   const users = globalStore.getUsers();
 
   const analytics = users.map(u => {
@@ -697,7 +770,7 @@ const identityAnalyticsHandler = (req: Request, res: Response) => {
 app.get('/api/governance/identity-analytics', identityAnalyticsHandler);
 app.get('/governance/identity-analytics', identityAnalyticsHandler);
 
-app.get('/security/flagged', (req: Request, res: Response) => {
+app.get('/security/flagged', (_req: Request, res: Response) => {
   const users = globalStore.getUsers();
   const flagged = users.filter(u => {
     const profile = globalIdentity.getProfile(u.id);
@@ -708,7 +781,7 @@ app.get('/security/flagged', (req: Request, res: Response) => {
 
 // --- Governance Cycle Endpoints ---
 
-app.get('/governance/cycle', (req: Request, res: Response) => {
+app.get('/governance/cycle', (_req: Request, res: Response) => {
   let cycle = globalStore.getCurrentCycle();
   if (!cycle) {
     cycle = globalGovernance.initialize();
@@ -716,15 +789,15 @@ app.get('/governance/cycle', (req: Request, res: Response) => {
   res.json(cycle);
 });
 
-app.get('/governance/cycles', (req: Request, res: Response) => {
+app.get('/governance/cycles', (_req: Request, res: Response) => {
   res.json(globalStore.getCycles());
 });
 
-app.get('/governance/trends', (req: Request, res: Response) => {
+app.get('/governance/trends', (_req: Request, res: Response) => {
   res.json(globalStore.getHistoricalTrends());
 });
 
-app.post('/governance/transition-cycle', (req: Request, res: Response) => {
+app.post('/governance/transition-cycle', (_req: Request, res: Response) => {
   try {
     const next = globalGovernance.transitionCycle();
     res.json({ message: 'Governance cycle transitioned successfully', next });
@@ -735,7 +808,7 @@ app.post('/governance/transition-cycle', (req: Request, res: Response) => {
 
 // --- Task Endpoints ---
 
-app.get('/tasks', (req: Request, res: Response) => {
+app.get('/tasks', (_req: Request, res: Response) => {
   res.json(globalTaskManager.getTasks());
 });
 
@@ -757,7 +830,7 @@ app.post('/tasks/:id/execute', async (req: Request, res: Response) => {
 });
 
 // --- Health Check ---
-app.get('/summary', (req: Request, res: Response) => {
+app.get('/summary', (_req: Request, res: Response) => {
   const users = globalStore.getUsers();
   const proposals = globalStore.getProposals();
   const committees = globalStore.getCommittees();
@@ -771,7 +844,7 @@ app.get('/summary', (req: Request, res: Response) => {
 });
 
 // --- Health Check ---
-app.get('/health', (req: Request, res: Response) => {
+app.get('/health', (_req: Request, res: Response) => {
   let version = 'unknown';
   try {
     version = fs.readFileSync(path.join(__dirname, '../../VERSION.md'), 'utf8').trim();

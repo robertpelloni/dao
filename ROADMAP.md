@@ -60,7 +60,7 @@ more than that.
 ## Phase 10: The Sovereign Internet (Future)
 - [ ] Native Mobile App (iOS/Android) with biometric ZKP signers.
 - [ ] Cross-chain Treasury Routing (Bridge Integration).
-- [ ] Automated Jury Selection via On-chain VRF.
+- [x] Automated Jury Selection via On-chain VRF — **shipped 2026-12-08 (1.1.121)**: `src/core/vrf.ts` (HMAC-transcript mock VRF, deterministic + publicly verifiable), API draw/verify routes, `JuryPanel` UI with PASS/FAIL audit, 9 tests. Production upgrade path (Chainlink VRF / RANDAO) is localized to `generateJurySeed`/`selectJury`.
 - [ ] Production-grade ZKP Circuit optimization.
 - [ ] External Oracle integration (Real-world data feeds).
 - [ ] Mobile App (PWA) deployment.

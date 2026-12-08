@@ -31,6 +31,10 @@ export interface Milestone {
   rejectionVotes?: string[];
   isDisputed?: boolean;
   assignedJury?: string[]; // IDs of users randomly selected to verify this milestone
+  // VRF-style selection transcript (Phase 10): the public seed the assigned
+  // jury was derived from. With the proof scores this lets ANY observer
+  // recompute the selection and confirm it was fair (see src/core/vrf.ts).
+  jurySelectionSeed?: string;
   requiredJuryQuorum?: number; // Number of jury votes needed to release funds
 }
 

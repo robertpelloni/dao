@@ -1,6 +1,7 @@
 import { Store } from '../models/Store';
 import { TreasuryManager, ExchangeRateOracle } from './treasury';
 import { globalIdentity } from './identity';
+import { selectJury, generateJurySeed } from './vrf';
 import { Contribution } from '../models/types';
 
 /**
@@ -103,11 +104,18 @@ export class CrowdfundingEngine {
          });
       }
 
-      // Assign random juries for all milestones
+      // Assign juries for all milestones via verifiable VRF-style selection
+      // (Phase 10). The previous implementation was
+      //   [...verifiedHumans].sort(() => 0.5 - Math.random()).slice(0, 3)
+      // which is biased (shrink-sort is not a uniform shuffle), unverifiable,
+      // and un-reproducible — nobody could audit a jury after the fact.
+      // selectJury() ranks candidates under a public seed (HMAC transcript),
+      // so the stored seed lets anyone recompute and confirm the draw.
       const verifiedHumans = this.store.getUsers().filter(u => globalIdentity.isVerified(u.id)).map(u => u.id);
       const updatedMilestones = proposal.milestones.map(m => {
-        const jury = [...verifiedHumans].sort(() => 0.5 - Math.random()).slice(0, 3);
-        return { ...m, assignedJury: jury, requiredJuryQuorum: Math.min(jury.length, 2) };
+        const seed = generateJurySeed(proposalId, m.id);
+        const { jurors } = selectJury(verifiedHumans, seed, 3);
+        return { ...m, assignedJury: jurors, jurySelectionSeed: seed, requiredJuryQuorum: Math.min(jurors.length, 2) };
       });
 
       this.store.updateProposal(proposalId, {

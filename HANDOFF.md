@@ -1,3 +1,46 @@
+# HANDOFF: 2026-12-08 (session 5, v1.1.121)
+
+## Current State
+- Version: **1.1.121** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **31 suites / 128 tests** green (was 119 — +9 VRF). Backend + frontend builds clean.
+- Services: daemon :3137 (fresh, routes verified live), Vite :5173 (restarted this session — it had died).
+- **First Phase 10 item shipped**: Automated Jury Selection via VRF.
+
+## What this session did (1.1.121)
+1. **`src/core/vrf.ts`** — verifiable jury selection (HMAC-SHA256(seed, candidateId) ranking, public transcript). Replaced `crowdfunding.ts`'s biased/unverifiable `sort(() => 0.5 - Math.random())` draw. Production swap (Chainlink VRF) localized to `generateJurySeed`/`selectJury`.
+2. **API**: `POST /proposals/:id/milestones/:mid/select-jury` (pool: verified citizens or committee) + `GET .../jury-verify` (public audit recompute). Persists `assignedJury` + `jurySelectionSeed` on the milestone (new type field).
+3. **UI**: `JuryPanel` per milestone — juror chips, Draw/Verify buttons, PASS/FAIL line, tooltips. **Verified live end-to-end via CDP**: draw → "Drawn: charlie, bob, alice" → verify → "VERIFIED — the recorded seed reproduces this exact jury."
+4. **pi-lens blocking sweep on server.ts**: 15 unused `req` → `_req`, `Record<string, any>` → `Record<string, unknown>`.
+5. `tests/vrf.test.ts` (9 tests): determinism, tamper-evidence (jury list, scores, malformed proof all fail closed), rank fidelity.
+
+## Non-obvious learnings this session
+- **Stale daemon masked new routes**: an orphaned daemon from a previous session held :3137 while the tray reported success (spawn-vs-bind race — the fresh spawn died on EADDRINUSE). Diagnosis: `Get-NetTCPConnection -LocalPort 3137` → process CreationDate predates the build. **After any restart, verify the ROUTE, not just `/health`.**
+- **The user's Edge lost its CDP listener** (port 9222 dead while msedge still runs) — cannot re-attach without restarting the user's browser. Workaround used: headless Edge with `--user-data-dir=%TEMP%\edge-cdp-audit` on 9222 for audits; killed after use.
+- **Vite dev server dies across sessions** (nohup child of a dead shell) — "localhost refused to connect" in the browser is usually just Vite, not the app.
+- **Never run PowerShell `$_` via the bash tool** (the harness rewrites it and breaks the parser) — use the powershell tool.
+- The edit tool can silently drop edits mid-run (last session) — always verify with grep/build.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Phase 10 remaining: mobile/biometric ZKP, cross-chain routing, ZKP circuit optimization, oracles, PWA deployment (next pick: PWA polish per TODO).
+3. Tray should surface EADDRINUSE in its output (TODO) — 2 incidents now.
+4. Deferred: `server.ts` split, `VALID_TRANSITIONS_UI` dedup, frontend chunk >500 kB.
+
+## Runbook
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 31 suites / 128 tests
+cd frontend && npm install && npm run build
+PORT=3137 npx ts-node scripts/tray.ts start  # then verify a ROUTE (not just /health):
+curl -s -X POST http://localhost:3137/proposals/<id>/milestones/<mid>/select-jury -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"size":3}'
+cd frontend && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+# browser audit: if 9222 is dead and msedge still runs, launch your own headless:
+# "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --remote-debugging-port=9222 --user-data-dir=%TEMP%\edge-cdp-audit about:blank
+node scripts/cdp-eval.mjs <targetId> -    # one-shot eval (stdin); async evals do NOT resolve
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 4, v1.1.120)
 
 ## Current State
