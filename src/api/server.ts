@@ -11,7 +11,7 @@ import { calculateVoteCost } from '../core/qv';
 import { delegate, revokeDelegation, calculateEffectivePower } from '../core/delegation';
 import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
-import { globalPriceOracle } from '../core/oracle';
+import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
 import { globalGovernance } from '../core/governanceCycle';
@@ -616,6 +616,16 @@ app.get('/oracle/rates/:pair', (req: Request, res: Response) => {
 });
 
 /**
+ * GET /oracle/status — how the auto-refresh loop itself is doing: running?,
+ * interval, pairs, and when it last ticked. Distinct from /oracle/rates which
+ * reports the DATA; this reports the PIPELINE. Stale data + fresh pipeline =
+ * feed problem; stale data + stale pipeline = scheduler problem.
+ */
+app.get('/oracle/status', (_req: Request, res: Response) => {
+  res.json(globalOracleScheduler.status());
+});
+
+/**
  * POST /oracle/refresh — pull all feeds for the requested pairs.
  * Body: { pairs?: string[] } (default: the standard majors).
  * Returns the fresh reports so the caller sees exactly what changed.
@@ -930,6 +940,16 @@ if (require.main === module) {
   });
   httpServer.listen(port, () => {
     console.log(`LiquidGov API server listening at http://localhost:${port}`);
+
+    // Auto-refresh price feeds so the treasury section never shows silently
+    // stale rates (Phase 10 follow-up). Failures inside the scheduler must not
+    // kill the server — the tick() it calls already drops failing feeds.
+    try {
+      globalOracleScheduler.start();
+      console.log('[oracle] Auto-refresh started (every 5 min).');
+    } catch (err) {
+      console.error('[oracle] Auto-refresh failed to start:', err instanceof Error ? err.message : err);
+    }
 
     // No Autonomous Watchdog: it was archived to archive/protocol-bot/
     // (2026-11-19). Starting this server must never mutate git.

@@ -1,3 +1,12 @@
+## [1.1.124] - 2026-12-08
+### Added — oracle production-ization: automatic feed refresh
+- **`OracleScheduler`** (`src/core/oracle.ts`): refreshes the majors (ETH/BTC/DAI/USDC/UNI per USD) every 5 minutes — started at server boot. Data can no longer go silently stale just because nobody clicked "Refresh". Timers are injected (deterministic tests, no sleeps); `stop()` is idempotent. Status records `lastRefresh`/`lastRefreshCount`/`ageMs` honestly (null = never ran).
+- **`GET /oracle/status`**: pipeline health distinct from the data — stale rates + dead scheduler = operational problem; stale rates + live scheduler = feed problem. The panel surfaces it: "Auto-refresh every 5 min — last ran 46s ago" (verified live).
+- **`tests/oracleScheduler.test.ts`** (5 tests): refresh-on-start (no stale window at boot), tick cadence, idempotent stop, honest never-ran status, multi-pair ticks.
+
+### Fixed
+- `OracleScheduler.status()` initially omitted `lastRefreshCount` — caught as a hard type error by the lens gate before it could ship.
+
 ## [1.1.123] - 2026-12-08
 ### Added — Phase 10: external oracle integration (real-world data feeds)
 - **`src/core/oracle.ts`** replaces the era of the hardcoded `ExchangeRateOracle` rate table for live pricing: pluggable `OracleFeed` sources aggregated by **MEDIAN** (one compromised feed cannot move the price), confidence = feed agreement, and explicit **staleness flagging** (15 min default). Failing feeds are dropped without breaking the aggregate; all feeds failing means NO rate (never invents one). Simulated feeds stand in for Chainlink/Uniswap behind the same interface. Deliberately does NOT delegate `ExchangeRateOracle.getRate` — the simulators reference the legacy table and delegating would make feeds circularly self-referential.

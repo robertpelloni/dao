@@ -147,3 +147,66 @@ export function snapshotRate(fromToken: string, toToken: string): number | null 
   if (!report || report.stale) return null;
   return report.rate;
 }
+
+/**
+ * Phase 10 follow-up: automatic feed refresh.
+ *
+ * WHY: without a scheduler, data is only fresh when someone clicks "Refresh"
+ * — a treasury pricing stale rates silently defeats the oracle's purpose.
+ * The scheduler pulls the majors on a fixed interval and records the last
+ * refresh, so `/oracle/status` can answer "how fresh is this data, really?"
+ *
+ * Timer functions are injectable so tests drive ticks deterministically
+ * instead of sleeping. `stop()` is idempotent — safe for repeated boot/teardown
+ * (the API server restarts this in tests and dev reloads).
+ */
+export class OracleScheduler {
+  lastRefresh: number | null = null;
+  lastRefreshCount = 0;
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  constructor(
+    private oracle: PriceOracle,
+    private pairs: string[] = ['ETH/USD', 'BTC/USD', 'DAI/USD', 'USDC/USD', 'UNI/USD'],
+    private intervalMs: number = 5 * 60 * 1000,
+    private now: () => number = () => Date.now(),
+    private setIntervalFn: typeof setInterval = setInterval,
+    private clearIntervalFn: typeof clearInterval = clearInterval
+  ) {}
+
+  /** Refresh once immediately, then on every interval tick. Returns itself for chaining. */
+  start(): this {
+    this.tick();
+    this.timer = this.setIntervalFn(() => this.tick(), this.intervalMs);
+    return this;
+  }
+
+  stop(): void {
+    if (this.timer !== null) {
+      this.clearIntervalFn(this.timer);
+      this.timer = null;
+    }
+  }
+
+  /** One refresh cycle. Public so tests (and the manual endpoint) can drive it directly. */
+  tick(): void {
+    this.oracle.refresh(this.pairs);
+    this.lastRefresh = this.now();
+    this.lastRefreshCount = this.pairs.length;
+  }
+
+  status() {
+    return {
+      running: this.timer !== null,
+      intervalMs: this.intervalMs,
+      pairs: this.pairs,
+      lastRefresh: this.lastRefresh,
+      lastRefreshCount: this.lastRefreshCount,
+      // How stale the auto-refresh loop itself is — null means never ran.
+      ageMs: this.lastRefresh === null ? null : this.now() - this.lastRefresh
+    };
+  }
+}
+
+/** Singleton scheduler; the API server starts/stops it at boot/teardown. */
+export const globalOracleScheduler = new OracleScheduler(globalPriceOracle);

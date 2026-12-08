@@ -1,3 +1,39 @@
+# HANDOFF: 2026-12-08 (session 8, v1.1.124)
+
+## Current State
+- Version: **1.1.124** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **33 suites / 137 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137 (restarted with the oracle scheduler), Vite :5173. Smoke 13/13.
+
+## What this session did (1.1.124)
+1. **`OracleScheduler`**: auto-refreshes the 5 major pairs every 5 min at server boot — rates can no longer go silently stale. Injected timers (deterministic tests), idempotent stop, honest status (null lastRefresh = never ran).
+2. **`GET /oracle/status`**: pipeline telemetry distinct from rate data. The panel renders "Auto-refresh every 5 min — last ran 46s ago" (CDP-verified).
+3. **`tests/oracleScheduler.test.ts`** (5 tests).
+
+## Non-obvious learnings this session
+- **The clock-fixture trap bit AGAIN** (second time): a `feed(price)` helper stamping `timestamp: 0` made `ageMs` assertions lie. Fix pattern — make the fixture take the clock: `feed(price, clock)` with `timestamp: clock()`. Never write a time-dependent fixture with a baked-in timestamp.
+- **`status()` return shapes drift from class fields**: `lastRefreshCount` existed as a field but not in the returned object → TS2551 hard-blocked the test. When tests reach for a field via `status()`, add it to the shape in the same edit.
+- The lens gate caught that TS2551 before the suite ran — "edit landed" ≠ "types resolve"; re-run jest after any shape change.
+- The edit tool's read-guard expires between batches ("write record expired") — `read` the region again and retry; nothing is lost.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Phase 10 remaining: mobile/biometric ZKP, cross-chain routing polish, ZKP circuit optimization. Oracle: real Chainlink/Uniswap feeds behind the `OracleFeed` interface (scheduling is done).
+3. Deferred: `server.ts` route split (complexity advisory grows), `VALID_TRANSITIONS_UI` dedup, OraclePanel cc=19 advisory.
+
+## Runbook (unchanged; test count updated)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 33 suites / 137 tests
+PORT=3137 npx ts-node scripts/tray.ts start  # verifies the bind — ✓/✗
+bash scripts/smoke-routes.sh                 # run after EVERY restart
+# oracle pipeline check:
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3137/oracle/status
+cd frontend && npm run build && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 7, v1.1.123)
 
 ## Current State

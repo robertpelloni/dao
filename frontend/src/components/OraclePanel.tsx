@@ -24,6 +24,13 @@ interface RateReport {
   stale: boolean
 }
 
+interface SchedulerStatus {
+  running: boolean
+  intervalMs: number
+  lastRefresh: number | null
+  ageMs: number | null
+}
+
 const fmtAge = (ms: number) => {
   const s = Math.round(ms / 1000)
   if (s < 60) return `${s}s ago`
@@ -32,6 +39,7 @@ const fmtAge = (ms: number) => {
 
 export function OraclePanel() {
   const [rates, setRates] = useState<RateReport[]>([])
+  const [sched, setSched] = useState<SchedulerStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,6 +50,13 @@ export function OraclePanel() {
       // axios parses JSON into res.data (fetch-style res.json() is a type error here)
       const data = res.data
       setRates(data.rates ?? [])
+      // Pipeline health alongside the data: a stale rate + a dead scheduler
+      // means "nobody is refreshing", an operational problem the user must see
+      // — not a price problem. Status fetch is optional decoration.
+      try {
+        const s = await api.get('/oracle/status')
+        setSched(s.data)
+      } catch { /* scheduler status is optional decoration */ }
       setError(null)
     } catch {
       setError('Cannot reach the oracle API.')
@@ -115,9 +130,15 @@ export function OraclePanel() {
       </div>
 
       {rates.length > 0 && (
-        <p className="text-[11px] text-slate-400 mt-2">
-          Simulated feeds for the PoC — a production deployment swaps in Chainlink/Uniswap feeds behind the same interface.
-        </p>
+        <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-2">
+          <span>
+            {sched?.running
+              ? `Auto-refresh every ${Math.round((sched.intervalMs ?? 0) / 60000)} min — last ran ${sched.ageMs === null ? 'never' : fmtAge(sched.ageMs)}`
+              : 'Auto-refresh is off — use the button above'}
+          </span>
+          <span>•</span>
+          <span>Simulated feeds for the PoC — a production deployment swaps in Chainlink/Uniswap feeds behind the same interface.</span>
+        </div>
       )}
     </div>
   )
