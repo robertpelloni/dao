@@ -120,6 +120,80 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
     }
   };
 
+  // WebAuthn-style biometric ceremony (Phase 10): issue a real single-use
+  // challenge, run navigator.credentials.get when a platform authenticator
+  // exists, else fall back to a LABELED simulated attestation. Either way the
+  // server enforces the real security checks (challenge binding, TTL,
+  // single-use replay protection) and discloses that the signature check is
+  // simulated in the PoC.
+  const handleVerifyBiometric = async () => {
+    if (!currentUser) return;
+    try {
+      setLoading(true);
+      const chRes = await api.get(`/identity/${currentUser.id}/biometric-challenge`);
+      const challengeB64: string = chRes.data.challenge;
+
+      let attestation: any;
+      let usedRealDevice = false;
+      // Feature-detect a platform authenticator FIRST and race a hard timeout
+      // around the ceremony. Found live (2026-12-08): navigator.credentials.get
+      // PENDS indefinitely in headless browsers (and can on real devices),
+      // leaving the button stuck on "Verifying..." with no way out.
+      let hasPlatformAuth = false;
+      try {
+        hasPlatformAuth = window.PublicKeyCredential
+          ? await (window.PublicKeyCredential as any).isUserVerifyingPlatformAuthenticatorAvailable?.() ?? false
+          : false;
+      } catch { /* feature-detect failure = no authenticator */ }
+
+      if (hasPlatformAuth && navigator.credentials?.get) {
+        try {
+          const ceremony = navigator.credentials.get({
+            publicKey: {
+              challenge: Uint8Array.from(atob(challengeB64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)).buffer,
+              timeout: 30_000,
+              userVerification: 'required'
+            }
+          });
+          // Belt-and-braces: even a "supported" authenticator can hang.
+          const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('WebAuthn ceremony timed out')), 12_000));
+          const cred: any = await Promise.race([ceremony, timeout]);
+          attestation = {
+            credentialId: btoa(String.fromCharCode(...new Uint8Array(cred.rawId))).replace(/\+/g, '-').replace(/\//g, '_'),
+            clientDataJSON: btoa(String.fromCharCode(...new Uint8Array(cred.response.clientDataJSON))).replace(/\+/g, '-').replace(/\//g, '_'),
+            authenticatorData: btoa(String.fromCharCode(...new Uint8Array(cred.response.authenticatorData ?? new Uint8Array(0)))).replace(/\+/g, '-').replace(/\//g, '_'),
+            signature: 'device-signature'
+          };
+          usedRealDevice = true;
+        } catch {
+          // No authenticator / user cancelled / headless browser — fall
+          // through to the simulated path. This is EXPECTED in dev tooling.
+        }
+      }
+
+      if (!usedRealDevice) {
+        // Simulated attestation: still echoes the REAL server challenge, so
+        // the server-side binding/TTL/replay checks are genuinely exercised.
+        attestation = {
+          credentialId: 'simulated-credential',
+          clientDataJSON: btoa(JSON.stringify({ type: 'webauthn.get', challenge: challengeB64, origin: window.location.origin })),
+          authenticatorData: btoa('simulated-authenticator-data'),
+          signature: 'simulated-signature'
+        };
+      }
+
+      const res = await api.post(`/identity/${currentUser.id}/verify-biometric`, { attestation });
+      await fetchProfiles();
+      onAction();
+      alert((usedRealDevice ? 'Biometric verification succeeded via your device authenticator.' : 'Biometric verification succeeded via SIMULATED attestation (no authenticator found).')
+        + '\n\nServer disclosure: ' + (res.data?.disclosure ?? 'none'));
+    } catch (err: any) {
+      alert('Biometric verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleEndorse = async (targetId: string) => {
     if (!currentUser) return;
     try {
@@ -265,14 +339,15 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                     <div className="flex-1 min-w-[200px]">
                        <button
                          disabled={loading}
-                         onClick={() => alert('Phase 10: Biometric ZKP Signer integration coming soon. This will allow hardware-secured governance keys.')}
+                         onClick={handleVerifyBiometric}
+                         title="WebAuthn-style device biometric ceremony: a real single-use challenge with replay protection. Uses your platform authenticator (Face ID / fingerprint / Windows Hello) when available; otherwise a clearly labeled simulated attestation."
                          className="w-full flex items-center justify-center gap-3 px-6 py-3 rounded-2xl bg-slate-800 border border-white/10 hover:bg-slate-700 transition-all font-black text-sm uppercase tracking-widest disabled:opacity-50"
                        >
                           <Fingerprint size={18} className="text-blue-400" />
-                          Link Biometric Key
+                          {loading ? 'Verifying...' : 'Verify via Device Biometrics'}
                        </button>
                        <p className="text-[10px] text-slate-500 font-bold mt-3 uppercase tracking-wider">
-                          Secure your voting power with device biometrics (FaceID/TouchID).
+                          FaceID/TouchID/Windows Hello — real challenge + replay protection; signature check simulated in the PoC.
                        </p>
                 </div>
                   </div>

@@ -1,3 +1,13 @@
+## [1.1.127] - 2026-12-08
+### Added — Phase 10: mobile/biometric verification (WebAuthn-style)
+- **`src/core/biometric.ts`** — `BiometricVerifier`: real security-ceremony logic — challenge issuance with 2-min TTL, **single-use replay protection**, challenge binding (the attestation must echo the exact issued challenge), ceremony-type binding (`webauthn.get`), strict structural validation. What is NOT real (the authenticator signature check) is disclosed in every response (`signatureVerified: false` + disclosure text). New issues supersede old challenges; challenges are user-bound.
+- **API**: `GET /identity/:id/biometric-challenge` (disclosure travels with the challenge), `POST /identity/:id/verify-biometric` (400 carries the EXACT rejection reason; success grants `'Biometric'` attestation). The method ladder now ranks Mock 0 / Endorsement 1 / External 2 / **Biometric 3** / ZKP 4 (score 90).
+- **UI**: the "Link Biometric Key" placeholder is replaced by a real ceremony — feature-detected `navigator.credentials.get` with a labeled simulated fallback that still echoes the REAL challenge (so server-side checks are genuinely exercised). CDP-verified end-to-end: success alert shows the server disclosure verbatim.
+- **`tests/biometric.test.ts`** (9 tests): happy path + disclosure honesty, replay rejection, expiry, mismatch, cross-issue invalidation, user binding, wrong ceremony type, malformed payloads (fail without consuming the challenge), no-challenge case.
+
+### Fixed — hung WebAuthn ceremony (P1 UI defect)
+- `navigator.credentials.get` PENDS indefinitely in headless browsers (and can on real devices) — found live when the button stuck on "Verifying…" with no escape. Now: platform-authenticator feature detection first (`isUserVerifyingPlatformAuthenticatorAvailable`) plus a 12s `Promise.race` timeout; either way the user gets a labeled result instead of a dead button.
+
 ## [1.1.126] - 2026-12-08
 ### Added — Phase 10: cross-chain treasury routing (real logic)
 - **`src/chains/ledger.ts`** — `ChainLedger`: an explicit LOCAL cross-chain ledger (per-chain, per-token balances) replacing `/bridge/sync-treasury`'s hardcoded `0`. Real invariants enforced + tested: `route()` CONSERVES total value (never mints/burns), no negative balances, every mutation validated (unknown chain / non-positive / NaN / Infinity rejected with exact reasons). Demo ledger seeded alongside the demo users.

@@ -12,6 +12,7 @@ import { delegate, revokeDelegation, calculateEffectivePower } from '../core/del
 import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
 import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
+import { globalBiometricVerifier } from '../core/biometric';
 import { HttpOracleFeed } from '../core/feeds';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
@@ -158,7 +159,7 @@ app.post('/identity/:id/verify-human', (req: Request, res: Response) => {
   // Reject unknown attestation methods instead of silently ignoring them:
   // verifyHuman's priority map resolves unknown strings to an undefined
   // priority and quietly does nothing (surfaced 2026-12-07 smoke test).
-  const ALLOWED_POH_METHODS = ['Mock', 'Endorsement', 'External', 'ZKP'];
+  const ALLOWED_POH_METHODS = ['Mock', 'Endorsement', 'External', 'Biometric', 'ZKP'];
   if (method && !ALLOWED_POH_METHODS.includes(method)) {
     return res.status(400).json({ error: `Unknown PoH method "${method}". Allowed: ${ALLOWED_POH_METHODS.join(', ')}` });
   }
@@ -182,6 +183,45 @@ app.post('/identity/:id/verify-zkp', async (req: Request, res: Response) => {
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
+});
+
+/**
+ * GET /identity/:id/biometric-challenge — issue a fresh single-use challenge
+ * for a WebAuthn-style biometric ceremony (Phase 10). TTL 2 min; issuing a
+ * new one invalidates the previous.
+ */
+app.get('/identity/:id/biometric-challenge', (req: Request, res: Response) => {
+  const challenge = globalBiometricVerifier.issueChallenge(s(req.params.id));
+  res.json({
+    userId: challenge.userId,
+    challenge: challenge.challenge,
+    expiresAt: challenge.expiresAt,
+    // Disclosure travels with the challenge so the UI shows it BEFORE the
+    // ceremony, not just in the verdict.
+    disclosure: 'Challenge binding + single-use replay protection are real; the authenticator signature check is simulated in the PoC.'
+  });
+});
+
+/**
+ * POST /identity/:id/verify-biometric — validate a WebAuthn-style attestation
+ * against the outstanding challenge and grant 'Biometric' attestation on
+ * success. Real checks: structure, ceremony type, challenge binding, TTL,
+ * single-use replay protection. Simulated: signature verification (disclosed
+ * in every response). 400 carries the EXACT rejection reason.
+ */
+app.post('/identity/:id/verify-biometric', (req: Request, res: Response) => {
+  const { attestation } = req.body;
+  const result = globalBiometricVerifier.verify(s(req.params.id), attestation);
+  if (!result.valid) {
+    return res.status(400).json({ error: result.reason, disclosure: result.disclosure, signatureVerified: result.signatureVerified });
+  }
+  // Same grant path as PoH/ZKP: 'Biometric' is priority 3, score 90.
+  globalIdentity.verifyHuman(s(req.params.id), 'Biometric');
+  res.json({
+    ...globalIdentity.getProfile(s(req.params.id)),
+    signatureVerified: result.signatureVerified,
+    disclosure: result.disclosure
+  });
 });
 
 app.post('/users/:id/endorse', (req: Request, res: Response) => {

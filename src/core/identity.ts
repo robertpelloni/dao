@@ -15,7 +15,7 @@ export interface IdentityProfile {
   verificationScore: number; // 0 to 100
   endorsedBy: string[]; // List of user IDs
   isHuman: boolean; // Sybil resistance status
-  pohMethod?: 'Mock' | 'Endorsement' | 'External' | 'ZKP';
+  pohMethod?: 'Mock' | 'Endorsement' | 'External' | 'Biometric' | 'ZKP';
   flaggedAsSybil: boolean;
 }
 
@@ -139,14 +139,16 @@ export class IdentityManager {
     }
   }
 
-  verifyHuman(userId: string, method: 'Mock' | 'Endorsement' | 'External' | 'ZKP' = 'Mock'): void {
+  verifyHuman(userId: string, method: 'Mock' | 'Endorsement' | 'External' | 'Biometric' | 'ZKP' = 'Mock'): void {
     // Auto-create the profile when missing (same pattern as verifyZKP below).
     // Previously a missing profile made this a silent no-op and the API route
     // returned an empty 200 body — caught by the 2026-12-07 live smoke test.
     const profile = this.profiles.get(userId) || this.createProfile(userId);
     if (profile) {
-      // Priority-based upgrade: only update if new method is stronger
-      const priorities = { 'Mock': 0, 'Endorsement': 1, 'External': 2, 'ZKP': 3 };
+      // Priority-based upgrade: only update if new method is stronger.
+      // Biometric (WebAuthn device factor, Phase 10) sits between External
+      // admin attestation and ZKP unique-humanity proofs.
+      const priorities = { 'Mock': 0, 'Endorsement': 1, 'External': 2, 'Biometric': 3, 'ZKP': 4 };
       const currentPriority = priorities[profile.pohMethod || 'Mock'];
       const newPriority = priorities[method];
 
@@ -165,7 +167,7 @@ export class IdentityManager {
         // Previously verifyHuman left the score at 0 while verifyManually set
         // 100, so identical verified users showed different scores for no
         // reason. Like the method priority, the score only upgrades.
-        const POH_SCORES = { 'Mock': 25, 'Endorsement': 50, 'External': 75, 'ZKP': 100 };
+        const POH_SCORES = { 'Mock': 25, 'Endorsement': 50, 'External': 75, 'Biometric': 90, 'ZKP': 100 };
         profile.verificationScore = Math.max(profile.verificationScore, POH_SCORES[method]);
         this.profiles.set(userId, profile);
         this.persist(profile);

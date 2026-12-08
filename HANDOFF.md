@@ -1,3 +1,40 @@
+# HANDOFF: 2026-12-08 (session 11, v1.1.127)
+
+## Current State
+- Version: **1.1.127** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **37 suites / 168 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137, Vite :5173 (**requires `LIQUIDGOV_API_URL=http://localhost:3137`**). Smoke 13/13.
+
+## What this session did (1.1.127)
+1. **Biometric verification (Phase 10)**: `src/core/biometric.ts` `BiometricVerifier` — real ceremony security (challenge TTL 2 min, single-use replay protection, challenge + ceremony-type binding, strict structure validation), honest disclosure that the signature check is simulated. `Biometric` added to the PoH ladder (priority 3, score 90, between External and ZKP — also widened the `pohMethod` type union).
+2. **API**: `GET /identity/:id/biometric-challenge`, `POST /identity/:id/verify-biometric` (400 = exact reason). Live-verified: success grants `pohMethod: Biometric, score: 90`; replaying the same attestation 400s with "Challenge already used".
+3. **UI**: replaced the "coming soon" placeholder with a real `navigator.credentials.get` ceremony + labeled simulated fallback (fallback still echoes the REAL challenge). CDP-verified: success alert shows the server disclosure verbatim.
+
+## Non-obvious learnings this session
+- **`navigator.credentials.get` PENDS forever in headless browsers** (and can on real devices) — a button stuck on "Verifying…" was the live symptom. Fix pattern: feature-detect with `PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()` first AND `Promise.race` a 12s timeout. Never await WebAuthn bare.
+- **The edit tool validation can fail for a malformed batch** (an edit missing its `oldText`) — and a parallel `npm run build` then "succeeds" against the UN-EDITED file. Don't trust a build result that raced a failed edit; re-apply and rebuild.
+- **Challenge-consuming logic must not consume on validation failure** — the malformed-payload tests assert the challenge survives bad attempts (otherwise a DoS: spam garbage to burn challenges).
+- The orphan-daemon/port-reclaim cycle repeated (tray honestly reported `✗ START FAILED: [FATAL] Port in use`). Reclaim via netstat PID kill; this is the second occurrence — a `tray restart` command (stop+reclaim+start) is a candidate for TODO.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Phase 10 remaining: **ZKP circuit optimization** (last item).
+3. Deferred: `server.ts`/`IdentityView` complexity advisories (cc growing), `VALID_TRANSITIONS_UI` dedup, `tray restart` convenience command.
+
+## Runbook (unchanged from session 10; test count updated)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 37 suites / 168 tests
+PORT=3137 npx ts-node scripts/tray.ts start  # verifies the bind — ✓/✗ (orphan on port? netstat-reclaim first)
+bash scripts/smoke-routes.sh                 # run after EVERY restart
+cd frontend && npm run build
+LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort   # env REQUIRED or /api 502s
+# biometric ceremony smoke:
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3137/identity/<user>/biometric-challenge
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 10, v1.1.126)
 
 ## Current State
