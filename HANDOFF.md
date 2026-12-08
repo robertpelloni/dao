@@ -566,3 +566,21 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Production hardening pass 3 candidates: helm/ chart sync with the new env contract, structured logging (pino) + request IDs, /metrics endpoint.
 - Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits).
+
+---
+
+## Session: Phase 11 Production Hardening Pass 3 — v1.1.132 (2026-12-08, cycle 25)
+### Shipped
+- **GET /metrics** (src/api/telemetry.ts): Prometheus text exposition — uptime/in-flight gauges, status-class + per-route counters (matched-route labels only, no raw-URL cardinality), cumulative latency histogram. Hand-rolled, zero new deps (prom-client deferred until the surface grows). Unauthenticated like /health by design (scrapers can't do Bearer); payload kept low-sensitivity.
+- **x-request-id** on every response: minted or adopted from caller (validity-checked, injection rejected — tested with CRLF/header-injection payloads). Mounted before all routes so error paths are covered.
+- **helm/liquidgov env-contract sync** (real deploy bug): the Deployment had NO env block — pods would crash-loop on the Phase 11 [FATAL] guards. Now: JWT secrets via secretKeyRef (kubectl recipe in values.yaml comments), LIQUIDGOV_CORS_ORIGINS as an overridable value, NODE_ENV/PORT set.
+- 7 telemetry tests — **190/190 green** (39 suites). Live-verified /metrics + x-request-id on the daemon.
+
+### Traps reinforced this cycle
+- noUncheckedIndexedAccess: `record[key]++` and `arr[i-1]` are type errors — use `(x ?? 0) + 1` / `(arr[i-1] ?? 0)`.
+- Never put secrets in helm values.yaml (release metadata) — secretKeyRef only.
+- Route labels for metrics must use req.route.path, never req.path (cardinality explosion).
+
+### Next
+- Structured logging (pino) + request-id-correlated error logs (the x-request-id plumbing is ready for it).
+- Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits).
