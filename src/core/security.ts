@@ -1,5 +1,8 @@
 import { Store } from '../models/Store';
 import { User } from '../models/types';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('security');
 
 /**
  * Security Engine
@@ -214,7 +217,7 @@ export class SecurityEngine {
     // to detect coordinated multi-chain Sybil attacks.
     const localGraphResistance = this.analyzeGraphResistance();
     if (localGraphResistance.suspiciousComponents.length > 3) {
-      console.warn('[SecurityEngine] High local Sybil threat detected. Requesting cross-chain peer validation...');
+      log.warn('[SecurityEngine] High local Sybil threat detected. Requesting cross-chain peer validation...');
       // Stub: networkManager.broadcastState(['peer1', 'peer2'])
       return true;
     }
@@ -236,7 +239,7 @@ export class SecurityEngine {
     try {
       JSON.parse(payload);
       // If it successfully parses as plain JSON without a decryption key, it failed the privacy audit.
-      console.warn('[SecurityEngine] Privacy Audit Failed: Proposal metadata is unencrypted plaintext.');
+      log.warn('[SecurityEngine] Privacy Audit Failed: Proposal metadata is unencrypted plaintext.');
       return false;
     } catch {
       // Failed to parse plain JSON, likely a ciphertext string. Passed audit.

@@ -1,4 +1,7 @@
 import { Committee, Proposal } from '../models/types';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('triage');
 
 /**
  * AI Proposal Triage Agent
@@ -53,7 +56,9 @@ export class TriageAgent {
 
     for (const keyword of emergencyKeywords) {
       if (text.includes(keyword)) {
-        console.log(`[TriageAgent] EMERGENCY FAST-TRACK TRIGGERED: Identified keyword '${keyword}'`);
+        // ELEVATED to warn: an anomaly detector firing IS a warning-worthy
+        // event (was console.log; level semantics preserved elsewhere).
+        log.warn(`[TriageAgent] EMERGENCY FAST-TRACK TRIGGERED: Identified keyword '${keyword}'`, { keyword });
         return true;
       }
     }

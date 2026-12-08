@@ -1,3 +1,7 @@
+import { createLogger } from '../api/logger';
+
+const log = createLogger('storage');
+
 /**
  * Decentralized Storage Provider Interface
  */
@@ -25,7 +29,7 @@ export class MockIPFSProvider implements StorageProvider {
     // Simple mock hash (CID-like)
     const hash = `Qm${Buffer.from(json).toString('base64').substring(0, 44)}`;
     this.vault.set(hash, data);
-    console.log(`[MOCK IPFS] Data uploaded to CID: ${hash}`);
+    log.info(`[MOCK IPFS] Data uploaded to CID: ${hash}`, { cid: hash });
     return hash;
   }
 

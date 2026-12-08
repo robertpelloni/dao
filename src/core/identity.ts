@@ -1,6 +1,9 @@
 import { Store, globalStore } from '../models/Store';
 import { calculateEffectivePower } from './delegation';
 import { globalZKP } from './zkp';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('identity');
 
 /**
  * Identity Layer (Mock Sybil Resistance)
@@ -211,7 +214,7 @@ export class IdentityManager {
 
     user.reputation[subject] = (user.reputation[subject] || 0) + amount;
     this.store.addUser(user);
-    console.log(`User ${userId} earned ${amount} rep in ${subject}`);
+    log.info(`User ${userId} earned ${amount} rep in ${subject}`, { userId, amount, subject });
   }
 }
 

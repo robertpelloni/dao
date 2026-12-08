@@ -1,4 +1,7 @@
 import { globalStore } from '../models/Store';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('network');
 
 /**
  * Interface definition for Cross-Node Interoperability (Phase 9)
@@ -32,20 +35,20 @@ export interface NetworkInterface {
 export class GlobalNetworkManager implements NetworkInterface {
   async verifyNodeIdentity(nodeId: string, signature: string): Promise<boolean> {
     // Foundational mock implementation for Phase 9
-    console.log(`[NetworkManager] Verifying node identity: ${nodeId}`);
+    log.info(`[NetworkManager] Verifying node identity: ${nodeId}`, { nodeId });
     if (!nodeId || !signature) return false;
     // In the future: Verify cryptographic signature against node registry
     return true;
   }
 
   async syncProposals(peerUrl: string): Promise<void> {
-    console.log(`[NetworkManager] Syncing proposals from ${peerUrl}`);
+    log.info(`[NetworkManager] Syncing proposals from ${peerUrl}`, { peerUrl });
     // Foundational mock: In the future, fetch /api/v1/sync/proposals
     // Compare timestamps/versions and call globalStore.updateProposal
   }
 
   async broadcastState(targetPeers: string[]): Promise<void> {
-    console.log(`[NetworkManager] Broadcasting state to ${targetPeers.length} peers`);
+    log.info(`[NetworkManager] Broadcasting state to ${targetPeers.length} peers`, { peers: targetPeers.length });
     globalStore.getProposals();
     // Foundational mock: Iterate peers and POST to /api/v1/sync/broadcast
   }

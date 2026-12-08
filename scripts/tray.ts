@@ -5,6 +5,7 @@
  */
 
 import { spawn, execSync, execFileSync } from 'child_process';
+import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
@@ -156,7 +157,6 @@ export class DaemonController {
     if (child.pid) {
       // BelowNormal priority: a background daemon must never starve the desktop.
       try {
-        const os = require('os');
         (os as any).setPriority(child.pid, (os as any).constants.priority.PRIORITY_BELOW_NORMAL);
       } catch { /* priority is best-effort; the daemon still runs without it */ }
       fs.writeFileSync(PID_FILE, child.pid.toString());
@@ -175,8 +175,12 @@ export class DaemonController {
       // server's import graph (ZKP stack) boots slower than that under load,
       // so the FATAL landed after the check. Poll up to ~20s and stop at the
       // first verdict instead.
+      // Third lesson (same day, later): even 20s has NO margin — a loaded
+      // machine reached 'listening at' at ~t+17s and the last read just missed
+      // it (caught live: healthy daemon, "no verdict"). 45s costs nothing on
+      // the happy path (verdict ends the loop early) and survives slow boots.
       let verdict = '';
-      for (let i = 0; i < 20 && !verdict; i++) {
+      for (let i = 0; i < 45 && !verdict; i++) {
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
         try {
           const fd = fs.openSync(LOG_FILE, 'r');
@@ -195,7 +199,7 @@ export class DaemonController {
       } else if (verdict.startsWith('OK')) {
         console.log(`[DaemonController] ✓ ${verdict}`);
       } else {
-        console.log('[DaemonController] (no verdict after 20s — check the log if health probes fail)');
+        console.log(`[DaemonController] (no verdict after 45s — ${fs.existsSync(LOG_FILE) ? 'log quiet; ' : 'no log; '}check daemon.log if health probes fail)`);
       }
     }
   }

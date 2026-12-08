@@ -1,6 +1,11 @@
 import { Proposal, ProposalStatus } from '../models/types';
 import { globalStore } from '../models/Store';
 import { TreasuryManager } from './treasury';
+import { createLogger } from '../api/logger';
+
+// [AUTONOMOUS EXECUTION], [PAYLOAD], [ACTION], [EXECUTION AUDIT] literals
+// preserved verbatim in msg — audit tooling greps daemon.log for them.
+const log = createLogger('proposal');
 
 /**
  * Valid state transitions for a Proposal.
@@ -64,8 +69,10 @@ export function transitionProposal(proposal: Proposal, newStatus: ProposalStatus
  * In a production system, this would be a trustless on-chain execution hook.
  */
 function executeAutonomousPayload(proposal: Proposal): void {
-  console.log(`[AUTONOMOUS EXECUTION] Triggering payload for Proposal: ${proposal.id}`);
-  console.log(`[PAYLOAD]: ${proposal.executionPayload}`);
+  log.info(`[AUTONOMOUS EXECUTION] Triggering payload for Proposal: ${proposal.id}`, { proposalId: proposal.id });
+  // The payload is public governance data; the logger redacts JWT-shaped
+  // values automatically if one ever rides along.
+  log.info(`[PAYLOAD]: ${proposal.executionPayload}`, { proposalId: proposal.id });
 
   try {
     const payload = JSON.parse(proposal.executionPayload);
@@ -80,10 +87,10 @@ function executeAutonomousPayload(proposal: Proposal): void {
         payload.toSubject,
         `Proposal ${proposal.id} Reallocation`
       );
-      console.log(`[ACTION] Funds reallocated via Proposal ${proposal.id}`);
+      log.info(`[ACTION] Funds reallocated via Proposal ${proposal.id}`, { proposalId: proposal.id });
     }
   } catch (err) {
-    console.warn(`[AUTONOMOUS EXECUTION] Payload parsing failed or action not found for ${proposal.id}`);
+    log.warn(`[AUTONOMOUS EXECUTION] Payload parsing failed or action not found for ${proposal.id}`, { proposalId: proposal.id });
   }
 
   // Simulated audit log
@@ -94,7 +101,7 @@ function executeAutonomousPayload(proposal: Proposal): void {
     details: 'Autonomous state transition hook executed successfully.'
   };
 
-  console.log(`[EXECUTION AUDIT]: ${JSON.stringify(auditEntry)}`);
+  log.info(`[EXECUTION AUDIT]: ${JSON.stringify(auditEntry)}`, { auditEntry });
 }
 
 /**

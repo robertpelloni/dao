@@ -1,6 +1,9 @@
 import { Store } from '../models/Store';
 import { TreasuryManager, ExchangeRateOracle } from './treasury';
 import { globalIdentity } from './identity';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('crowdfunding');
 import { selectJury, generateJurySeed } from './vrf';
 import { Contribution } from '../models/types';
 
@@ -133,7 +136,7 @@ export class CrowdfundingEngine {
 
   private refund(proposalId: string): void {
     const list = this.contributions.get(proposalId) || [];
-    console.log(`Refunding ${list.length} contributors for proposal ${proposalId}`);
+    log.info(`Refunding ${list.length} contributors for proposal ${proposalId}`, { proposalId, contributors: list.length });
     this.contributions.delete(proposalId);
     this.store.updateProposal(proposalId, { currentFunding: 0 });
   }
@@ -243,7 +246,7 @@ export class CrowdfundingEngine {
       status: 'IN_PROGRESS'
     });
 
-    console.log(`Released ${milestone.targetBudget} for milestone ${milestone.description}`);
+    log.info(`Released ${milestone.targetBudget} for milestone ${milestone.description}`, { targetBudget: milestone.targetBudget });
 
     const committee = this.store.getCommittee(proposal.committeeId);
     const subject = committee?.subject || 'General';
@@ -270,7 +273,7 @@ export class CrowdfundingEngine {
     );
 
     this.store.updateProposal(proposalId, { milestones: updatedMilestones });
-    console.log();
+    log.debug('[Crowdfunding] milestone pass complete');
   }
 
   getContributions(proposalId: string): Contribution[] {

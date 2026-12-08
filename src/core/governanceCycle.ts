@@ -3,6 +3,11 @@ import { GovernanceCycle, User, Committee } from '../models/types';
 import { SecurityEngine } from './security';
 import { globalIdentity } from './identity';
 import { TreasuryManager } from './treasury';
+import { createLogger } from '../api/logger';
+
+// Structured logging (Phase 11 pass 4). Bracket prefixes ([SUNSET], [SECURITY],
+// [GOVERNANCE]) are preserved verbatim in msg — runbook greps depend on them.
+const log = createLogger('governance');
 
 /**
  * Governance Cycle Manager
@@ -37,7 +42,7 @@ export class GovernanceManager {
       totalVotesCast: 0,
       totalFundingAllocated: 0
     };
-    console.log("Initialized new cycle 1");
+    log.info('Initialized new cycle 1');
     this.store.addCycle(cycle);
     return cycle;
   }
@@ -80,7 +85,7 @@ export class GovernanceManager {
         totalFundingAllocated: 0
       };
       this.store.addCycle(next);
-      console.log(`Transitioning to cycle ${next.number}`);
+      log.info(`Transitioning to cycle ${next.number}`, { cycle: next.number });
       this.processEndOfCycle(1); // 1 cycle missed at a time in loop
       current = next;
       catchupOccurred = true;
@@ -121,7 +126,7 @@ export class GovernanceManager {
       if (Date.now() - lastActivity > INACTIVITY_THRESHOLD && c.subject !== 'General') {
         const balance = treasury.getPoolBalance('USD', c.subject);
         if (balance > 0) {
-          console.log(`[SUNSET] Committee ${c.id} is inactive. Reallocating $${balance} to General pool.`);
+          log.info(`[SUNSET] Committee ${c.id} is inactive. Reallocating $${balance} to General pool.`, { committeeId: c.id, balance });
           treasury.reallocate(balance, 'USD', c.subject, 'General', 'Committee Inactivity Sunset');
         }
       }
@@ -131,7 +136,7 @@ export class GovernanceManager {
     const flaggedSinks = this.security.detectSybilClusters();
     flaggedSinks.forEach(sinkId => {
       globalIdentity.flagSybil(sinkId);
-      console.warn(`[SECURITY] Flagged user ${sinkId} as Sybil Sink.`);
+      log.warn(`[SECURITY] Flagged user ${sinkId} as Sybil Sink.`, { sinkId });
     });
 
     // 1.5. Auto-provision high-activity committees
@@ -146,7 +151,7 @@ export class GovernanceManager {
              thresholdQuorum: 0.05,
              lastActivityAt: Date.now()
           });
-          console.log(`[GOVERNANCE] Auto-provisioned committee for active subject: ${subject}`);
+          log.info(`[GOVERNANCE] Auto-provisioned committee for active subject: ${subject}`, { subject });
        }
     });
 
@@ -173,7 +178,7 @@ export class GovernanceManager {
 
       this.store.addUser(updatedUser);
       if (bonus > 0) {
-        console.log(`[GOVERNANCE] User ${user.id} received ${bonus} bonus merit credits.`);
+        log.info(`[GOVERNANCE] User ${user.id} received ${bonus} bonus merit credits.`, { userId: user.id, bonus });
       }
     }
   }

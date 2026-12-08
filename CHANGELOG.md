@@ -1,3 +1,17 @@
+## [1.1.134] - 2026-12-08
+
+### Changed
+- **Core runtime modules converted to structured JSON logging** (Phase 11 pass 4, second tranche — 33 call sites across 10 files): `governanceCycle`, `crowdfunding`, `identity`, `storage`, `triage`, `network`, `proposalStateMachine`, `security`, `tasks`, `bridge/relayer`, `chains/bridge`. Every line carries structured fields (`userId`, `proposalId`, `chainId`, `cid`, …) alongside the human message. **Bracket literals preserved verbatim in `msg`** (`[SUNSET]`, `[SECURITY]`, `[GOVERNANCE]`, `[MOCK IPFS]`, `[TriageAgent]`, `[NetworkManager]`, `[AUTONOMOUS EXECUTION]`, `[PAYLOAD]`, `[ACTION]`, `[EXECUTION AUDIT]`, `[SecurityEngine]`, `[Relayer]`, `[MultiChainBridge]`) — audit tooling greps daemon.log for them.
+- **Deliberate exceptions** (documented in code/handoff): `src/core/zkp-worker.ts` stays on `console` — it is a browser Worker stub where `process.stdout` does not exist and console is the correct channel; `src/cli/simulate.ts` stays on `console` — its output IS the CLI UX.
+- Severity elevation noted: the triage emergency fast-track line moved `info` → `warn` (an anomaly detector firing is warning-worthy). All other levels preserved 1:1 (`console.log→info`, `warn→warn`, `error→error`).
+
+### Fixed
+- **Bind-check window had zero margin** (caught live AGAIN: healthy daemon, "no verdict after 20s" — the loaded machine reached `listening at` at ~t+17s and the last read just missed it). Poll extended 20s → 45s (happy path ends at first verdict, so no cost) with a diagnostics-aware no-verdict message. Verified live: `✓ OK: Server bound and listening.`
+- **`const os = require('os')` lazy require in `tray.ts`** hoisted to a proper top-level import (esm-no-require finding).
+- Stray bare `console.log()` in `crowdfunding.ts` (blank-line debug residue) → meaningful debug line.
+
+### Verified
+- Build clean, **197/197 tests green** (40 suites), smoke-routes 13/13, structured access lines with `requestId`/`route`/`status`/`durationMs` confirmed live in daemon.log.
 ## [1.1.133] - 2026-12-08
 
 ### Added

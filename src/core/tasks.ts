@@ -1,5 +1,8 @@
 import { Store, globalStore } from '../models/Store';
 import { AutonomousTask } from '../models/types';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('tasks');
 
 /**
  * Task Manager
@@ -37,11 +40,11 @@ export class TaskManager {
       // (git sync, branch reconciliation, version bumps, pushes) was archived
       // to archive/protocol-bot/ on 2026-11-19. Executing a task must not
       // mutate the repository, so a task now simply completes.
-      console.log(`Executing task: ${task.title}`);
+      log.info(`Executing task: ${task.title}`, { taskId: task.id });
 
       this.store.updateTask(taskId, { status: 'COMPLETED' });
     } catch (error) {
-      console.error(`Task execution failed: ${error}`);
+      log.error('Task execution failed', { taskId: task.id, error: error instanceof Error ? error.message : String(error) });
       this.store.updateTask(taskId, { status: 'FAILED' });
     }
   }

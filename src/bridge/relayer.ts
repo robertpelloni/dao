@@ -1,5 +1,8 @@
 import { Store, globalStore } from '../models/Store';
 import { globalIdentity } from '../core/identity';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('relayer');
 
 /**
  * Phase 9: Cross-Chain Relayer System Architecture
@@ -20,7 +23,7 @@ export class RelayerSystem {
    * @param payload Encrypted reputation delta payload.
    */
   async syncRemoteReputation(userId: string, chainId: number, payload: string): Promise<boolean> {
-    console.log(`[Relayer] Synchronizing reputation for ${userId} from chain ${chainId}`);
+    log.info(`[Relayer] Synchronizing reputation for ${userId} from chain ${chainId}`, { userId, chainId });
     // In production: Decrypt payload using AES-GCM, verify the multi-sig consensus,
     // and update the localized Store SQLite instance to reflect the user's cross-chain impact.
     return true;
@@ -37,18 +40,18 @@ export class RelayerSystem {
    * @param signature The cryptographic proof of the delegation.
    */
   async relayDelegation(delegatorId: string, delegateeId: string, subject: string, signature: string): Promise<void> {
-    console.log(`[Relayer] Projecting cross-chain delegation from ${delegatorId} to ${delegateeId} for ${subject}`);
+    log.info(`[Relayer] Projecting cross-chain delegation from ${delegatorId} to ${delegateeId} for ${subject}`, { delegatorId, delegateeId, subject });
     // Extract user from local store to apply the bridged delegation graph edge
     const user = this.store.getUser(delegatorId);
     if (!user) {
-      console.warn(`[Relayer] Source user ${delegatorId} not found in unified namespace. Triggering identity sync.`);
+      log.warn(`[Relayer] Source user ${delegatorId} not found in unified namespace. Triggering identity sync.`, { delegatorId });
       return;
     }
 
     // In production: verify `signature` matches `delegatorId` against the cross-chain public key.
     user.delegates[subject] = delegateeId;
     this.store.addUser(user);
-    console.log(`[Relayer] Delegation successfully projected into unified graph.`);
+    log.info('[Relayer] Delegation successfully projected into unified graph.');
   }
 
   /**

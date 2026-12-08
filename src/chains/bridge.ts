@@ -1,5 +1,8 @@
 import { Proposal, Contribution } from '../models/types';
 import { globalNetworkManager } from '../core/network';
+import { createLogger } from '../api/logger';
+
+const log = createLogger('bridge');
 
 /**
  * Phase 9: Cross-Chain Interoperability Bridge (Specification)
@@ -15,7 +18,7 @@ export class MultiChainBridge {
    * @param rpcUrl The endpoint for the blockchain node.
    */
   async connect(chainId: number, rpcUrl: string): Promise<boolean> {
-    console.log(`[MultiChainBridge] Connecting to chain ${chainId} via ${rpcUrl}`);
+    log.info(`[MultiChainBridge] Connecting to chain ${chainId} via ${rpcUrl}`, { chainId, rpcUrl });
     // Stub: Initialize ethers.js provider and connect to the core Bridge Contract.
     return true;
   }
@@ -29,7 +32,7 @@ export class MultiChainBridge {
    * @returns The aggregated global balance for the token.
    */
   async syncTreasuryPool(tokenSymbol: string): Promise<number> {
-    console.log(`[MultiChainBridge] Synchronizing ${tokenSymbol} pool across ledgers...`);
+    log.info(`[MultiChainBridge] Synchronizing ${tokenSymbol} pool across ledgers...`, { tokenSymbol });
     // Stub: Fetch locked balances from bridged contracts on active chains.
     // Const aggregatedBalance = await contract.getGlobalBalance(tokenSymbol);
     return 0; // Return aggregated balance
@@ -43,7 +46,7 @@ export class MultiChainBridge {
    * @param targetChainId The chain where the payload should be executed.
    */
   async executeCrossChainPayload(proposal: Proposal, targetChainId: number): Promise<string> {
-    console.log(`[MultiChainBridge] Dispatching execution payload for proposal ${proposal.id} to chain ${targetChainId}`);
+    log.info(`[MultiChainBridge] Dispatching execution payload for proposal ${proposal.id} to chain ${targetChainId}`, { proposalId: proposal.id, targetChainId });
     // Stub: Construct the transaction with the proposal's executionPayload
     // Const tx = await contract.executeProposal(proposal.id, proposal.executionPayload);
     // return tx.hash;
@@ -75,7 +78,7 @@ export class MultiChainBridge {
    * @param zkpDelegationProof Cryptographic attestation of valid cross-border trust.
    */
   async bridgeDelegationGraph(userId: string, sourceJurisdiction: string, zkpDelegationProof: any): Promise<boolean> {
-    console.log(`[MultiChainBridge] Syncing cross-border delegation graph for ${userId} from ${sourceJurisdiction}...`);
+    log.info(`[MultiChainBridge] Syncing cross-border delegation graph for ${userId} from ${sourceJurisdiction}...`, { userId, sourceJurisdiction });
 
     // Privacy-preserving evaluation:
     // 1. Verify that zkpDelegationProof correctly encodes a valid delegation chain.
@@ -86,7 +89,7 @@ export class MultiChainBridge {
   }
 
   async verifyCrossChainIdentity(userId: string, zkpProof: any): Promise<boolean> {
-    console.log(`[MultiChainBridge] Validating cross-chain unique identity for ${userId}`);
+    log.info(`[MultiChainBridge] Validating cross-chain unique identity for ${userId}`, { userId });
     // Phase 9 Privacy Optimization: Decrypt incoming metadata and sync with local state.
     // Fetch global root from remote chains
     const remoteRoots = ['0x...chainA', '0x...chainB'];
