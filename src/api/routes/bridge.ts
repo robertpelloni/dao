@@ -2,6 +2,8 @@ import { Router, Request, Response } from 'express';
 import { Store } from '../../models/Store';
 import { MultiChainBridge } from '../../chains/bridge';
 import { RelayerSystem } from '../../bridge/relayer';
+import { globalChainLedger } from '../../chains/ledger';
+import { globalPriceOracle } from '../../core/oracle';
 
 /**
  * Phase 9 cross-chain API surface (bridge + relayer).
@@ -100,13 +102,62 @@ export function createBridgeRouter(store: Store, bridge: MultiChainBridge, relay
 
   /**
    * POST /bridge/sync-treasury
-   * Aggregate a token's balance across bridged chains. Stub: returns 0.
+   * Aggregate a token's balance across the cross-chain LEDGER (Phase 10: real
+   * local-ledger aggregation, replacing the hardcoded 0). Still not an
+   * on-chain read — `ledger: 'local'` says so in the payload.
    */
   router.post('/sync-treasury', async (req: Request, res: Response) => {
     const { tokenSymbol } = req.body;
     if (!tokenSymbol) return res.status(400).json({ error: 'tokenSymbol is required' });
-    const aggregatedBalance = await bridge.syncTreasuryPool(tokenSymbol);
-    res.json({ tokenSymbol, aggregatedBalance, stub: true });
+    const token = String(tokenSymbol).toUpperCase();
+    const aggregatedBalance = globalChainLedger.aggregate(token);
+    res.json({ tokenSymbol: token, aggregatedBalance, ledger: 'local' });
+  });
+
+  /**
+   * GET /bridge/treasury
+   * Cross-chain treasury breakdown: per-chain balances, per-token aggregates,
+   * and oracle USD equivalents. USD values carry the oracle's freshness and
+   * staleness so a stale price can never masquerade as live.
+   */
+  router.get('/treasury', (_req: Request, res: Response) => {
+    const tokens = ['ETH', 'BTC', 'DAI', 'USDC', 'UNI'];
+    const chains = globalChainLedger.breakdown(tokens);
+    const aggregates = Object.fromEntries(tokens.map(t => [t, globalChainLedger.aggregate(t)]));
+    const usd = Object.fromEntries(tokens.map(t => {
+      const report = globalPriceOracle.getRate(t, 'USD');
+      return [t, report
+        ? { value: aggregates[t]! * report.rate, rate: report.rate, stale: report.stale, sources: report.sources }
+        : null]; // no oracle data yet — null beats a fabricated zero
+    }));
+    res.json({ ledger: 'local', chains, aggregates, usd });
+  });
+
+  /**
+   * POST /bridge/route
+   * Move value between two chains' ledgers (Phase 10: real routing with real
+   * invariants — conservation of total, no negative balances). This is a
+   * LOCAL LEDGER move, labeled as such in the response; it is not an on-chain
+   * bridge transfer. Validation errors return 400 with the reason.
+   */
+  router.post('/route', (req: Request, res: Response) => {
+    const { fromChainId, toChainId, tokenSymbol, amount } = req.body;
+    if (fromChainId === undefined || toChainId === undefined || !tokenSymbol || amount === undefined) {
+      return res.status(400).json({ error: 'fromChainId, toChainId, tokenSymbol and amount are required' });
+    }
+    try {
+      const result = globalChainLedger.route(
+        Number(fromChainId),
+        Number(toChainId),
+        String(tokenSymbol).toUpperCase(),
+        Number(amount)
+      );
+      res.json(result);
+    } catch (err) {
+      // Every ledger validation failure is a caller error (unknown chain,
+      // insufficient balance, bad amount) — surface the exact reason.
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Routing failed' });
+    }
   });
 
   /**
