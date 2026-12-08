@@ -106,6 +106,18 @@ export class Store {
       );
     `);
 
+    // Identity profile persistence (added 2026-12-08): IdentityManager used
+    // to keep profiles in a bare in-memory Map, so a daemon restart silently
+    // reset every citizen to unverified while store users survived in sqlite.
+    // Profiles are stored as JSON blobs keyed by userId — simplest shape for
+    // an interface that gains fields over time (no ALTER churn).
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS identity_profiles (
+        userId TEXT PRIMARY KEY,
+        profile TEXT NOT NULL
+      );
+    `);
+
     // Phase 9 Migration: Add SyncMetadata columns if they don't exist
     try {
       this.db.exec(`
@@ -185,6 +197,34 @@ export class Store {
       }
       return res as User;
     });
+  }
+
+  /**
+   * Identity profile persistence. JSON blob per user (see schema note at the
+   * identity_profiles table). getIdentityProfile returns null when absent so
+   * callers can distinguish "not persisted yet" from parse issues.
+   */
+  getIdentityProfile(userId: string): any | null {
+    const row = this.db.prepare('SELECT profile FROM identity_profiles WHERE userId = ?').get(userId) as { profile: string } | undefined;
+    if (!row) return null;
+    try {
+      return JSON.parse(row.profile);
+    } catch {
+      // A corrupt blob must not crash the identity layer — treat as missing.
+      return null;
+    }
+  }
+
+  saveIdentityProfile(profile: { userId: string }): void {
+    const stmt = this.db.prepare('INSERT OR REPLACE INTO identity_profiles (userId, profile) VALUES (?, ?)');
+    stmt.run(profile.userId, JSON.stringify(profile));
+  }
+
+  getAllIdentityProfiles(): any[] {
+    const rows = this.db.prepare('SELECT profile FROM identity_profiles').all() as { profile: string }[];
+    return rows
+      .map(r => { try { return JSON.parse(r.profile); } catch { return null; } })
+      .filter((p): p is any => p !== null);
   }
 
   get users() {
@@ -426,7 +466,9 @@ export class Store {
         ALTER TABLE treasury_transactions ADD COLUMN userId TEXT;
         ALTER TABLE treasury_transactions ADD COLUMN description TEXT;
       `);
-    } catch {}
+    } catch {
+      // Columns already exist from a previous migration — safe to ignore.
+    }
     const stmt = this.db.prepare('INSERT INTO treasury_transactions (id, tokenSymbol, amount, type, timestamp, subject, userId, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     stmt.run(tx.id, tx.tokenSymbol, tx.amount, tx.type, tx.timestamp, tx.subject || 'General', tx.userId || null, tx.description || null);
   }

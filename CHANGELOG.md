@@ -1,3 +1,14 @@
+## [1.1.120] - 2026-12-08
+### Fixed — identity profiles now survive restarts
+- **`IdentityManager.profiles` was a bare in-memory Map** while store users persisted in sqlite: a daemon restart silently reset every citizen to unverified (observed live in the 1.1.119 session — alice showed "Unverified" after a daemon cycle; her vote gate re-locked despite a completed attestation). Profiles now persist to a new `identity_profiles` table (JSON blob per user) with write-through on every mutation and load-on-construct. Proven live: verified charlie via ZKP → full daemon restart → profile intact (`isVerified: true, score: 100`). New `tests/identityPersistence.test.ts` (5 tests) covers restart survival, Sybil-flag persistence, endorsement persistence, and corrupt-blob resilience (treated as missing, never a crash).
+
+### Fixed — `verificationScore` semantics were inconsistent
+- `verifyHuman` left the score at 0 while `verifyManually` set 100 — identical verified users showed different scores for no reason. The score now reflects attestation strength and only upgrades: **Mock 25, Endorsement 50, External 75, ZKP 100**. Pinned in tests.
+
+### Changed
+- `Store.getIdentityProfile`/`saveIdentityProfile`/`getAllIdentityProfiles` added (JSON-blob persistence layer).
+- Empty `catch {}` in the treasury migration given the explanatory-comment form used by the sibling migrations (lint policy).
+
 ## [1.1.119] - 2026-12-08
 ### Added
 - **Dashboard user switcher** (header): the dashboard ran as hardcoded `useDashboard('alice')`, making the unverified→verified journey only testable via curl. The new selector swaps the entire dashboard context (identity, voting rights, delegations, transactions) for any citizen; verified live end-to-end via CDP (bob → gate disabled + tooltip → PoH verify → gate opens).

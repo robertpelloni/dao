@@ -1,3 +1,40 @@
+# HANDOFF: 2026-12-08 (session 4, v1.1.120)
+
+## Current State
+- Version: **1.1.120** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **30 suites / 119 tests** green (was 114 — +5 identity-persistence). Backend + frontend builds clean.
+- Services: daemon :3137 (tray-managed, BelowNormal, running the new build), Vite :5173.
+
+## What this session did (1.1.120)
+1. **Identity profile persistence (the top open gap)**: `IdentityManager.profiles` was a bare in-memory Map — daemon restarts silently reset every citizen to unverified while store users survived in sqlite. New `identity_profiles` table (JSON blob/user) + `Store.getIdentityProfile/saveIdentityProfile/getAllIdentityProfiles`; IdentityManager loads on construct and write-through persists on EVERY mutation (createProfile, endorse, verifyManually, verifyHuman, flagSybil). **Proven live**: verify charlie (ZKP) → full daemon restart → profile intact.
+2. **`verificationScore` semantics fixed**: was 0-after-verifyHuman vs 100-after-verifyManually. Now = attestation strength (Mock 25 / Endorsement 50 / External 75 / ZKP 100), upgrades only.
+3. Corrupt-blob resilience: a malformed profile row is treated as missing (returns null), never a crash — test-pinned.
+4. Empty `catch {}` in the treasury migration given the sibling migrations' explanatory-comment form (pi-lens policy).
+5. Merged check: all remote branches already merged (dependabot ×3 + legacy feature branches, zero unique commits).
+
+## Non-obvious learnings this session
+- **Edit-tool reliability**: one multi-edit call was abandoned mid-run (schema landed, methods silently lost) — pi-lens reported it as "abandoned mid-run". Always verify edits with grep/build before trusting "Successfully replaced".
+- The tray `start` reports success BEFORE the server binds — login curls race it. Wait for `/health` (10s+) before API calls.
+- `Store.getUser` maps rows inline (no `parseUser` helper) — don't guess anchors; read the exact body first.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar (re-checked 2026-12-08). Needs the user to open a dao side chat or authorize Main chat.
+2. Phase 10 feature pick still open (ROADMAP options: mobile/biometric ZKP, cross-chain routing, VRF juries, ZKP circuit optimization, oracles, PWA deployment).
+3. Deferred: `src/api/server.ts` split into route modules; VALID_TRANSITIONS_UI dedup; frontend chunk >500 kB warning.
+
+## Runbook
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 30 suites / 119 tests
+cd frontend && npm install && npm run build
+PORT=3137 npx ts-node scripts/tray.ts start  # ts-node cold boot 120s+ under load; wait for /health
+cd frontend && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+# If page POSTs hang but curl works: stale Vite/sockets — restart backend AND Vite, open a FRESH tab.
+node scripts/cdp-eval.mjs <targetId> -    # one-shot eval (stdin); async/promise evals do NOT resolve
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 3, v1.1.119)
 
 ## Current State

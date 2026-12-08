@@ -22,7 +22,21 @@ export interface IdentityProfile {
 export class IdentityManager {
   private profiles: Map<string, IdentityProfile> = new Map();
 
-  constructor(private store: Store) {}
+  constructor(private store: Store) {
+    // Load persisted profiles at construction. Before 2026-12-08 this Map was
+    // memory-only: a daemon restart silently reset every citizen to unverified
+    // while their store user survived in sqlite (observed live in the
+    // 1.1.119 CDP session). Now the sqlite-backed store is the source of truth
+    // and the Map is a read cache that is write-through via persist().
+    for (const profile of this.store.getAllIdentityProfiles()) {
+      this.profiles.set(profile.userId, profile as IdentityProfile);
+    }
+  }
+
+  /** Write-through persistence: every mutation must call this. */
+  private persist(profile: IdentityProfile): void {
+    this.store.saveIdentityProfile(profile);
+  }
 
   /**
    * Initialize a profile for a new user.
@@ -37,6 +51,7 @@ export class IdentityManager {
       flaggedAsSybil: false
     };
     this.profiles.set(userId, profile);
+    this.persist(profile);
     return profile;
   }
 
@@ -95,6 +110,7 @@ export class IdentityManager {
     }
 
     this.profiles.set(subjectId, subjectProfile);
+    this.persist(subjectProfile);
   }
 
   getProfile(userId: string): IdentityProfile | undefined {
@@ -119,6 +135,7 @@ export class IdentityManager {
       profile.isVerified = true;
       profile.verificationScore = 100;
       this.verifyHuman(userId, 'External');
+      this.persist(profile);
     }
   }
 
@@ -143,7 +160,15 @@ export class IdentityManager {
         // so users who verified via PoH/ZKP could never vote (surfaced
         // 2026-12-08). isVerified() still hard-blocks Sybil-flagged users.
         profile.isVerified = true;
+        // verificationScore semantics (fixed 2026-12-08): the score reflects
+        // attestation strength — Mock 25, Endorsement 50, External 75, ZKP 100.
+        // Previously verifyHuman left the score at 0 while verifyManually set
+        // 100, so identical verified users showed different scores for no
+        // reason. Like the method priority, the score only upgrades.
+        const POH_SCORES = { 'Mock': 25, 'Endorsement': 50, 'External': 75, 'ZKP': 100 };
+        profile.verificationScore = Math.max(profile.verificationScore, POH_SCORES[method]);
         this.profiles.set(userId, profile);
+        this.persist(profile);
       }
     }
   }
@@ -153,6 +178,7 @@ export class IdentityManager {
     profile.flaggedAsSybil = true;
     profile.isHuman = false;
     this.profiles.set(userId, profile);
+    this.persist(profile);
   }
 
   async verifyZKP(userId: string, proof: any): Promise<boolean> {
