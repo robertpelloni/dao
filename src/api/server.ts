@@ -23,11 +23,24 @@ import { createTreasuryRouter } from './routes/treasury';
  * LiquidGov REST API Server
  */
 
+// CORS allowlist. The previous wildcard (`origin: '*'` on the socket.io server,
+// default-allow on express) let any website invoke the API: Bearer tokens are
+// not cookie-gated, so `Access-Control-Allow-Origin: *` + `Authorization` is a
+// real cross-site request surface (flagged 2026-12-07 audit). The dashboard is
+// same-origin behind Vite's proxy in dev, so the allowlist only needs the dev
+// origins unless LIQUIDGOV_CORS_ORIGINS (comma-separated) overrides it.
+// Requests without an Origin header (curl, supertest, server-to-server) pass
+// through untouched — CORS is a browser enforcement only.
+const CORS_ORIGINS = (process.env.LIQUIDGOV_CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:4173,http://localhost:3000')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
+
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: '*',
+    origin: CORS_ORIGINS,
     methods: ['GET', 'POST']
   }
 });
@@ -35,7 +48,7 @@ const io = new Server(httpServer, {
 const port = process.env.PORT || 3000;
 const crowdfunding = new CrowdfundingEngine(globalStore);
 
-app.use(cors());
+app.use(cors({ origin: CORS_ORIGINS }));
 app.use(express.json());
 
 /**
@@ -136,6 +149,13 @@ app.get('/identity/:id/breakdown', (req: Request, res: Response) => {
 
 app.post('/identity/:id/verify-human', (req: Request, res: Response) => {
   const { method } = req.body;
+  // Reject unknown attestation methods instead of silently ignoring them:
+  // verifyHuman's priority map resolves unknown strings to an undefined
+  // priority and quietly does nothing (surfaced 2026-12-07 smoke test).
+  const ALLOWED_POH_METHODS = ['Mock', 'Endorsement', 'External', 'ZKP'];
+  if (method && !ALLOWED_POH_METHODS.includes(method)) {
+    return res.status(400).json({ error: `Unknown PoH method "${method}". Allowed: ${ALLOWED_POH_METHODS.join(', ')}` });
+  }
   try {
     globalIdentity.verifyHuman(s(req.params.id), method || 'Mock');
     res.json(globalIdentity.getProfile(s(req.params.id)));

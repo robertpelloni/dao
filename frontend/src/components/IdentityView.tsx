@@ -243,9 +243,11 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                           Privacy-preserving proof of humanity using Semaphore.
                         </p>
                         {/* Alternate attestation path: direct PoH with a recorded
-                            method, for users without a ZKP-capable wallet. */}
+                            method, for users without a ZKP-capable wallet.
+                            'Endorsement' is the server's web-of-trust method name
+                            (the API rejects unknown method strings with 400). */}
                         <button
-                          onClick={() => handleVerifyHuman('Web-of-Trust')}
+                          onClick={() => handleVerifyHuman('Endorsement')}
                           disabled={loading}
                           title="Attest humanity via community web-of-trust endorsement instead of ZKP"
                           className="w-full mt-3 flex items-center justify-center gap-3 px-6 py-3 rounded-2xl bg-white/10 border border-white/10 hover:bg-white/20 transition-all font-black text-xs uppercase tracking-widest disabled:opacity-50"

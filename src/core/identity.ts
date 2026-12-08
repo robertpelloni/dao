@@ -120,7 +120,10 @@ export class IdentityManager {
   }
 
   verifyHuman(userId: string, method: 'Mock' | 'Endorsement' | 'External' | 'ZKP' = 'Mock'): void {
-    const profile = this.profiles.get(userId);
+    // Auto-create the profile when missing (same pattern as verifyZKP below).
+    // Previously a missing profile made this a silent no-op and the API route
+    // returned an empty 200 body — caught by the 2026-12-07 live smoke test.
+    const profile = this.profiles.get(userId) || this.createProfile(userId);
     if (profile) {
       // Priority-based upgrade: only update if new method is stronger
       const priorities = { 'Mock': 0, 'Endorsement': 1, 'External': 2, 'ZKP': 3 };

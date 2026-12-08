@@ -1,3 +1,11 @@
+## [1.1.115] - 2026-12-07
+### Fixed (found by the live smoke test + lint audit against the running server)
+- **`POST /identity/:id/verify-human` was a silent no-op twice over**: for users without an identity profile it returned an empty `200` body (`res.json(undefined)` — `verifyHuman` skipped missing profiles where `verifyZKP` auto-creates them), and unknown attestation methods resolved to an `undefined` priority and were silently ignored. `verifyHuman` now auto-creates the profile, and the route returns `400 Unknown PoH method …` for anything outside `Mock|Endorsement|External|ZKP`. The dashboard's Web-of-Trust button now sends `Endorsement` (the server's method name).
+- **CORS wildcard removed**: express used default-allow and the socket.io server allowed `origin: '*'` — with Bearer-token auth (not cookie-gated) that is a real cross-site request surface. Both now share a single allowlist (`http://localhost:5173|4173|3000` defaults, `LIQUIDGOV_CORS_ORIGINS` comma-separated override). Requests without an `Origin` header (curl/supertest/server-to-server) pass through; verified live: disallowed origins get no `Access-Control-Allow-Origin` header, allowed origins are echoed.
+
+### Added
+- `tests/apiHardening.test.ts` (6 tests): verify-human contract (profile auto-create, 400 on unknown method, documented methods accepted) + CORS allowlist behavior. Plus a `verifyHuman` auto-create regression in `tests/identity.test.ts`. Suite count 27 → 28 (86 → 93 tests), all green.
+
 ## [1.1.114] - 2026-12-07
 ### Added
 - **Full backend→UI wiring pass** (13 previously unreachable endpoints, per the "every feature must be surfaced" standard):

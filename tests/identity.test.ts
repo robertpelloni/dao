@@ -46,4 +46,18 @@ describe('Identity Layer (Sybil Resistance)', () => {
     expect(identity.isVerified('admin')).toBe(true);
     expect(identity.getProfile('admin')?.verificationScore).toBe(100);
   });
+
+  test('verifyHuman auto-creates a missing profile instead of no-oping', () => {
+    // Regression (2026-12-07 smoke test): verifyHuman used to silently do
+    // nothing when the profile map had no entry, and the API route then
+    // returned an empty 200 body. Now it self-heals like verifyZKP does.
+    expect(identity.getProfile('ghost')).toBeUndefined();
+
+    identity.verifyHuman('ghost', 'Endorsement');
+
+    const profile = identity.getProfile('ghost');
+    expect(profile).toBeDefined();
+    expect(profile?.isHuman).toBe(true);
+    expect(profile?.pohMethod).toBe('Endorsement');
+  });
 });

@@ -29,13 +29,13 @@
       "id": "3",
       "subject": "Docs & version governance bump",
       "description": "Update VISION/MEMORY/DEPLOY/IDEAS/CHANGELOG, bump VERSION.md (1.1.114), sync references, commit+push.",
-      "status": "in_progress",
+      "status": "completed",
       "activeForm": "Updating docs and versioning",
       "metadata": {},
       "blocks": [],
       "blockedBy": [],
       "createdAt": 1796691677838,
-      "updatedAt": 1796698128891
+      "updatedAt": 1796698381647
     },
     {
       "id": "4",
@@ -53,13 +53,13 @@
       "id": "5",
       "subject": "Dashboard/tray audit + Edge CDP/Muse.ai coordination attempt",
       "description": "Verify dashboard feature coverage/tooltips, tray daemon lifecycle, attempt Edge CDP :9222 audit and Muse.ai coordination; document findings.",
-      "status": "pending",
+      "status": "in_progress",
       "activeForm": "Auditing dashboard and coordination channels",
       "metadata": {},
       "blocks": [],
       "blockedBy": [],
       "createdAt": 1796691677880,
-      "updatedAt": 1796691677880
+      "updatedAt": 1796698381819
     },
     {
       "id": "6",
