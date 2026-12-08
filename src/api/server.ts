@@ -13,11 +13,14 @@ import { transitionProposal } from '../core/proposalStateMachine';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
 import { globalGovernance } from '../core/governanceCycle';
+import { globalBridge } from '../chains/bridge';
+import { globalRelayer } from '../bridge/relayer';
 import { globalTaskManager } from '../core/tasks';
 import { globalTriage } from '../core/triage';
 import { User, Proposal, Committee } from '../models/types';
 import { signToken, verifyToken } from '../utils/auth';
 import { createTreasuryRouter } from './routes/treasury';
+import { createBridgeRouter } from './routes/bridge';
 
 /**
  * LiquidGov REST API Server
@@ -460,6 +463,9 @@ app.get('/treasury/transactions', (req: Request, res: Response) => {
 // route it defined duplicates an inline route above except sybil-report, which
 // the UI already covers via /security/flagged.
 app.use('/treasury', createTreasuryRouter(crowdfunding.getTreasury()));
+// Phase 9 cross-chain surface (bridge + relayer). Bare path like /treasury:
+// the Vite proxy strips the /api prefix before the request reaches Express.
+app.use('/bridge', createBridgeRouter(globalStore, globalBridge, globalRelayer));
 
 const storedBalances = globalStore.getTreasuryBalances();
 Object.keys(storedBalances).forEach(token => {
@@ -774,7 +780,12 @@ function seedDemoData(): void {
   ];
   demoUsers.forEach(u => globalStore.addUser(u));
   globalStore.addCommittee({ id: 'General-Committee', subject: 'General', members: ['alice', 'charlie'], thresholdQuorum: 0.05, lastActivityAt: Date.now() });
-  console.log('[Seed] Demo data created (alice/bob/charlie/dave, General-Committee). Set LIQUIDGOV_NO_SEED=true to skip.');
+  // Give the demo a genuinely verified voter: the old UI hardcoded alice as
+  // "VERIFIED" while the server had no identity profile for her (votes 403'd).
+  // Now verification is real server state and the demo ships one working voter;
+  // bob/charlie/dave stay unverified so the vote-gating UI is demonstrable.
+  globalIdentity.verifyManually('alice');
+  console.log('[Seed] Demo data created (alice/bob/charlie/dave, General-Committee; alice verified). Set LIQUIDGOV_NO_SEED=true to skip.');
 }
 
 if (require.main === module) {

@@ -9,6 +9,7 @@ import { CommitteeList } from './components/CommitteeList.js'
 import { IdentityView } from './components/IdentityView.js'
 import { HealthDashboard } from './components/HealthDashboard.js'
 import TaskMonitor from './components/TaskMonitor.js'
+import { BridgePanel } from './components/BridgePanel.js'
 import { useDashboard } from './hooks/useDashboard.js'
 import { Milestone } from '../../src/models/types.js'
 
@@ -115,6 +116,7 @@ function App() {
               ['proposals-section', 'Active Proposals', 'Vote, fund, and track live proposals'],
               ['committees-section', 'Committees', 'Subject committees that review and own proposals'],
               ['tasks-section', 'Autonomous Tasks', 'Background protocol tasks. Warning: Execute runs git sync/merge/publish on this repo'],
+              ['bridge-section', 'Cross-Chain Bridge', 'Phase 9 preview: cross-chain delegation relay, treasury sync, and payload execution (mostly simulated)'],
             ].map(([id, label, tip]) => (
               <a
                 key={id}
@@ -202,7 +204,7 @@ function App() {
                   </div>
 
                   <div className="col-span-1">
-                    <ActionPanel proposal={selectedProposal} user={user} onAction={refresh} />
+                    <ActionPanel proposal={selectedProposal} user={user} isVerified={isVerified} onAction={refresh} />
 
                     <div className="mt-8 bg-slate-900 text-white rounded-3xl p-8 shadow-2xl relative overflow-hidden group">
                        <Globe className="absolute -right-8 -bottom-8 text-blue-500/10 group-hover:scale-110 transition-transform duration-700" size={200} />
@@ -325,6 +327,18 @@ function App() {
                          </h3>
                        </div>
                        <TaskMonitor />
+                     </section>
+
+                     <section id="bridge-section" className="scroll-mt-24">
+                       <div className="flex justify-between items-center mb-6">
+                         <h3 className="text-2xl font-black text-slate-800 flex items-center gap-2">
+                            Cross-Chain Bridge
+                            <span title="Phase 9 preview: relay cross-chain delegations into the global graph (real), sync treasury pools and broadcast execution payloads (simulated until chain contracts deploy).">
+                              <Info size={16} className="text-slate-300 cursor-help" />
+                            </span>
+                         </h3>
+                       </div>
+                       <BridgePanel />
                      </section>
                   </div>
                 )}

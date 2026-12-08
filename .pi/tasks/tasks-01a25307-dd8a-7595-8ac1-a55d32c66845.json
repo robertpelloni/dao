@@ -1,53 +1,27 @@
 {
-  "nextId": 11,
+  "nextId": 13,
   "tasks": [
     {
-      "id": "7",
-      "subject": "CDP audit: per-proposal ActionPanel flows",
-      "description": "Close the CDP coverage gap: select a proposal card, exercise vote/contribute/finalize/jury/release/transition in ActionPanel with [QA-AUDIT-TEST] inputs. Fix any bugs found.",
-      "status": "completed",
-      "activeForm": "Exercising ActionPanel flows in CDP",
-      "metadata": {},
-      "blocks": [],
-      "blockedBy": [],
-      "createdAt": 1796704162256,
-      "updatedAt": 1796705166736
-    },
-    {
-      "id": "8",
-      "subject": "socket.io live-update surface audit/wiring",
-      "description": "server.ts creates a socket.io server (notifyUpdate) but the frontend may not connect — verify and wire live updates into the dashboard if unwired, or remove dead surface.",
-      "status": "completed",
-      "activeForm": "Wiring socket.io live updates",
-      "metadata": {},
-      "blocks": [],
-      "blockedBy": [],
-      "createdAt": 1796704162655,
-      "updatedAt": 1796705166791
-    },
-    {
-      "id": "9",
-      "subject": "Handler error surfacing + tray lifecycle verification",
-      "description": "Fix bare error-obscuring catches in ProposalForm/DelegationGraph/CommitteeList. Verify scripts/tray.ts lifecycle (start/status/logs/quit) and monitor output.",
-      "status": "completed",
-      "activeForm": "Cleaning handlers and verifying tray",
-      "metadata": {},
-      "blocks": [],
-      "blockedBy": [],
-      "createdAt": 1796704163166,
-      "updatedAt": 1796706884429
-    },
-    {
-      "id": "10",
-      "subject": "Docs, version 1.1.117, handoff, report",
-      "description": "Muse.ai lane re-check, version 1.1.117, CHANGELOG/TODO/HANDOFF updates, commit+push, status report.",
+      "id": "11",
+      "subject": "Fix verification truth bug + wire vote gate in ActionPanel",
+      "description": "useDashboard.ts:48 hardcodes isVerified for dave/charlie/alice (\"Mock verification check\") while the server gates votes on real identity profiles (403). Replace with real GET /identity/:id fetch; seed alice as genuinely verified in seedDemoData via verifyManually; ActionPanel disables voting buttons with tooltip when unverified.",
       "status": "in_progress",
-      "activeForm": "Finalizing docs and handoff",
       "metadata": {},
       "blocks": [],
       "blockedBy": [],
-      "createdAt": 1796704163326,
-      "updatedAt": 1796706884597
+      "createdAt": 1796708674569,
+      "updatedAt": 1796708842406
+    },
+    {
+      "id": "12",
+      "subject": "Wire Phase 9 cross-chain bridge + relayer to API and UI",
+      "description": "Phase 9 cross-chain modules (src/bridge/relayer.ts, src/chains/bridge.ts) are completely unwired: no API routes, no UI, no tests. Create src/api/routes/bridge.ts exposing status, connect, sync-reputation, relay-delegation, sync-treasury, execute-payload, verify-identity, bridge-delegation; mount at /bridge; tests/bridge.test.ts; BridgePanel.tsx dashboard section with tooltips; all verified via CDP.",
+      "status": "in_progress",
+      "metadata": {},
+      "blocks": [],
+      "blockedBy": [],
+      "createdAt": 1796708674581,
+      "updatedAt": 1796708982753
     }
   ]
 }

@@ -35,6 +35,10 @@ describe('API hardening (verify-human contract + CORS allowlist)', () => {
     expect(res.body.userId).toBe('h-bob');
     expect(res.body.isHuman).toBe(true);
     expect(res.body.pohMethod).toBe('Endorsement');
+    // A completed attestation also grants verified-citizen status (voting
+    // eligibility). Previously verifyHuman never set isVerified, so the UI
+    // verification flow could never unlock the vote gate.
+    expect(res.body.isVerified).toBe(true);
   });
 
   test('verify-human rejects unknown attestation methods with 400', async () => {

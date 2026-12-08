@@ -1,3 +1,19 @@
+## [1.1.118] - 2026-12-08
+### Added — Phase 9 cross-chain modules finally wired end-to-end
+- **`src/bridge/relayer.ts` + `src/chains/bridge.ts` had zero routes, zero UI, zero tests** — an entire ROADMAP phase was invisible. New `src/api/routes/bridge.ts` (`/bridge/status`, `/connect`, `/sync-reputation`, `/relay-delegation`, `/sync-treasury`, `/execute-payload`, `/verify-identity`, `/bridge-delegation`) with field validation (400), honest refusals where the stubs would silently no-op (404 unknown delegator/proposal, 409 relayer rejection), and a `stub: true` disclosure flag on every simulated result so mock output can't be mistaken for real cross-chain activity.
+- New `BridgePanel` dashboard section ("Cross-Chain Bridge", sidebar + single-page nav): connect chain, sync remote reputation, relay cross-chain delegation (the one action with a real local effect — labeled as such), sync treasury pool, broadcast execution payload. Every field carries a tooltip; simulated actions say so on the button.
+- New `tests/bridge.test.ts` (17 tests) pinning the contract incl. the relay-delegation side effect landing in the store.
+
+### Fixed — the verification flow was a dead end (root-caused via live CDP audit)
+- **`verifyHuman`/`verifyZKP` never set `isVerified`** — only `verifyManually` and `endorse` did. Since the vote gate checks `isVerified`, users who verified through the UI's PoH/ZKP flow could NEVER vote (403 forever). A completed attestation now grants verified-citizen status; `isVerified()` still hard-blocks Sybil-flagged users. Pinned in `apiHardening.test.ts`.
+- **`verifyManually` silently no-oped for profile-less users** (no auto-create) — which is exactly how the demo seed failed to make alice votable. Now auto-creates like `verifyHuman`/`flagSybil`.
+- **`useDashboard` hardcoded `isVerified` for dave/charlie/alice** ("Mock verification check") while the server disagreed — the identity badge literally lied ("Alice VERIFIED" while her votes 403'd). Now the dashboard reads the real identity profile.
+- Vote gate in `ActionPanel`: unverified users get disabled Support/Oppose buttons with a tooltip + explanatory note instead of a guaranteed 403; verified users vote normally. Both states verified live via CDP.
+
+### Fixed — infrastructure (found while verifying)
+- **Stale Vite dev server poisons browser tabs**: a Vite instance left running from a previous session held dead keep-alive sockets after its backend died; new browser POSTs through it hung forever (GETs limped through at 3-6s). Curl was fine, so the app looked broken while it wasn't. Runbook note: if page POSTs hang but curl works, restart BOTH the backend AND the Vite dev server, and open a fresh tab (a tab that rode out the outage can keep poisoned network state).
+- `POST /proposals` schema in tests corrected to the real contract (`abstract`/`detailedSpecs`/`proposerId`/`totalTargetBudget` — the generic field names silently created an id-less proposal).
+
 ## [1.1.117] - 2026-12-08
 ### Fixed (found by the ActionPanel CDP audit + tray lifecycle run)
 - **socket.io live updates never connected in the real dev/deploy path**: the Vite proxy only matched `/api`, while the dashboard's `io()` targets `/socket.io/` on the page origin — requests hit Vite's SPA fallback and returned **index.html** instead of the Engine.IO handshake (direct API handshake worked, proxied one was HTML). Added a `/socket.io` proxy rule with `ws: true`; verified live end-to-end — the dashboard received 3 `PROPOSAL_UPDATED` receipts during the funded-flow audit.

@@ -1,4 +1,40 @@
-# HANDOFF: 2026-12-08
+# HANDOFF: 2026-12-08 (session 2, v1.1.118)
+
+## Current State
+- Version: **1.1.118** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **29 suites / 111 tests** green (was 28/94 — added `tests/bridge.test.ts` 17 tests). Backend + frontend builds clean.
+- Branch state clean; no submodules; all dependabot branches merged.
+
+## What this session did (1.1.118)
+1. **Phase 9 cross-chain modules wired end-to-end**: `src/bridge/relayer.ts` + `src/chains/bridge.ts` had ZERO routes/UI/tests (an invisible roadmap phase). New `src/api/routes/bridge.ts` (8 endpoints at `/bridge/*`) + `BridgePanel.tsx` dashboard section + `tests/bridge.test.ts`. Every simulated response carries `stub: true`; `relay-delegation` is the one real side effect (writes the delegation graph) and says so. 404s for unknown delegator/proposal instead of the stubs' silent acceptance; 409 on relayer rejection.
+2. **Verification dead-end root-caused and fixed** (found via live CDP: "Alice VERIFIED" badge while her votes 403'd): (a) `useDashboard` hardcoded `isVerified` for dave/charlie/alice — now reads the real identity profile; (b) **`verifyHuman`/`verifyZKP` never set `isVerified`** (only `verifyManually`/`endorse` did) — the UI verification flow could never unlock voting; a completed attestation now grants verified status (Sybil flags still hard-block); (c) `verifyManually` silently no-oped for profile-less users — now auto-creates.
+3. **Vote gate UI**: Support/Oppose disabled + tooltip + note for unverified users (verified both states live via CDP).
+4. **Infrastructure gotcha (documented in CHANGELOG)**: a stale Vite dev server (left from a previous session) held dead keep-alive sockets after its backend died — browser POSTs hung forever while curl worked. Also: **tabs that rode out the outage keep poisoned network state** (fetch/XHR hang even against a fresh Vite) — open a fresh tab. Both bit us while debugging; the app code was never broken.
+5. `POST /proposals` test schema corrected to the real contract (`abstract`/`detailedSpecs`/`proposerId`/`totalTargetBudget`).
+
+## NOT done / open threads
+1. **Muse.ai dispatch still blocked**: no dao/LiquidGov lane in the Muse sidebar (re-checked 2026-12-08). Guardrail: don't post into unrelated threads. Needs the user to open a dao side chat or authorize a thread.
+2. `POST /proposals` lacks required-field validation (accepts missing `id`) — TODO.md.
+3. Dashboard is hardcoded to user 'alice' (`useDashboard('alice')`) — no user switcher; multi-user testing is API-only. TODO.md.
+4. Phase 10 feature pick still open (ROADMAP options listed there).
+
+## Runbook (updated)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 29 suites / 111 tests
+cd frontend && npm install && npm run build
+PORT=3137 npx ts-node scripts/tray.ts start  # daemon BelowNormal; tray: start|status|logs|quit|restart|menu
+# NOTE: tray CLI boots via ts-node (slow cold start under load — give it 120s+).
+# NOTE: tray 'restart' hung once under load; prefer explicit quit (long timeout) then start.
+cd frontend && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+# If page POSTs hang but curl works: stale Vite/sockets — restart backend AND Vite, open a FRESH tab.
+# browser audit: GET /json/activate/<id> first (Edge sleeping tabs), then
+node scripts/cdp-audit.mjs <targetId> http://localhost:5173/ scripts/audit-steps3.json
+```
+
+---
+
+# HANDOFF: 2026-12-08 (session 1, v1.1.117)
 
 ## Current State
 - Version: **1.1.117** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit this session pushed to `origin/main`.

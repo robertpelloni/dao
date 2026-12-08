@@ -21,7 +21,7 @@ export function useDashboard(userId: string) {
   const fetchData = useCallback(async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const [uRes, pRes, cRes, usersRes, bRes, sRes, cyRes, spRes, tRes, utRes] = await Promise.all([
+      const [uRes, pRes, cRes, usersRes, bRes, sRes, cyRes, spRes, tRes, utRes, profRes] = await Promise.all([
         api.get(`/users/${userId}`),
         api.get('/proposals'),
         api.get('/committees'),
@@ -31,7 +31,11 @@ export function useDashboard(userId: string) {
         api.get('/governance/cycle'),
         api.get(`/proposals/suggested/${userId}`),
         api.get('/treasury/balance'),
-        api.get(`/treasury/transactions?userId=${userId}`)
+        api.get(`/treasury/transactions?userId=${userId}`),
+        // Real verification state from the identity profile. Replaces the old
+        // hardcoded "dave/charlie/alice are verified" mock that made the badge
+        // lie (server rejected those votes with 403) — surfaced 2026-12-08.
+        api.get(`/identity/${userId}`)
       ]);
       setUser(uRes.data);
       // Automatically trigger welcome for new users if they have no reputation yet
@@ -44,8 +48,8 @@ export function useDashboard(userId: string) {
          } catch (e) { console.warn('Welcome trigger failed', e); }
       }
 
-      // Mock verification check
-      setIsVerified(userId === 'dave' || userId === 'charlie' || userId === 'alice');
+      // Trust the server's identity profile, not a hardcoded ID list.
+      setIsVerified(!!profRes.data?.isVerified);
       setProposals(pRes.data);
       setCommittees(cRes.data);
       setSuggestedCommittees(sRes.data);

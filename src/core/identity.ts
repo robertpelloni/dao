@@ -111,7 +111,10 @@ export class IdentityManager {
    * Admin-level verification (e.g., WorldID, Passport integration mock)
    */
   verifyManually(userId: string): void {
-    const profile = this.profiles.get(userId);
+    // Auto-create the profile when missing (same as verifyHuman/flagSybil).
+    // Previously this silently no-oped for profile-less users — which is
+    // exactly how the 2026-12-08 demo seed failed to make alice votable.
+    const profile = this.profiles.get(userId) || this.createProfile(userId);
     if (profile) {
       profile.isVerified = true;
       profile.verificationScore = 100;
@@ -134,6 +137,12 @@ export class IdentityManager {
         profile.isHuman = true;
         profile.pohMethod = method;
         profile.flaggedAsSybil = false;
+        // A completed humanness attestation grants verified-citizen status.
+        // Without this the whole UI verification flow was a dead end: the vote
+        // gate checks isVerified, but only verifyManually/endorse ever set it,
+        // so users who verified via PoH/ZKP could never vote (surfaced
+        // 2026-12-08). isVerified() still hard-blocks Sybil-flagged users.
+        profile.isVerified = true;
         this.profiles.set(userId, profile);
       }
     }

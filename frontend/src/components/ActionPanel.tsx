@@ -22,10 +22,15 @@ const VALID_TRANSITIONS_UI: Record<ProposalStatus, ProposalStatus[]> = {
 interface ActionPanelProps {
   proposal: Proposal;
   user: User | null;
+  // Real verification state from the identity profile (useDashboard). The
+  // server rejects votes from unverified citizens (403 "User must be verified
+  // to vote"), so the vote buttons are gated here instead of letting users hit
+  // a guaranteed rejection.
+  isVerified: boolean;
   onAction: () => void;
 }
 
-export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onAction }) => {
+export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, isVerified, onAction }) => {
   const [voteCount, setVoteCount] = useState(1);
   const [contribution, setContribution] = useState(10);
   const [tokenSymbol, setTokenSymbol] = useState('USD');
@@ -137,20 +142,27 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onActi
           </div>
           <div className="grid grid-cols-2 gap-3">
             <button
-              disabled={loading}
+              disabled={loading || !isVerified}
+              title={isVerified ? 'Cast a support vote' : 'Verification required: complete identity verification (Identity & Power) before voting'}
               onClick={() => handleVote(true)}
-              className="flex items-center justify-center gap-2 bg-green-600 text-white font-bold py-2.5 rounded-xl hover:bg-green-700 transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-2 bg-green-600 text-white font-bold py-2.5 rounded-xl hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ThumbsUp size={18} /> Support
             </button>
             <button
-              disabled={loading}
+              disabled={loading || !isVerified}
+              title={isVerified ? 'Cast an oppose vote' : 'Verification required: complete identity verification (Identity & Power) before voting'}
               onClick={() => handleVote(false)}
-              className="flex items-center justify-center gap-2 bg-red-600 text-white font-bold py-2.5 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-2 bg-red-600 text-white font-bold py-2.5 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ThumbsDown size={18} /> Oppose
             </button>
           </div>
+          {!isVerified && (
+            <p className="mt-2 text-xs text-amber-600 font-semibold">
+              Voting is disabled until your identity is verified — the server rejects unverified votes. Verify under Identity & Power.
+            </p>
+          )}
         </section>
 
         {/* AI Impact Scoring */}
