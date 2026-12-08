@@ -1,3 +1,42 @@
+# HANDOFF: 2026-12-08 (session 10, v1.1.126)
+
+## Current State
+- Version: **1.1.126** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **36 suites / 159 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137, Vite :5173 (**requires `LIQUIDGOV_API_URL=http://localhost:3137`** — see session 9). Smoke 13/13.
+
+## What this session did (1.1.126)
+1. **Finished the interrupted 1.1.125 release** (was documented but uncommitted when the cycle boundary hit): TODO dedup + commit + push.
+2. **Cross-chain treasury routing** (Phase 10 item): `src/chains/ledger.ts` `ChainLedger` — local per-chain/per-token ledger with REAL invariants (routing conserves total value, no negatives, full input validation). `GET /bridge/treasury` (breakdown + oracle USD equivalents with staleness/sources), `POST /bridge/route` (400 with exact ledger reasons), `/bridge/sync-treasury`'s hardcoded `0` replaced with real aggregation labeled `ledger: 'local'`.
+3. **`TreasuryRouting` card** in the Bridge panel: chain×token table + aggregate row + route form. Verified live end-to-end via CDP (form submit → "Routed 0.5 ETH (local ledger): 10 → 8453 · source now 3.7, dest now 0.5").
+
+## Non-obvious learnings this session
+- **A cycle boundary can strand a release**: 1.1.125 was fully documented (VERSION/package/CHANGELOG/HANDOFF) but uncommitted when the next directive arrived. Always `git status` first and finish any half-done release before starting new work.
+- **CDP form automation needs scoped selectors**: `document.querySelectorAll('select')` grabbed OTHER panels' controls and the first attempt silently no-op'd. Scope via `h.closest('div.border')` to the target card.
+- **Tests that pin stub contracts must be updated when stubs become real** — the bridge test asserting `aggregatedBalance: 0, stub: true` failed exactly as intended. The new test pins the seeded-ledger aggregate (375k USDC) and the `ledger:'local'` label.
+- **The tray honesty fix paid off again**: start reported `✗ START FAILED: [FATAL] Port 3137 is already in use` when an orphaned daemon held the port (pidfile lost) — reclaim with netstat PID lookup + kill (project-owned process).
+- pi-lens edit-impact cascade reports are ADVISORY ("quality/budget information, not application correctness") — ignore for release decisions, but the ONE hard blocker class (type errors) still gates.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Phase 10 remaining: mobile/biometric ZKP, ZKP circuit optimization.
+3. Deferred: `server.ts`/`createBridgeRouter` route-split (complexity advisories keep growing), `VALID_TRANSITIONS_UI` dedup.
+
+## Runbook (unchanged from session 9)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 36 suites / 159 tests
+PORT=3137 npx ts-node scripts/tray.ts start  # verifies the bind — ✓/✗
+bash scripts/smoke-routes.sh                 # run after EVERY restart
+cd frontend && npm run build
+LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort   # env REQUIRED or /api 502s
+# new in 1.1.126: cross-chain treasury endpoints
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3137/bridge/treasury
+curl -X POST http://127.0.0.1:3137/bridge/route -H "Authorization: Bearer $TOKEN" -d '{"fromChainId":1,"toChainId":10,"tokenSymbol":"USDC","amount":100}'
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 9, v1.1.125)
 
 ## Current State

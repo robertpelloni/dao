@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/client.js';
 import { Link2, RefreshCw, Send, Rocket, ShieldCheck, Info } from 'lucide-react';
+import { TreasuryRouting } from './TreasuryRouting.js';
 
 /**
  * Cross-Chain Bridge panel (Phase 9).
@@ -131,6 +132,9 @@ export const BridgePanel: React.FC = () => {
           ))}
         </div>
       )}
+
+      {/* Phase 10: real cross-chain treasury routing (local ledger) */}
+      <TreasuryRouting />
 
       {/* Status line for results / errors */}
       {result && <div className="mb-4 p-3 bg-indigo-50 text-indigo-800 text-xs rounded-xl font-mono break-all">{result}</div>}

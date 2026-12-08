@@ -119,10 +119,20 @@ describe('Cross-chain Bridge & Relayer API', () => {
       expect(res.status).toBe(400);
     });
 
-    it('returns the aggregated balance (stub: 0) with disclosure', async () => {
+    it('returns the REAL cross-chain ledger aggregate with the local-ledger disclosure (Phase 10: replaced the stub 0)', async () => {
       const res = await agent.post('/bridge/sync-treasury').set(auth()).send({ tokenSymbol: 'USDC' });
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ tokenSymbol: 'USDC', aggregatedBalance: 0, stub: true });
+      // The seeded demo ledger holds USDC on Ethereum (250k) + Optimism (80k)
+      // + Base (45k) = 375k. ledger:'local' is the honesty label — this is a
+      // local ledger aggregation, not an on-chain read (was: stub 0).
+      expect(res.body).toEqual({ tokenSymbol: 'USDC', aggregatedBalance: 375_000, ledger: 'local' });
+    });
+
+    it('aggregation is case-insensitive on the token symbol', async () => {
+      const res = await agent.post('/bridge/sync-treasury').set(auth()).send({ tokenSymbol: 'usdc' });
+      expect(res.status).toBe(200);
+      expect(res.body.tokenSymbol).toBe('USDC');
+      expect(res.body.aggregatedBalance).toBe(375_000);
     });
   });
 

@@ -1,3 +1,13 @@
+## [1.1.126] - 2026-12-08
+### Added — Phase 10: cross-chain treasury routing (real logic)
+- **`src/chains/ledger.ts`** — `ChainLedger`: an explicit LOCAL cross-chain ledger (per-chain, per-token balances) replacing `/bridge/sync-treasury`'s hardcoded `0`. Real invariants enforced + tested: `route()` CONSERVES total value (never mints/burns), no negative balances, every mutation validated (unknown chain / non-positive / NaN / Infinity rejected with exact reasons). Demo ledger seeded alongside the demo users.
+- **API**: `GET /bridge/treasury` (per-chain breakdown + aggregates + oracle USD equivalents with staleness + sources), `POST /bridge/route` (validated routing; 400 with the exact ledger reason), `/bridge/sync-treasury` now returns the real aggregate labeled `ledger: 'local'`.
+- **`TreasuryRouting` card** in the Cross-Chain Bridge panel: chain×token balance table with aggregate row (USD tooltips incl. oracle sources + stale badge), and a route form (from/to/token/amount) with exact error surfacing. Verified live end-to-end via CDP: "Routed 0.5 ETH (local ledger): 10 → 8453 · source now 3.7, dest now 0.5".
+- **`tests/ledger.test.ts`** (7 tests): conservation across routes and multi-hop chains, insufficient-balance rejection without partial application, validation edges, breakdown shape. Plus 1 new bridge API test (case-insensitive aggregation).
+
+### Changed
+- `POST /bridge/sync-treasury` no longer reports `stub: true` / `aggregatedBalance: 0` — it reports the real ledger aggregate with the `ledger: 'local'` honesty label (this is a local model, not an on-chain read). The bridge test pinned the old contract and was updated to pin the new one.
+
 ## [1.1.125] - 2026-12-08
 ### Added — real price feeds (CoinGecko) behind the `OracleFeed` interface
 - **`src/core/feeds.ts`**: `HttpOracleFeed` — real prices from CoinGecko's public API, injectable fetch, per-request timeout, strict shape validation. Failure contract identical to every feed: throw → dropped from the median, never a fabricated price.
