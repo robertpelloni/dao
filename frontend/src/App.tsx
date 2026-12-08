@@ -11,6 +11,7 @@ import { HealthDashboard } from './components/HealthDashboard.js'
 import TaskMonitor from './components/TaskMonitor.js'
 import { BridgePanel } from './components/BridgePanel.js'
 import { JuryPanel } from './components/JuryPanel.js'
+import { PwaStatus } from './components/PwaStatus.js'
 import { useDashboard } from './hooks/useDashboard.js'
 import { Milestone } from '../../src/models/types.js'
 
@@ -57,6 +58,7 @@ function App() {
           <h1 className="text-lg md:text-xl font-black tracking-tight text-slate-800 uppercase text-shadow-sm">LiquidGov</h1>
         </div>
         <div className="flex items-center gap-4">
+          <PwaStatus />
           <button
             onClick={() => refresh()}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-blue-600"

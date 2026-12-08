@@ -103,8 +103,43 @@ export class DaemonController {
       } catch { /* priority is best-effort; the daemon still runs without it */ }
       fs.writeFileSync(PID_FILE, child.pid.toString());
       child.unref();
-      console.log(`[DaemonController] Started daemon successfully with PID ${child.pid}`);
+      console.log(`[DaemonController] Started daemon process with PID ${child.pid}`);
       console.log(`[DaemonController] Log file: ${LOG_FILE}`);
+      const logStart = fs.statSync(LOG_FILE).size;
+
+      // Verify the BIND, not just the spawn (added 2026-12-08 after two
+      // stale-daemon incidents): the spawn succeeding proves nothing — if the
+      // port is held by an orphan, the server prints [FATAL] EADDRINUSE and
+      // exits while this method used to still say "Started successfully".
+      // NOTE: this must be a SYNCHRONOUS wait — the tray CLI exits right after
+      // startDaemon() returns, so a setTimeout-based check silently never runs
+      // (caught live). Atomics.wait keeps the process alive without deps.
+      // Second lesson (same day): a single 4.5s wait is NOT enough — the
+      // server's import graph (ZKP stack) boots slower than that under load,
+      // so the FATAL landed after the check. Poll up to ~20s and stop at the
+      // first verdict instead.
+      let verdict = '';
+      for (let i = 0; i < 20 && !verdict; i++) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+        try {
+          const fd = fs.openSync(LOG_FILE, 'r');
+          const buf = Buffer.alloc(Math.max(0, fs.fstatSync(fd).size - logStart));
+          if (buf.length > 0) fs.readSync(fd, buf, 0, buf.length, logStart);
+          fs.closeSync(fd);
+          const fresh = buf.toString('utf-8');
+          const fatal = fresh.match(/\[FATAL\][^\n]*/);
+          if (fatal) verdict = `FAILED: ${fatal[0]}`;
+          else if (fresh.includes('listening at')) verdict = 'OK: Server bound and listening.';
+        } catch { /* log inspection is best-effort; keep polling */ }
+      }
+      if (verdict.startsWith('FAILED')) {
+        console.error(`[DaemonController] ✗ START ${verdict}`);
+        if (fs.existsSync(PID_FILE)) fs.unlinkSync(PID_FILE);
+      } else if (verdict.startsWith('OK')) {
+        console.log(`[DaemonController] ✓ ${verdict}`);
+      } else {
+        console.log('[DaemonController] (no verdict after 20s — check the log if health probes fail)');
+      }
     }
   }
 

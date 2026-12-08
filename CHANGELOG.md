@@ -1,3 +1,12 @@
+## [1.1.122] - 2026-12-08
+### Added — Phase 10: PWA deployment polish
+- **`PwaStatus` header widget**: captures `beforeinstallprompt` and offers "Install app" from the header (hidden in standalone display mode and after install), plus a dismissible fixed overlay banner on network loss ("You are offline — data may be stale…") driven by `online`/`offline` events. Verified live via CDP with the headless-audit recipe: offline event → banner appears with correct copy; online event → banner clears.
+- **`scripts/smoke-routes.sh`**: verifies the daemon ROUTES, not just `/health` — one representative endpoint per surface (auth, proposals, committees, users, treasury, governance, security, identity, bridge, tasks, summary, VRF jury). 13/13 PASS against the live daemon. Run after every daemon restart.
+
+### Fixed — tray start could look successful while the server died
+- `DaemonController.startDaemon` reported "Started successfully" at spawn time; if the port was held by an orphan the server printed `[FATAL] EADDRINUSE` and exited while the tray still claimed success (two stale-daemon incidents on 2026-12-08). It now inspects the log delta and reports the truth: `✓ OK: Server bound and listening.` or `✗ START FAILED: [FATAL] …`. Verified live on both branches (busy port vs free port).
+- Two implementation lessons baked into the code comments: the check must be SYNCHRONOUS (the CLI exits before `setTimeout` fires — first attempt silently never ran), and a single fixed wait is not enough (the server's ZKP import graph boots slower than 4.5s under load) — it now polls up to 20s and stops at the first verdict.
+
 ## [1.1.121] - 2026-12-08
 ### Added — Phase 10: Automated Jury Selection via VRF (first Phase 10 item shipped)
 - **`src/core/vrf.ts`**: verifiable jury selection replacing the old `[...pool].sort(() => 0.5 - Math.random())` draw in `crowdfunding.ts` — biased, unverifiable, un-reproducible (nobody could audit a jury after the fact). The new scheme scores each candidate with `HMAC-SHA256(seed, candidateId)` and takes the top-N: deterministic, publicly verifiable (the seed + scores are a recomputable transcript), and unbiasable-in-hindsight via commit-style seed recording. Production swap (Chainlink VRF / on-chain RANDAO) is localized to `generateJurySeed`/`selectJury`.

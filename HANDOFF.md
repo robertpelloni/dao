@@ -1,3 +1,41 @@
+# HANDOFF: 2026-12-08 (session 6, v1.1.122)
+
+## Current State
+- Version: **1.1.122** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit pushed to `origin/main`.
+- Jest **31 suites / 128 tests** green. Backend + frontend builds clean.
+- Services: daemon :3137 (pidfile reconciled — PID in `.daemon.pid` verified against netstat), Vite :5173.
+- **Second Phase 10 item shipped**: PWA deployment polish.
+
+## What this session did (1.1.122)
+1. **Tray start honesty**: `startDaemon` now verifies the BIND (log-delta inspection) and reports `✓ OK: Server bound and listening.` or `✗ START FAILED: [FATAL] …`. Both branches verified live (busy port vs free port). Two traps documented in-code: the check must be SYNCHRONOUS (CLI exits before setTimeout fires — first attempt never ran) and needs a POLL not a single wait (server boots >4.5s under load).
+2. **`scripts/smoke-routes.sh`**: 13 route checks (auth + one per surface incl. VRF jury) — run after every daemon restart.
+3. **`PwaStatus` widget** (Phase 10): `beforeinstallprompt` capture → "Install app" button (hidden standalone/post-install); fixed overlay offline banner via `online`/`offline` events. Verified live via CDP (offline → banner, online → clears).
+
+## Non-obvious learnings this session
+- **The edit tool's read-guard can fire mid-session** ("Edit without read" on a file edited earlier) — just `read` the region and retry.
+- **pi-lens captures race file edits**: it reported unused imports in `tests/vrf.test.ts` that grep proved all-in-use (stale capture). Always verify against the file before "fixing" a lens claim.
+- `Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)` is the dependency-free sync sleep for CLI scripts that must do something after spawn before exiting.
+- Probe-then-scale: a standalone mini-replication of the log-read logic proved correct in <1 min and redirected the debugging to timing (the real cause) instead of logic.
+
+## NOT done / open threads
+1. **Muse.ai dispatch blocked**: no dao/LiquidGov lane in the sidebar. Needs the user.
+2. Phase 10 remaining: mobile/biometric ZKP, cross-chain routing polish, ZKP circuit optimization, external oracles (next pick per TODO).
+3. Deferred: `server.ts` route split, `VALID_TRANSITIONS_UI` dedup, frontend chunk >500 kB.
+
+## Runbook (updated)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 31 suites / 128 tests
+PORT=3137 npx ts-node scripts/tray.ts start  # now verifies the BIND and reports ✓/✗
+bash scripts/smoke-routes.sh                 # 13 route checks — run after EVERY restart
+cd frontend && npm run build && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+# browser audit: if 9222 is dead and msedge runs, launch your own headless:
+# "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --remote-debugging-port=9222 --user-data-dir=%TEMP%\edge-cdp-audit about:blank
+node scripts/cdp-eval.mjs <targetId> -    # one-shot eval (stdin); async evals do NOT resolve
+```
+
+---
+
 # HANDOFF: 2026-12-08 (session 5, v1.1.121)
 
 ## Current State
