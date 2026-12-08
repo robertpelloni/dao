@@ -77,8 +77,10 @@ export const ProposalForm: React.FC<ProposalFormProps> = ({ userId, onSuccess, o
 
       await api.post('/proposals', proposal);
       onSuccess();
-    } catch (err) {
-      alert('Failed to create proposal');
+    } catch (err: any) {
+      // Surface the server's rejection (state-machine, validation, auth) instead
+      // of a generic alert that hides the actual reason.
+      alert('Failed to create proposal: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }

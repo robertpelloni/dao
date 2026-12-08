@@ -34,94 +34,75 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onActi
 
   if (!user) return null;
 
-  const handleVote = async (isFor: boolean) => {
+  // Shared action runner for every button handler in this panel: one
+  // loading/error-surfacing path instead of six near-identical try/catch/finally
+  // blocks. Alert text always carries the server's error message when present,
+  // so no failure is silently swallowed. Refetches in finally so the dashboard
+  // reflects the server's true state after both accepted and rejected actions.
+  const runAction = async (label: string, fn: () => Promise<any>) => {
     try {
       setLoading(true);
-      await api.post(`/proposals/${proposal.id}/vote`, {
-        userId: user.id,
-        votes: isFor ? voteCount : -voteCount,
-        subject: proposal.committeeId // Simplified
-      });
-      onAction();
-    } catch (err) {
-      alert('Voting failed: ' + (err as any).response?.data?.error);
+      return await fn();
+    } catch (err: any) {
+      alert(`${label}: ` + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
+      onAction();
     }
   };
 
-  const handleContribute = async () => {
-    try {
-      setLoading(true);
-      await api.post(`/proposals/${proposal.id}/contribute`, {
-        userId: user.id,
-        amount: contribution,
-        tokenSymbol
-      });
-      onAction();
-    } catch (err) {
-      alert('Contribution failed');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const handleVote = (isFor: boolean) => runAction('Voting failed', () =>
+    api.post(`/proposals/${proposal.id}/vote`, {
+      userId: user.id,
+      votes: isFor ? voteCount : -voteCount,
+      subject: proposal.committeeId // Simplified
+    })
+  );
+
+  const handleContribute = () => runAction('Contribution failed', () =>
+    api.post(`/proposals/${proposal.id}/contribute`, {
+      userId: user.id,
+      amount: contribution,
+      tokenSymbol
+    })
+  );
 
   const handleFinalize = async () => {
-    try {
-      setLoading(true);
-      await api.post(`/proposals/${proposal.id}/finalize-funding`);
-      onAction();
-    } catch (err) {
-      alert('Finalization failed');
-    } finally {
-      setLoading(false);
+    const res = await runAction('Finalization failed', () =>
+      api.post(`/proposals/${proposal.id}/finalize-funding`)
+    );
+    // finalizeFunding returns success:false (HTTP 200) when the funding
+    // threshold is not met — without this check the button silently did
+    // nothing (caught by the 2026-12-08 CDP audit).
+    if (res && !res.data?.success) {
+      alert(`Funding not yet finalized: raised ${res.data?.proposal?.currentFunding ?? '?'} of ${res.data?.proposal?.totalTargetBudget ?? '?'} target. Contributions must meet the target budget before funds lock in.`);
     }
   };
 
-  const handleJuryVote = async (milestoneId: string) => {
-    try {
-      setLoading(true);
-      await api.post(`/proposals/${proposal.id}/milestones/${milestoneId}/jury-vote`, {
-        userId: user.id
-      });
-      onAction();
-    } catch (err) {
-      alert('Jury vote failed: ' + (err as any).response?.data?.error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const handleJuryVote = (milestoneId: string) => runAction('Jury vote failed', () =>
+    api.post(`/proposals/${proposal.id}/milestones/${milestoneId}/jury-vote`, {
+      userId: user.id
+    })
+  );
 
   // Releases verified milestone funds via the crowdfunding engine
   // (POST /proposals/:id/release-milestone). Previously unreachable from the UI:
   // milestones could be jury-verified but their funds never released.
   const handleReleaseMilestone = async (milestoneId: string) => {
-    try {
-      setLoading(true);
-      const res = await api.post(`/proposals/${proposal.id}/release-milestone`, { milestoneId });
-      if (!res.data?.success) alert('Release refused: milestone quorum not yet met or already released.');
-      onAction();
-    } catch (err) {
-      alert('Milestone release failed: ' + (err as any).response?.data?.error);
-    } finally {
-      setLoading(false);
-    }
+    const res = await runAction('Milestone release failed', () =>
+      api.post(`/proposals/${proposal.id}/release-milestone`, { milestoneId })
+    );
+    if (res && !res.data?.success) alert('Release refused: milestone quorum not yet met or already released.');
   };
 
   // Manual lifecycle transition (POST /proposals/:id/transition). The server
   // validates against the same state machine and returns 400 on illegal moves.
-  const handleTransition = async () => {
+  const handleTransition = () => {
     if (!targetStatus) return;
-    try {
-      setLoading(true);
-      await api.post(`/proposals/${proposal.id}/transition`, { status: targetStatus });
-      setTargetStatus('');
-      onAction();
-    } catch (err) {
-      alert('Transition failed: ' + (err as any).response?.data?.error);
-    } finally {
-      setLoading(false);
-    }
+    return runAction('Transition failed', () =>
+      api.post(`/proposals/${proposal.id}/transition`, { status: targetStatus })
+        .then((res) => { setTargetStatus(''); return res; })
+    );
   };
 
   const legalTargets = VALID_TRANSITIONS_UI[proposal.status] ?? [];
@@ -184,17 +165,9 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, onActi
           <p className="text-xs text-slate-500 mb-4 font-medium italic">Current Impact Score: <span className="font-black text-slate-800">{proposal.impactScore ?? 'Pending'}</span></p>
           <button
             disabled={loading}
-            onClick={async () => {
-               setLoading(true);
-               try {
-                 await api.post(`/proposals/${proposal.id}/score`);
-                 onAction();
-               } catch (err) {
-                 alert('Scoring failed');
-               } finally {
-                 setLoading(false);
-               }
-            }}
+            onClick={() => runAction('Scoring failed', () =>
+              api.post(`/proposals/${proposal.id}/score`)
+            )}
             className="w-full bg-slate-100 text-slate-600 font-bold py-2.5 rounded-xl hover:bg-slate-200 transition-colors disabled:opacity-50 text-sm"
           >
             Recalculate Impact Score

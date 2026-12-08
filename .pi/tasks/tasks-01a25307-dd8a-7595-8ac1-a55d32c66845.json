@@ -1,77 +1,53 @@
 {
-  "nextId": 7,
+  "nextId": 11,
   "tasks": [
     {
-      "id": "1",
-      "subject": "Repo sync & branch reconciliation (dao + submodules)",
-      "description": "Fetch all, sync upstream, merge feature branches into main both directions, update submodules recursively, keep progress.",
+      "id": "7",
+      "subject": "CDP audit: per-proposal ActionPanel flows",
+      "description": "Close the CDP coverage gap: select a proposal card, exercise vote/contribute/finalize/jury/release/transition in ActionPanel with [QA-AUDIT-TEST] inputs. Fix any bugs found.",
       "status": "completed",
-      "activeForm": "Syncing repos and reconciling branches",
+      "activeForm": "Exercising ActionPanel flows in CDP",
       "metadata": {},
       "blocks": [],
       "blockedBy": [],
-      "createdAt": 1796691677790,
-      "updatedAt": 1796696762409
+      "createdAt": 1796704162256,
+      "updatedAt": 1796705166736
     },
     {
-      "id": "2",
-      "subject": "Gap analysis: ROADMAP.md + TODO.md refresh",
-      "description": "Analyze codebase for unfinished work, missing UI wiring, fragile logic; update ROADMAP.md and TODO.md.",
+      "id": "8",
+      "subject": "socket.io live-update surface audit/wiring",
+      "description": "server.ts creates a socket.io server (notifyUpdate) but the frontend may not connect — verify and wire live updates into the dashboard if unwired, or remove dead surface.",
       "status": "completed",
-      "activeForm": "Analyzing gaps and updating roadmap",
+      "activeForm": "Wiring socket.io live updates",
       "metadata": {},
       "blocks": [],
       "blockedBy": [],
-      "createdAt": 1796691677808,
-      "updatedAt": 1796698128763
+      "createdAt": 1796704162655,
+      "updatedAt": 1796705166791
     },
     {
-      "id": "3",
-      "subject": "Docs & version governance bump",
-      "description": "Update VISION/MEMORY/DEPLOY/IDEAS/CHANGELOG, bump VERSION.md (1.1.114), sync references, commit+push.",
+      "id": "9",
+      "subject": "Handler error surfacing + tray lifecycle verification",
+      "description": "Fix bare error-obscuring catches in ProposalForm/DelegationGraph/CommitteeList. Verify scripts/tray.ts lifecycle (start/status/logs/quit) and monitor output.",
       "status": "completed",
-      "activeForm": "Updating docs and versioning",
+      "activeForm": "Cleaning handlers and verifying tray",
       "metadata": {},
       "blocks": [],
       "blockedBy": [],
-      "createdAt": 1796691677838,
-      "updatedAt": 1796698381647
+      "createdAt": 1796704163166,
+      "updatedAt": 1796706884429
     },
     {
-      "id": "4",
-      "subject": "Build + full test run (backend & frontend)",
-      "description": "npm run build:backend, npm test (30 suites), frontend npm install + build (was blocked by registry TLS earlier). Throttle heavyweight processes below-normal priority.",
-      "status": "completed",
-      "activeForm": "Building and testing",
-      "metadata": {},
-      "blocks": [],
-      "blockedBy": [],
-      "createdAt": 1796691677865,
-      "updatedAt": 1796696951491
-    },
-    {
-      "id": "5",
-      "subject": "Dashboard/tray audit + Edge CDP/Muse.ai coordination attempt",
-      "description": "Verify dashboard feature coverage/tooltips, tray daemon lifecycle, attempt Edge CDP :9222 audit and Muse.ai coordination; document findings.",
+      "id": "10",
+      "subject": "Docs, version 1.1.117, handoff, report",
+      "description": "Muse.ai lane re-check, version 1.1.117, CHANGELOG/TODO/HANDOFF updates, commit+push, status report.",
       "status": "in_progress",
-      "activeForm": "Auditing dashboard and coordination channels",
+      "activeForm": "Finalizing docs and handoff",
       "metadata": {},
       "blocks": [],
       "blockedBy": [],
-      "createdAt": 1796691677880,
-      "updatedAt": 1796698381819
-    },
-    {
-      "id": "6",
-      "subject": "HANDOFF.md + status report",
-      "description": "Write session handoff, final push, produce the 5-point status report.",
-      "status": "pending",
-      "activeForm": "Writing handoff and report",
-      "metadata": {},
-      "blocks": [],
-      "blockedBy": [],
-      "createdAt": 1796691677898,
-      "updatedAt": 1796691677898
+      "createdAt": 1796704163326,
+      "updatedAt": 1796706884597
     }
   ]
 }

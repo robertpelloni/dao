@@ -13,6 +13,41 @@ const PID_FILE = path.resolve(__dirname, '../.daemon.pid');
 const LOG_FILE = path.resolve(__dirname, '../daemon.log');
 
 export class DaemonController {
+  // Windows reports a dead daemon as alive: process.kill(pid, 0) succeeds for any
+  // PID that still exists, and on shared workstations node.exe PIDs churn fast
+  // (recycling is routine), so a detached child that exited after a bind failure
+  // still looked RUNNING (observed 2026-12-08: [FATAL] port-in-use daemon stayed
+  // "RUNNING" in status). Verify the PID actually belongs to this daemon by
+  // inspecting its command line before trusting the probe.
+  static isDaemonProcess(pid: number): boolean | 'unknown' {
+    const probes = process.platform === 'win32'
+      ? [
+          // PowerShell CIM first: WMIC is removed from current Windows 11
+          // builds, so the original wmic probe threw on this machine and the
+          // catch path wrongly reported a live daemon as stale (observed
+          // 2026-12-08: health OK on :3137 while status said STOPPED). Keep wmic
+          // as fallback for older Windows where CIM cmdlets may be restricted.
+          `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine"`,
+          `wmic process where processid=${pid} get commandline /format:list`
+        ]
+      : [`ps -p ${pid} -o args=`];
+    for (const probe of probes) {
+      try {
+        const out = execSync(probe, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+          .toLowerCase()
+          .replace(/\\/g, '/')
+          .trim();
+        if (!out) return false; // kill(0) passed but no command line: exited/recycled
+        return out.includes('api/server');
+      } catch {
+        continue; // probe tool missing or unusable — try the next one
+      }
+    }
+    // No probe tooling available at all: fall back to trusting process.kill so
+    // an exotic environment can't make a live daemon look dead.
+    return 'unknown';
+  }
+
   static getStatus(): { running: boolean; pid?: number } {
     if (!fs.existsSync(PID_FILE)) {
       return { running: false };
@@ -26,6 +61,12 @@ export class DaemonController {
     try {
       // Process probe across platforms
       process.kill(pid, 0);
+      const identity = this.isDaemonProcess(pid);
+      if (identity === false) {
+        // PID exists but is not our daemon (recycled PID or exited child).
+        fs.unlinkSync(PID_FILE);
+        return { running: false };
+      }
       return { running: true, pid };
     } catch {
       // Stale pid file

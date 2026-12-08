@@ -779,6 +779,18 @@ function seedDemoData(): void {
 
 if (require.main === module) {
   seedDemoData();
+  // Friendly bind-failure handling: on shared workstations the default port is
+  // often taken (observed 2026-12-07: :3000/:3005 owned by other projects), and
+  // an unhandled EADDRINUSE stack leaves the tray daemon looking alive while
+  // dead. Exit with an actionable message instead.
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`[FATAL] Port ${port} is already in use. Set PORT=<free port> (e.g. PORT=3137) and restart.`);
+    } else {
+      console.error('[FATAL] HTTP server error:', err.message);
+    }
+    process.exit(1);
+  });
   httpServer.listen(port, () => {
     console.log(`LiquidGov API server listening at http://localhost:${port}`);
 

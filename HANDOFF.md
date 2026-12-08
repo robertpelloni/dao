@@ -1,3 +1,36 @@
+# HANDOFF: 2026-12-08
+
+## Current State
+- Version: **1.1.117** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit this session pushed to `origin/main`.
+- Backend: `npm run build:backend` clean. Jest **28/28 suites, 94/94 tests**. Frontend `npm run build` passes.
+- Merge state: two new `dependabot/npm_and_yarn` branches merged (lockfile-only, auto-resolved; install + build re-verified). All other branches remain fully merged; no submodules.
+
+## What this session did (1.1.117)
+1. **socket.io live updates were dead in the real dev/deploy path**: `io()` targets `/socket.io/` on the page origin but the Vite proxy only matched `/api`, so the handshake hit Vite's SPA fallback and got **index.html** (verified: proxied response was HTML, direct API was a valid Engine.IO handshake). Added a `/socket.io` proxy rule with `ws: true`; live proof: 3 `PROPOSAL_UPDATED` receipts during the audit journey.
+2. **ActionPanel CDP journey completed** (`scripts/audit-steps2.json`/`audit-steps3.json`): select card → contribute 5000 → finalize → jury verify ×2 → release funds → lifecycle targets. Full funded path passes with 0 exceptions / 0 network failures. Vote rejection ("User must be verified to vote", 403) surfaces correctly.
+3. **Finalize silent no-op fixed**: `finalizeFunding` returns `success:false` @ HTTP 200 below threshold and the UI ignored it; now reports raised-vs-target.
+4. **Tray lifecycle verified and hardened**: `start → status → logs → quit` all work with `PORT=3137`. Two real defects fixed: (a) `status` reported a dead daemon as RUNNING (`process.kill(pid,0)` passes for recycled PIDs on Windows) — now verifies PID identity via command line; (b) **WMIC is removed from current Windows 11 builds** — the identity probe must use PowerShell CIM (`Get-CimInstance Win32_Process`) with wmic as fallback. Server `EADDRINUSE` now exits with `[FATAL] Port N is already in use. Set PORT=<free port>…` instead of an unhandled stack.
+5. **Handler consolidation**: `ActionPanel` now has one `runAction` runner (six duplicate try/catch/finally blocks removed); `ProposalForm` submit errors surface the server's message. All dashboard handler catches now carry `err.response?.data?.error`.
+
+## NOT done / open threads
+1. **Muse.ai dispatch still blocked**: no dao/LiquidGov lane exists in the Muse sidebar (checked again 2026-12-08; lanes: UnitedBeats, AngelAgent, HyperNexus, RealEstateCRM, FWBer, DDACC, …). Guardrail: do not post into unrelated threads. To unblock: open a dao side chat or authorize a specific thread.
+2. Vote gating UX: unverified users get a correct 403 alert but the Support button could be disabled with a tooltip (needs verification state on the dashboard `User` model — it lives in `IdentityManager` profiles today). In TODO.md.
+3. Phase 10 still the only open ROADMAP phase — pick a feature deliberately.
+4. `dao.db` is tracked per directive but churns on every server run; restored via `git checkout -- dao.db` after audits this session.
+
+## Runbook (updated)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend && npx jest           # 28 suites / 94 tests
+cd frontend && npm install && npm run build
+PORT=3137 npx ts-node scripts/tray.ts start  # daemon at BelowNormal; tray: start|status|logs|quit|restart|menu
+cd frontend && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+# browser audit: GET /json/activate/<id> first (Edge sleeping tabs), then
+node scripts/cdp-audit.mjs <targetId> http://localhost:5173/ scripts/audit-steps3.json
+```
+
+---
+
 # HANDOFF: 2026-12-07
 
 ## Current State

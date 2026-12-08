@@ -1,3 +1,15 @@
+## [1.1.117] - 2026-12-08
+### Fixed (found by the ActionPanel CDP audit + tray lifecycle run)
+- **socket.io live updates never connected in the real dev/deploy path**: the Vite proxy only matched `/api`, while the dashboard's `io()` targets `/socket.io/` on the page origin — requests hit Vite's SPA fallback and returned **index.html** instead of the Engine.IO handshake (direct API handshake worked, proxied one was HTML). Added a `/socket.io` proxy rule with `ws: true`; verified live end-to-end — the dashboard received 3 `PROPOSAL_UPDATED` receipts during the funded-flow audit.
+- **Finalize Voting was a silent no-op below the funding threshold**: `finalizeFunding` returns `success:false` at HTTP 200 and `ActionPanel.handleFinalize` ignored the response. The button now reports "Funding not yet finalized: raised X of Y target…" when refused.
+- **Tray `status` reported a dead daemon as RUNNING**: `process.kill(pid, 0)` passes for recycled/exited PIDs on Windows. `DaemonController` now verifies PID identity via the process command line (PowerShell CIM first — **WMIC is removed from current Windows 11 builds**, which is also why the first probe version wrongly reported a live daemon as stale; wmic kept as fallback for older Windows, `'unknown'` falls back to trusting kill(0)). Verified live both directions: dead-daemon → STOPPED, live daemon on :3137 → RUNNING → quit → STOPPED with port released.
+- **Server bind failures now exit cleanly**: `EADDRINUSE` prints `[FATAL] Port N is already in use. Set PORT=<free port> and restart.` instead of an unhandled stack that left the tray looking alive while dead.
+- `ActionPanel` consolidated to one `runAction` runner (six near-identical try/catch/finally blocks → one error-surfacing path); `ProposalForm` submit failure now surfaces the server's rejection reason.
+
+### Changed
+- Merged two new `dependabot/npm_and_yarn` branches (lockfile-only bumps; auto-resolved, install + build verified after).
+- `scripts/audit-steps2.json` / `audit-steps3.json`: ActionPanel journey steps (select card → contribute → finalize → jury ×2 → release → lifecycle) with socket round-trip verification. Full funded journey passes: 0 exceptions, 0 network failures, sole console entry is the success dialog.
+
 ## [1.1.116] - 2026-12-07
 ### Fixed (found by the live Edge CDP dashboard audit)
 - **`IdentityView` delegator chips were blank + fired React's missing-key warning**: `GET /delegators/:userId/:subject` returns `{ userId, voiceCredits }` entries (`calculateEffectivePower` in `src/core/delegation.ts`), but the UI typed/rendered them as `User` (`key={d.id}`, `{d.name}` → `undefined`). Now keyed by `userId`, labeled by `userId`, tooltip shows voice credits. Verified live: chip "bob" renders; console clean across two consecutive CDP passes.
