@@ -34,7 +34,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        // Overridable so the dashboard can proxy to a non-default API port.
+        // Port 3000 is frequently occupied by other projects on shared dev
+        // machines (observed 2026-12-07). Usage:
+        //   LIQUIDGOV_API_URL=http://localhost:3137 npm run dev
+        target: process.env.LIQUIDGOV_API_URL || 'http://localhost:3000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, '')
       }

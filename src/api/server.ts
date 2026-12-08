@@ -529,7 +529,13 @@ app.post('/proposals/triage', (req: Request, res: Response) => {
 // --- Security & Audit Endpoints ---
 
 
-app.post('/api/governance/auto-generate-proposal', (req: Request, res: Response) => {
+// Registered under BOTH the historical '/api/governance/*' path and the bare
+// '/governance/*' path: the Vite proxy strips the dashboard client's /api
+// baseURL prefix before forwarding, so the dashboard reaches this handler at
+// the bare path — with only the historical registration the wired UI would
+// 404 in the real dev/deploy path (supertest masked this by hitting express
+// directly; caught 2026-12-07 during the CDP audit prep).
+const autoGenerateProposalHandler = (req: Request, res: Response) => {
   const { topic, proposerId } = req.body;
   if (!topic) return res.status(400).json({ error: 'Topic required' });
 
@@ -606,9 +612,12 @@ app.post('/api/governance/auto-generate-proposal', (req: Request, res: Response)
       },
       proposal
   });
-});
+};
 
-app.get('/api/governance/security-metrics', (req: Request, res: Response) => {
+app.post('/api/governance/auto-generate-proposal', autoGenerateProposalHandler);
+app.post('/governance/auto-generate-proposal', autoGenerateProposalHandler);
+
+const securityMetricsHandler = (req: Request, res: Response) => {
   const securityEngine = new SecurityEngine(globalStore);
 
   const flaggedClusters = securityEngine.detectSybilClusters();
@@ -631,11 +640,14 @@ app.get('/api/governance/security-metrics', (req: Request, res: Response) => {
     delegationDepth: depthMetrics,
     graphResistance
   });
-});
+};
+
+app.get('/api/governance/security-metrics', securityMetricsHandler);
+app.get('/governance/security-metrics', securityMetricsHandler);
 
 
 // --- Identity Analytics Endpoints ---
-app.get('/api/governance/identity-analytics', (req: Request, res: Response) => {
+const identityAnalyticsHandler = (req: Request, res: Response) => {
   const users = globalStore.getUsers();
 
   const analytics = users.map(u => {
@@ -658,7 +670,10 @@ app.get('/api/governance/identity-analytics', (req: Request, res: Response) => {
     flaggedSybils: analytics.filter(a => a.flaggedAsSybil).length,
     details: analytics
   });
-});
+};
+
+app.get('/api/governance/identity-analytics', identityAnalyticsHandler);
+app.get('/governance/identity-analytics', identityAnalyticsHandler);
 
 app.get('/security/flagged', (req: Request, res: Response) => {
   const users = globalStore.getUsers();

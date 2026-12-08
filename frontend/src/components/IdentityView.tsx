@@ -18,7 +18,11 @@ interface IdentityViewProps {
 
 export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUsers, powerBreakdown, userTransactions, suggestedCommittees, suggestedProposals, onAction, onSelectProposal }) => {
   const [profiles, setProfiles] = useState<Record<string, IdentityProfile>>({});
-  const [delegators, setDelegators] = useState<Record<string, User[]>>({});
+  // Delegator entries are { userId, voiceCredits } (calculateEffectivePower in
+  // src/core/delegation.ts), NOT full User objects — the old User[] typing here
+  // rendered key={d.id}/{d.name} as undefined, blanking the chips and firing
+  // React's missing-key warning (caught 2026-12-07 CDP console audit).
+  const [delegators, setDelegators] = useState<Record<string, { userId: string; voiceCredits: number }[]>>({});
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchBar] = useState('');
   const [filterSubject, setFilterSubject] = useState('All');
@@ -42,7 +46,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
     // Fetch delegators for each subject in power breakdown
     const fetchDelegators = async () => {
        if (!currentUser) return;
-       const results: Record<string, User[]> = {};
+       const results: Record<string, { userId: string; voiceCredits: number }[]> = {};
        await Promise.all(Object.keys(powerBreakdown).map(async subject => {
           try {
              const res = await api.get(`/delegators/${currentUser.id}/${subject}`);
@@ -92,8 +96,8 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
       await api.post(`/identity/${currentUser.id}/verify-zkp`, { proof: mockProof });
       await fetchProfiles();
       onAction();
-    } catch (err) {
-      alert('ZKP Verification failed');
+    } catch (err: any) {
+      alert('ZKP Verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -123,8 +127,8 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
       await api.post(`/users/${targetId}/endorse`, { endorserId: currentUser.id });
       await fetchProfiles();
       onAction();
-    } catch (err) {
-      alert('Endorsement failed');
+    } catch (err: any) {
+      alert('Endorsement failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -302,8 +306,8 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                                   setLoading(true);
                                   await api.delete(`/delegate/${currentUser.id}/${subject}`);
                                   onAction();
-                               } catch (err) {
-                                  alert('Revocation failed');
+                               } catch (err: any) {
+                                  alert('Revocation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
                                } finally {
                                   setLoading(false);
                                }
@@ -371,8 +375,8 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                                 try {
                                    await api.post(`/committees/${c.id}/join`);
                                    onAction();
-                                } catch (err) {
-                                   alert('Join failed');
+                                } catch (err: any) {
+                                   alert('Join failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
                                 }
                              }}
                              className="text-[10px] font-black bg-white text-blue-600 px-2 py-0.5 rounded hover:bg-blue-50 transition-colors"
@@ -416,8 +420,8 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                    <p className="text-[8px] font-black uppercase text-slate-400 tracking-widest mb-2">Trusting Citizens ({delegators[subject].length})</p>
                    <div className="flex flex-wrap gap-1">
                       {delegators[subject].map(d => (
-                         <span key={d.id} className="bg-white px-2 py-0.5 rounded border text-[9px] font-bold text-slate-600" title={d.name}>
-                            {d.name}
+                         <span key={d.userId} className="bg-white px-2 py-0.5 rounded border text-[9px] font-bold text-slate-600" title={`${d.userId} — ${d.voiceCredits} voice credits`}>
+                            {d.userId}
                          </span>
                       ))}
                    </div>
@@ -518,8 +522,8 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                              subject
                           });
                           onAction();
-                       } catch (err) {
-                          alert('Delegation failed');
+                       } catch (err: any) {
+                          alert('Delegation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
                        } finally {
                           setLoading(false);
                        }

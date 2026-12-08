@@ -81,4 +81,22 @@ describe('API hardening (verify-human contract + CORS allowlist)', () => {
     const res = await request(app).get('/health');
     expect(res.status).toBe(200);
   });
+
+  test('governance intel routes are reachable at the bare path the Vite proxy delivers', async () => {
+    // The Vite proxy strips the dashboard client's /api baseURL prefix, so the
+    // dashboard hits these at /governance/* — not the historical
+    // /api/governance/* registration (which supertest-style direct calls use).
+    // Both must answer or the wired dashboard panels 404 in dev/deploy.
+    for (const path of ['/governance/security-metrics', '/governance/identity-analytics']) {
+      const res = await request(app).get(path).set(auth());
+      expect(res.status).toBe(200);
+    }
+    const auto = await request(app)
+      .post('/governance/auto-generate-proposal')
+      .set(auth())
+      .send({ topic: '[QA-AUDIT-TEST] bare-path pin' });
+    // 201 Created — the handler creates a proposal record.
+    expect(auto.status).toBe(201);
+    expect(auto.body.proposal?.id).toBeDefined();
+  });
 });

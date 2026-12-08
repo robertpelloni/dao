@@ -1,36 +1,40 @@
-# HANDOFF: 2026-11-17
+# HANDOFF: 2026-12-07
 
 ## Current State
-- Version: 1.1.113 (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized)
-- Branch: `main` — see `git log --oneline -6` (1.1.109 → 1.1.112, all pushed this session; 1.1.111/d1ad540 was pushed by the watchdog incident below, since gated)
-- Backend Jest: **30/30 suites, 90/90 tests** (baseline at session start was 8/29 suites). `npm run build:backend` clean (`tsconfig.build.json`, src-only emit to `dist/`).
-- Frontend: **not built this session** — `npm install` in `frontend/` fails in this environment with registry `ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION` (see npm-cache logs 2026-11-17T06:33Z), leaving hollow `node_modules`. The only frontend code change is a one-line URL fix in `HealthDashboard.tsx`, so risk is low but unverified by a build. Run `cd frontend; npm install; npm run build` where registry access works.
+- Version: **1.1.116** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commits this session: 1.1.114 (`247abc4`), 1.1.115 (`c1e17df`), 1.1.116 (this commit) — all pushed to `origin/main`.
+- Backend: `npm run build:backend` clean. Jest **28/28 suites, 94/94 tests** (session start: red — stale `node_modules` broke the build with TS2554 at `zkp.ts:43`).
+- Frontend: `npm install` + `npm run build` both pass (the registry TLS issue from the 11-17 sessions is gone in this environment).
+- Live smoke + Edge CDP dashboard audit done; test servers stopped and `dao.db` restored (test artifacts cleaned).
 
-## What this session did (1.1.109–1.1.112)
-- Repaired the red baseline: `EffectivePower` object comparison in the vote endpoint; treasury subject pools + `reallocate()`; `FAST_TRACKED` transitions (`EMERGENCY → FAST_TRACKED → FUNDED|REJECTED`); version sync.
-- Fixed the Executive Protocol on Windows: `cmd.exe` keeps quotes in `echo "no"`, so `merge-base --is-ancestor ... || echo "no"` always reported "already merged" and forward merges never ran. All `|| echo`/`|| true` idioms in `repository.ts`/`merger.ts` are now exit-code probes. Both protocol integration suites pass.
-- Wired the dashboard to the backend: 7 missing endpoints added + tested (`tests/dashboardApi.test.ts`), double-`/api` cycle-transition fixed, first-run demo seed added (fresh server previously 404'd the hardcoded `alice` dashboard).
-- Restored `scripts/tray.ts` (CLI daemon controller, BelowNormal priority, quit stops the server). It is **not** an OS tray-icon application — no systray dependency exists.
-- Gated the Autonomous Watchdog (below), strict build scripts, archived orphaned `SystemGovernance.tsx` to `frontend/src/components/archive/`, deduplicated `ROADMAP.md`.
+## What this session did (1.1.114 → 1.1.116)
+1. **Repo sync**: merged the only unmerged branch (`dependabot/npm_and_yarn-53e63645f2`, frontend dep bumps: axios 1.20, vite 8.3.8, etc.); all other local/remote branches verified fully merged; stale branches fast-forwarded to `main`. No submodules (`SUBMODULES.md` map is empty; native monorepo). No upstream remote is configured — only `origin` (robertpelloni/dao).
+2. **Green baseline restored**: stale `node_modules` held `@semaphore-protocol/proof@3.15.2` vs lockfile v4.14.5 → clean `npm install`; `better-sqlite3` native binding needed an explicit `npm rebuild better-sqlite3` (npm 11's `allowScripts` gate blocks install scripts — this is now a runbook step). zkp groth16 roundtrip test got a 120s timeout (real proof gen exceeds Jest's 5s default); `jest.config.js` global `testTimeout: 30000` kills load-induced flakes on this multi-agent workstation.
+3. **Full backend→UI wiring (1.1.114)**: 13 endpoints had NO UI surface. Wired: proposal lifecycle transitions (ActionPanel dropdown; the UI map mirrors `VALID_TRANSITIONS` — `src/core/*` modules that touch `globalStore` cannot be bundled), milestone fund release, PoH web-of-trust verify-human, Autonomous Governance Tools panel (auto-generate-proposal + auto-provision), graph security metrics + identity analytics, cycle history, /summary, treasury pools/intake/allocate. `CycleTrends` no longer hardcodes `http://localhost:3000` (uses shared api client).
+4. **Bugs found by live smoke + CDP audit and fixed (1.1.115–1.1.116)**:
+   - `POST /identity/:id/verify-human` was a silent no-op twice: missing profile → empty 200 (`verifyHuman` didn't auto-create like `verifyZKP`); unknown method strings silently ignored. Both fixed; unknown methods now 400.
+   - CORS wildcard (`origin: '*'` on socket.io + default-allow express) replaced with an allowlist (`LIQUIDGOV_CORS_ORIGINS` override; defaults cover :5173/:4173/:3000).
+   - `IdentityView` delegator chips were blank with React missing-key warnings — `/delegators/*` returns `{userId, voiceCredits}`, UI rendered `d.id`/`d.name`. Fixed and verified live.
+   - `/api/governance/{security-metrics,identity-analytics,auto-generate-proposal}` were unreachable through the Vite proxy (it strips the `/api` baseURL prefix; routes were registered with it). Now registered at both paths; bare path pinned by tests.
+   - Vite proxy target now honors `LIQUIDGOV_API_URL` (port 3000 is owned by another project on this machine — Omnifeed; 3005 taken too).
+   - Error-obscuring catches in IdentityView now surface server errors.
+5. **CDP QA tooling added**: `scripts/cdp-eval.mjs` (page eval), `scripts/cdp-audit.mjs` (Runtime/Log/Network/Page listeners + step runner + alert() capture/auto-dismiss), `scripts/audit-steps.json`. Final dashboard sweep: **0 console errors / 0 exceptions / 0 network failures** (load, auto-generate, auto-provision, section navs, treasury intake, form controls). Gotcha: Edge "sleeping tabs" stop answering CDP — wake with `GET /json/activate/<id>`; tabs created via `/json/new` can also spawn unresponsive — recycle and activate immediately.
+6. **Per Executive Protocol directive**: `dao.db`, `.hypernexus/`, `.pi/tasks/` are now tracked (un-ignored) — memory/session/database state stays in git.
 
-## ⚠ Watchdog incident (fixed, but know it happened)
-Starting the API server fired `globalWatchdog.start()` → immediate tick → `TaskManager.executeTask` → full Executive Protocol against the **real repo**: reconcile, version bump, `git commit`, `git push`. That is how `d1ad540` (v1.1.111) got pushed during testing, sweeping up the then-staged `scripts/tray.ts` and `package.json`. The watchdog is now opt-in (`LIQUIDGOV_ENABLE_WATCHDOG=true`, default off, logged). **Still true:** clicking Execute on a task in the dashboard TaskMonitor runs the same protocol against the real repo by design — treat that button as armed.
-
-## ⚠ Concurrent protocol process
-An external "Executive Protocol" process on this machine periodically commits dirty working-tree state (`41ed853` "chore: track dirty state (Protocol #328)" at 02:25 swept this session's in-progress edits into history mid-work; earlier #261/#280/#327 commits have the same shape). Nothing was lost — the final tree passes 30/30 suites — but expect interleaved commits while it runs, and do not leave important work uncommitted for long. Owner: consider disabling that loop now that the in-server watchdog is opt-in.
-
-## Known issues / next steps
-1. Frontend build unverified (registry TLS in this environment, retried 2026-11-17 PM, still `ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION`) — install + build elsewhere, then exercise the dashboard in a browser. Dashboard changes in 1.1.113 (section nav, tooltips, subject-pool deposit field) are conservative TSX in existing patterns but have NOT been compiled.
-2. `npx tsc --noEmit` (full, incl. tests) still reports 2 missing-`@types/supertest` errors in this environment's shared `node_modules`; Jest transpiles and passes regardless. A clean local `npm install` should resolve it.
-3. Edge CDP 9222 **is live** (Edg/157, `http://localhost:9222/json/version` verified) but `/json/list` returned no usable page targets and no muse.ai/Gemini/ChatGPT coordination channel is configured; no external coordination was performed. Owner to confirm if still wanted — this session identifies as muse-wonder-1.0 in Muse Code in C:\Users\hyper\workspace\dao.
-4. `ROADMAP.md` Phase 10 is the only open phase. Pick the next feature from there deliberately rather than another consolidation cycle. Resolved in 1.1.113: router duplication (treasury mounted, governance archived) and the phase10 flake source (unpinned jury quorum).
+## NOT done / open threads
+1. **Muse.ai coordination was NOT dispatched.** Edge CDP :9222 is live (Edg/158) and two Muse.ai threads are open (Main chat thread `1d9321db…`, pricing chat thread `8f3e8782…`), but **neither is a dao/LiquidGov lane** — the sidebar lists UnitedBeats, AngelAgent, HyperNexus, RealEstateCRM, FWBer, DDACC, bobfilez-adjacent lanes, etc., no dao. Per the directive's own "do not pollute an unrelated conversation" guardrail, nothing was posted. To enable the dual-agent audit: open a dao/LiquidGov side chat in Muse.ai (or tell me to use Main chat), and I'll dispatch the audit prompt.
+2. Per-proposal ActionPanel flows (vote/contribute/jury/release/transition on a selected proposal card) not exercised in the CDP sweep — the panel renders on card selection. Tracked in TODO.md.
+3. Remaining bare catches in `ProposalForm`/`DelegationGraph`/`CommitteeList` (error surfacing) — TODO.md.
+4. Phase 10 is still the only open ROADMAP phase; pick a feature deliberately (mobile/biometric ZKP, cross-chain routing, VRF juries, ZKP optimization, oracles, PWA deploy).
+5. `dao.db` churn: it's tracked now per directive, but any server run dirties it; restore with `git checkout -- dao.db` after smoke tests, or reconsider tracking it if it becomes noise.
 
 ## Runbook
-```powershell
-npm run build:backend            # tsc -p tsconfig.build.json -> dist/
-npx ts-node scripts/tray.ts start   # daemon (BelowNormal), pidfile .daemon.pid, log daemon.log
-curl http://localhost:3000/health   # {"status":"OK","version":"1.1.112"}
-npx ts-node scripts/tray.ts quit    # stops the daemon (verified)
-npm test                            # jest, 30 suites
-cd frontend; npm install; npm run dev  # dashboard on :5173 (proxy /api -> :3000)
+```bash
+npm install && npm rebuild better-sqlite3   # npm 11 allowScripts gate!
+npm run build:backend                        # tsc -p tsconfig.build.json -> dist/
+npx jest                                     # 28 suites / 94 tests
+cd frontend && npm install && npm run build  # PWA build passes
+PORT=3137 node dist/api/server.js            # pick a FREE port; 3000/3005 taken on this box
+cd frontend && LIQUIDGOV_API_URL=http://localhost:3137 npx vite --port 5173 --strictPort
+# browser audit: activate tab via GET /json/activate/<id>, then
+node scripts/cdp-audit.mjs <targetId> http://localhost:5173/ scripts/audit-steps.json
 ```
