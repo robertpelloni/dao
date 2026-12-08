@@ -18,6 +18,34 @@ spec:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # ENV CONTRACT (Phase 11 hardening pass 3): the server REFUSES to boot
+          # with NODE_ENV=production unless JWT_SECRET / JWT_REFRESH_SECRET /
+          # LIQUIDGOV_CORS_ORIGINS are real values (guard in src/utils/auth.ts +
+          # src/api/server.ts). Without this block the pods crash-looped on the
+          # [FATAL] guard — the chart predated the contract.
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            # Secrets come from a k8s Secret (never values.yaml — that would
+            # put signing keys in the release metadata):
+            #   kubectl create secret generic liquidgov-secrets \
+            #     --from-literal=JWT_SECRET=$(openssl rand -hex 32) \
+            #     --from-literal=JWT_REFRESH_SECRET=$(openssl rand -hex 32)
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.name }}
+                  key: {{ .Values.secrets.jwtSecretKey }}
+            - name: JWT_REFRESH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.name }}
+                  key: {{ .Values.secrets.jwtRefreshKey }}
+            # Real frontend origin(s), comma-separated — override in values.
+            - name: LIQUIDGOV_CORS_ORIGINS
+              value: {{ .Values.corsOrigins | quote }}
           ports:
             - name: http
               containerPort: 3000

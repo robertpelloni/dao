@@ -9,6 +9,18 @@ service:
   type: ClusterIP
   port: 3000
 
+# ENV CONTRACT (Phase 11 pass 3) — the server refuses to boot without these.
+# jwt secrets live in a k8s Secret (never here): create 'liquidgov-secrets'
+# with JWT_SECRET and JWT_REFRESH_SECRET keys (openssl rand -hex 32 each).
+secrets:
+  name: liquidgov-secrets
+  jwtSecretKey: JWT_SECRET
+  jwtRefreshKey: JWT_REFRESH_SECRET
+
+# Comma-separated real frontend origins. MUST be overridden per environment —
+# an empty value fails the server's production CORS guard at startup.
+corsOrigins: "https://app.example.com"
+
 resources:
   limits:
     cpu: 500m

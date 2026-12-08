@@ -1,3 +1,13 @@
+## [1.1.132] - 2026-12-08
+
+### Added
+- **`GET /metrics`** (Phase 11 pass 3, `src/api/telemetry.ts`): Prometheus text exposition (v0.0.4) — uptime gauge, in-flight gauge, request totals by status class, 5xx error counter, per-route counters (matched-route labels only — no raw-URL cardinality explosion), and a cumulative-bucket latency histogram. Hand-rolled with zero new deps (prom-client deferred until the surface actually grows). Unauthenticated like `/health` (scrapers can't present Bearer tokens); payload deliberately low-sensitivity.
+- **Request IDs**: every response carries `x-request-id` — minted per request, or ADOPTED from a caller-supplied header (validity-checked: hostile/injected ids rejected) so cross-service traces line up. Mounted before all routes so error paths are covered too.
+- **7 tests** in `tests/telemetry.test.ts`: id minting/adoption/injection-rejection, status-class + route tallies, unmatched-route bucketing, cumulative histogram semantics, uptime gauge. Full suite **190/190 green** (39 suites).
+
+### Fixed
+- **helm/liquidgov chart was unbootable under the Phase 11 guards** (real deploy bug): the Deployment had NO env block, so `NODE_ENV=production` pods would crash-loop on the `[FATAL]` JWT/CORS guards. The chart now carries the env contract: `JWT_SECRET`/`JWT_REFRESH_SECRET` via `secretKeyRef` (never values.yaml — release metadata must not hold signing keys), `LIQUIDGOV_CORS_ORIGINS` as an overridable value (empty value fails the guard loudly), plus `NODE_ENV`/`PORT`. values.yaml documents the `kubectl create secret` recipe.
+
 ## [1.1.131] - 2026-12-08
 
 ### Added

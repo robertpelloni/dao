@@ -13,6 +13,7 @@ import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
 import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
 import { globalBiometricVerifier } from '../core/biometric';
+import { telemetryMiddleware, renderPrometheusMetrics } from './telemetry';
 import { globalZKP } from '../core/zkp';
 import { HttpOracleFeed } from '../core/feeds';
 import { CrowdfundingEngine } from '../core/crowdfunding';
@@ -67,6 +68,21 @@ const port = process.env.PORT || 3000;
 const crowdfunding = new CrowdfundingEngine(globalStore);
 
 app.use(cors({ origin: CORS_ORIGINS }));
+// Telemetry (Phase 11 pass 3): request-id propagation + in-flight/counter
+// tallies. Mounted before all routes so EVERY response carries x-request-id
+// and lands in the metrics buckets — including error paths.
+app.use(telemetryMiddleware);
+
+/**
+ * GET /metrics — Prometheus text exposition (Phase 11 pass 3).
+ * UNAUTHENTICATED like /health: scrapers can't present Bearer tokens without
+ * heroic config. Payload is deliberately low-sensitivity (process health,
+ * request tallies, matched-route counts) — no user ids, no token material.
+ */
+app.get('/metrics', (_req: Request, res: Response) => {
+  res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+  res.send(renderPrometheusMetrics());
+});
 app.use(express.json());
 
 /**
