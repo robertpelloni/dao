@@ -584,3 +584,21 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Structured logging (pino) + request-id-correlated error logs (the x-request-id plumbing is ready for it).
 - Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits).
+
+---
+
+## Session: Phase 11 Production Hardening Pass 4 — v1.1.133 (2026-12-08, cycle 26)
+### Shipped
+- **Structured JSON logging** (src/api/logger.ts): hand-rolled zero-dep JSON-lines logger — ts/level/component/msg + fields, LOG_LEVEL filtering, child loggers pinning requestId. Access lines ride the telemetry finish hook (same closure as metrics counters — they cannot drift).
+- **Credential redaction at the chokepoint**: key-name redaction + JWT-shape value detection, depth cap, never-throws (cyclic fields → fallback line). 7 tests. **197/197 green** (40 suites).
+- All 13 console.* sites in server.ts converted. **Load-bearing literals preserved in msg**: 'listening at' (tray bind check greps it), '[FATAL]', '[shutdown]', '[oracle]', '[zkp]', '[Seed]' (runbook greps).
+- **Bind-check race FIXED (caught live)**: logStart was captured AFTER spawn; the compiled daemon logs 'listening at' within ~180ms so the poll window started past it → "no verdict after 20s" on a healthy daemon. logStart now captures BEFORE spawn. Verified live: "✓ OK: Server bound and listening."
+
+### Traps reinforced
+- new Array(n) returns any[] and SILENTLY dodges noUncheckedIndexedAccess — typed literals surface the real strictness (three ?? 0 fixes followed).
+- External greps on log text are a CONTRACT: when converting log format, grep the tooling (tray.ts, scripts, docs) for the literals first and preserve them in the new msg field.
+- Post-spawn bookkeeping before a statSync creates race windows with fast child startup — capture offsets BEFORE spawn.
+
+### Next
+- Convert core-module logs (oracle/zkp/crowdfunding console.* in src/core) to the logger incrementally.
+- Backlog unchanged (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits).
