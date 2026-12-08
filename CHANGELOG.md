@@ -1,3 +1,16 @@
+## [1.1.130] - 2026-12-08
+
+### Added
+- **Production startup guards** (`src/utils/auth.ts`, `src/api/server.ts`): the server now REFUSES to boot with `NODE_ENV=production` when `JWT_SECRET`/`JWT_REFRESH_SECRET` are missing or still the public dev fallbacks (every token would be forgeable — the old 'MUST be set' comment had no enforcement), or when `LIQUIDGOV_CORS_ORIGINS` is unset (dev defaults allowlist localhost ports). Fail loud, not silently insecure; dev/test unchanged.
+- **Graceful shutdown** (`gracefulShutdown` in server.ts): SIGTERM/SIGINT stop the oracle scheduler, drain the HTTP server, and exit 0 with `[shutdown]` log lines (5s force-exit backstop).
+- **`POST /admin/shutdown`** — loopback-only + Bearer-authed graceful stop route; the cross-platform drain path where POSIX signals don't exist.
+- **Tray graceful stop** (`scripts/tray.ts`): `stopDaemon` drains via `/admin/shutdown` first and hard-kills only as fallback. **Verified live:** `Drained and exited cleanly` → `[shutdown] Clean exit.`
+- **`tests/productionHardening.test.ts`** (7 tests): production refusals for JWT/CORS guards (each independently reachable), dev fallback preserved, shutdown handler contract. Full suite **179/179 green**.
+- DEPLOY.md: 'Production Startup Requirements (ENFORCED)' section.
+
+### Fixed
+- Three live-debugged Windows traps in the drain path, each caught and documented in code: (1) `execSync` `$(...)` is NOT expanded by cmd.exe (sent a literal token); (2) cmd.exe `\"` does not escape quotes (login JSON corrupted); (3) `/auth/login` 404s for unknown users ('User not found' — 'tray-admin' was synthetic). Solution: `execFileSync` (exact argv, no shell) + login as the seeded admin user.
+
 ## [1.1.129] - 2026-12-08
 ### Fixed — daemon lifecycle: the orphan mystery solved (root cause found)
 - **`.daemon.pid` was git-tracked** (listed in `.gitignore`, but ignore rules don't untrack). Every release step `git checkout -- .daemon.pid` restored a STALE pid → `stopDaemon` targeted a dead PID ("not currently active") → the real daemon kept the port → `start` died with `[FATAL] EADDRINUSE`. This was behind the THREE orphan incidents of 2026-12-08. Now untracked (`git rm --cached`) — it is runtime process state, not documentation.

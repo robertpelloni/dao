@@ -39,10 +39,20 @@ import { createBridgeRouter } from './routes/bridge';
 // origins unless LIQUIDGOV_CORS_ORIGINS (comma-separated) overrides it.
 // Requests without an Origin header (curl, supertest, server-to-server) pass
 // through untouched — CORS is a browser enforcement only.
-const CORS_ORIGINS = (process.env.LIQUIDGOV_CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:4173,http://localhost:3000')
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean);
+const CORS_ORIGINS = (() => {
+  const raw = process.env.LIQUIDGOV_CORS_ORIGINS;
+  // PRODUCTION GUARD (Phase 11 hardening): the dev default allowlist is
+  // localhost tooling. A production deployment silently serving
+  // Access-Control-Allow-Origin for localhost dev ports is a config bug, not
+  // a convenience — require the operator to name their real origins.
+  if (process.env.NODE_ENV === 'production' && !raw) {
+    throw new Error('[FATAL] Production startup refused: set LIQUIDGOV_CORS_ORIGINS (comma-separated) to your real frontend origins.');
+  }
+  return (raw ?? 'http://localhost:5173,http://localhost:4173,http://localhost:3000')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+})();
 
 const app = express();
 const httpServer = createServer(app);
@@ -935,6 +945,29 @@ app.get('/summary', (_req: Request, res: Response) => {
   });
 });
 
+/**
+ * POST /admin/shutdown — graceful stop on demand (Phase 11 hardening).
+ *
+ * WHY A ROUTE: on Windows, `process.kill(pid, 'SIGTERM')` is an unconditional
+ * TerminateProcess — the SIGTERM handler never fires (Node docs: signal
+ * ignored, forceful kill). So `tray stop` could never drain gracefully on the
+ * workstation. This endpoint is the cross-platform graceful path.
+ *
+ * SAFETY: (1) loopback only — remote callers can never reach it; (2) Bearer
+ * auth required like every state-mutating route; (3) it does exactly what the
+ * tray's stop button already does (ends the daemon), just cleanly.
+ */
+app.post('/admin/shutdown', authenticateToken, (req: Request, res: Response) => {
+  const remote = req.socket.remoteAddress ?? '';
+  const isLoopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  if (!isLoopback) {
+    return res.status(403).json({ error: 'Shutdown is only permitted from localhost' });
+  }
+  res.status(202).json({ draining: true, via: 'admin-shutdown' });
+  // Respond FIRST, then drain — the caller sees 202 before sockets close.
+  setTimeout(() => gracefulShutdown('admin-shutdown'), 100);
+});
+
 // --- Health Check ---
 app.get('/health', (_req: Request, res: Response) => {
   let version = 'unknown';
@@ -969,7 +1002,34 @@ function seedDemoData(): void {
   console.log('[Seed] Demo data created (alice/bob/charlie/dave, General-Committee; alice verified). Set LIQUIDGOV_NO_SEED=true to skip.');
 }
 
+/**
+ * Graceful shutdown (Phase 11 hardening): `tray stop` sends SIGTERM and the
+ * process previously died by default signal semantics — in-flight requests
+ * dropped, socket.io clients torn down mid-frame, no log line to explain the
+ * gap in daemon.log. Now: stop the oracle scheduler, close the HTTP server
+ * (draining connections), then exit 0 — with a 5s force-exit backstop so a
+ * stuck keep-alive socket can't hang the stop.
+ */
+export function gracefulShutdown(signal: string): void {
+  console.log(`[shutdown] ${signal} received — draining connections...`);
+  try { globalOracleScheduler.stop(); } catch { /* scheduler may not be started */ }
+  const force = setTimeout(() => {
+    console.error('[shutdown] Force-exiting after 5s drain timeout.');
+    process.exit(1);
+  }, 5000);
+  force.unref?.();
+  httpServer.close(() => {
+    console.log('[shutdown] Clean exit.');
+    process.exit(0);
+  });
+  // socket.io keeps long-lived sockets that would block close() forever —
+  // close them explicitly so "draining" means draining HTTP, not hanging.
+  io.close(() => { /* best-effort: httpServer.close completes the exit */ });
+}
+
 if (require.main === module) {
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
   seedDemoData();
   // Friendly bind-failure handling: on shared workstations the default port is
   // often taken (observed 2026-12-07: :3000/:3005 owned by other projects), and

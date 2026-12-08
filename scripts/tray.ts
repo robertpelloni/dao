@@ -4,7 +4,7 @@
  * viewing live logs, and shutting down background service instances.
  */
 
-import { spawn, execSync } from 'child_process';
+import { spawn, execSync, execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
@@ -196,11 +196,63 @@ export class DaemonController {
     }
 
     console.log(`[DaemonController] Terminating daemon process PID ${status.pid}...`);
+    // GRACEFUL FIRST (Phase 11): on Windows, process.kill(SIGTERM) is an
+    // unconditional TerminateProcess — the daemon's SIGTERM handler never
+    // fires and in-flight requests die mid-frame. Ask the daemon to drain via
+    // its loopback-only /admin/shutdown route, then fall back to the hard
+    // kill if it doesn't exit on its own.
+    let graceful = false;
+    try {
+      const port = process.env.PORT || '3000';
+      // Synchronous (the CLI must not exit before the stop completes — the
+      // repo's known setTimeout trap). TWO plain calls, NO SHELL PARSING:
+      // execSync runs via cmd.exe on Windows where `$(...)` is not expanded
+      // and `\"` does not escape quotes (two live-debug rounds proved both —
+      // first the literal '$(curl …)' bearer, then invalid JSON from cmd's
+      // naive quote handling). execFileSync passes exact argv to curl.exe.
+      let token = '';
+      try {
+        // Login as the seeded demo ADMIN user (alice): /auth/login 404s for
+        // unknown users ("User not found" — caught live: the first draft used
+        // a synthetic 'tray-admin' id and the drain silently fell back to the
+        // hard kill). The shutdown route only checks valid-token + loopback,
+        // so any real user works; alice is the documented PoC admin.
+        const login = execFileSync('curl', [
+          '-s', '-m', '2', '-X', 'POST', `http://127.0.0.1:${port}/auth/login`,
+          '-H', 'Content-Type: application/json',
+          '-d', '{"userId":"alice"}'
+        ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 4000 }).trim();
+        token = JSON.parse(login).token ?? '';
+      } catch { /* login unavailable — hard kill below */ }
+
+      if (token) {
+        const resp = execFileSync('curl', [
+          '-s', '-m', '3', '-X', 'POST', `http://127.0.0.1:${port}/admin/shutdown`,
+          '-H', `Authorization: Bearer ${token}`
+        ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 6000 }).trim();
+        graceful = resp.includes('draining');
+      }
+      if (graceful) {
+        // Drain in progress — give the close() callback time to run.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+        console.log('[DaemonController] Graceful drain requested (admin-shutdown).');
+      }
+    } catch {
+      // Graceful path unavailable (older daemon, endpoint down) — hard kill below.
+    }
+
     try {
       process.kill(status.pid, 'SIGTERM');
-      console.log('[DaemonController] Terminated successfully.');
+      console.log(graceful
+        ? '[DaemonController] Drained and terminated.'
+        : '[DaemonController] Terminated (hard kill — no graceful endpoint response).');
     } catch (e: any) {
-      console.error(`[DaemonController] Error terminating process: ${e.message}`);
+      if (graceful && e.code === 'ESRCH') {
+        // Already exited via the drain — that is the SUCCESS case.
+        console.log('[DaemonController] Drained and exited cleanly.');
+      } else {
+        console.error(`[DaemonController] Error terminating process: ${e.message}`);
+      }
     } finally {
       if (fs.existsSync(PID_FILE)) {
         fs.unlinkSync(PID_FILE);

@@ -32,6 +32,16 @@ Base path is the server root; the dashboard calls them through the Vite `/api` p
 - Tasks: `GET /tasks`, `POST /tasks`, `POST /tasks/:id/execute` — **warning:** execute runs the Executive Protocol (git sync/merge/version-bump/push) against this repo.
 
 ## Production Deployment (Phase 9: Global Scaling) — ASPIRATIONAL
+
+### Production Startup Requirements (Phase 11 hardening — ENFORCED)
+The server REFUSES to boot with `NODE_ENV=production` unless the operator sets:
+- `JWT_SECRET` and `JWT_REFRESH_SECRET` — strong unique values. The built-in dev fallbacks are public and would make every Bearer token forgeable (guard in `src/utils/auth.ts`).
+- `LIQUIDGOV_CORS_ORIGINS` — comma-separated real frontend origins. The dev default allowlists localhost dev ports, which is wrong in production (guard in `src/api/server.ts`).
+
+Missing values throw `[FATAL] … startup refused` at module load — fail loud, not silently insecure. Dev/test behavior is unchanged.
+
+**Graceful shutdown:** SIGTERM/SIGINT drain connections and exit cleanly (`[shutdown]` log lines). On Windows, `process.kill(pid, 'SIGTERM')` is an unconditional TerminateProcess (Node semantics — signals are not delivered), so `tray stop` drains via the loopback-only, Bearer-authed `POST /admin/shutdown` route first and hard-kills only as a fallback. Verified live: `Drained and exited cleanly` → `[shutdown] Clean exit.`
+
 The Terraform/Kubernetes material below is a design sketch: there is no `terraform/` directory or `protocol:deploy` script in this repo. The real deployment assets are `Dockerfile`, `docker-compose.yml`, `docker-compose.staging.yml`, and `helm/`.
 The LiquidGov architecture is designed for multi-region high availability and cross-border redundancy to ensure censorship resistance and fast identity bridging.
 
