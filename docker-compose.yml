@@ -1,3 +1,10 @@
+# LiquidGov API — local/dev compose (Phase 11 hardening pass 2).
+#
+# The server now REFUSES to boot with NODE_ENV=production unless JWT_SECRET,
+# JWT_REFRESH_SECRET and LIQUIDGOV_CORS_ORIGINS are real values (guard in
+# src/utils/auth.ts + src/api/server.ts). The `${VAR:?}` syntax makes compose
+# fail LOUD at config time with a readable message instead of a mid-boot
+# [FATAL] — same fail-loud philosophy, earlier in the lifecycle.
 services:
   api:
     build: .
@@ -7,3 +14,20 @@ services:
       - ./dao.db:/app/dao.db
     environment:
       - PORT=3000
+      - NODE_ENV=production
+      # Required production secrets — generate strong values, never commit them:
+      #   openssl rand -hex 32
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required in production (openssl rand -hex 32)}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required in production (openssl rand -hex 32)}
+      # Comma-separated real frontend origins (no localhost defaults in prod):
+      - LIQUIDGOV_CORS_ORIGINS=${LIQUIDGOV_CORS_ORIGINS:?set your real frontend origin(s), e.g. https://app.example.com}
+      # Optional: set to "true" to skip the demo seed on first boot.
+      - LIQUIDGOV_NO_SEED=${LIQUIDGOV_NO_SEED:-false}
+    # Restart policy is operational, not cosmetic: a health-check-failing
+    # container gets restarted by the runtime instead of silently rotting.
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

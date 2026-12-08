@@ -1,3 +1,14 @@
+## [1.1.131] - 2026-12-08
+
+### Added
+- **Bounded log growth** (`DaemonController.rotateLogIfOversized` in scripts/tray.ts): `daemon.log` is append-mode and had grown unbounded since v1.1.101. Rotates at daemon boot past 5MB (`daemon.log.1` keeps one generation; rotation is best-effort — a locked file never blocks a start). 4 tests in `tests/logRotation.test.ts` (missing/under-limit/stale-generation/error paths).
+- **Dockerfile `HEALTHCHECK`** probing `/health` — the staging compose had one; the image now carries it for every runtime.
+
+### Fixed
+- **Docker build/layout divergence** (real deploy bug): the Dockerfile ran `npx tsc` (`tsconfig.json` has NO rootDir) producing `dist/src/api/server.js`, while every local path (tray, smoke, release) uses `tsconfig.build.json` → `dist/api/server.js`. The image now runs `npm run build:backend` — the SAME verified build and entry path.
+- **`docker-compose.yml` missing the enforced production env** (Phase 11 guards made the container unbootable as written): now wires `JWT_SECRET`/`JWT_REFRESH_SECRET`/`LIQUIDGOV_CORS_ORIGINS` as required variables so compose fails LOUD at config time, plus `restart: unless-stopped` and a healthcheck. `npm ci` replaces `npm install` for reproducible image builds.
+- DEPLOY.md Docker section: required env, image notes, rotation behavior.
+
 ## [1.1.130] - 2026-12-08
 
 ### Added

@@ -126,6 +126,12 @@ export class DaemonController {
     // Self-heal the orphan case before spawning (see reclaimPortIfOurs).
     this.reclaimPortIfOurs();
 
+    // Bound log growth (Phase 11 pass 2): daemon.log is opened in append mode
+    // and has grown without limit since v1.1.101 — it was over 300KB of mixed
+    // boot/shutdown history with no operator in sight. Rotate at boot (keep
+    // one generation) so the file stays grep-able and the disk stays honest.
+    DaemonController.rotateLogIfOversized(LOG_FILE, 5 * 1024 * 1024);
+
     console.log('[DaemonController] Launching LiquidGov backend daemon...');
     const outStream = fs.openSync(LOG_FILE, 'a');
     // Why the API server, not src/cli/simulate.ts (the original target): simulate
@@ -184,6 +190,25 @@ export class DaemonController {
       } else {
         console.log('[DaemonController] (no verdict after 20s — check the log if health probes fail)');
       }
+    }
+  }
+
+  /**
+   * Rotate a log file when it exceeds maxBytes: current content moves to
+   * `<file>.1` (one generation — the log is a debugging aid, not an archive;
+   * real retention belongs to logrotate/journald in a managed deployment).
+   * Exported for tests; safe to call when the file doesn't exist yet.
+   */
+  static rotateLogIfOversized(filePath: string, maxBytes: number): void {
+    try {
+      if (!fs.existsSync(filePath) || fs.statSync(filePath).size < maxBytes) return;
+      const rotated = `${filePath}.1`;
+      if (fs.existsSync(rotated)) fs.unlinkSync(rotated);
+      fs.renameSync(filePath, rotated);
+      console.log(`[DaemonController] Rotated ${path.basename(filePath)} → ${path.basename(rotated)} (exceeded ${Math.round(maxBytes / 1024)}KB).`);
+    } catch {
+      // Rotation is best-effort: a locked/unrenamable log must never block a
+      // daemon start (Windows can hold the file handle if a watcher is open).
     }
   }
 

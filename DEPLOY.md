@@ -15,8 +15,16 @@
 7. Tests: `npm test` (Jest, 30 suites).
 
 ## Docker Setup
-1. Build and run: `docker-compose up --build`.
-2. The API will be available at `http://localhost:3000`.
+1. **Required production env** (compose fails loud without them — `${VAR:?}`):
+   ```bash
+   export JWT_SECRET=$(openssl rand -hex 32)
+   export JWT_REFRESH_SECRET=$(openssl rand -hex 32)
+   export LIQUIDGOV_CORS_ORIGINS=https://your-frontend.example
+   ```
+2. Build and run: `docker-compose up --build`.
+3. The API will be available at `http://localhost:3000`.
+
+Image notes (Phase 11 pass 2): the Dockerfile builds via `npm run build:backend` — the SAME `dist/api/server.js` layout as local dev (the old `npx tsc` path produced a divergent `dist/src/...` tree). `HEALTHCHECK` probes `/health` (staging compose already had one; the image now carries it everywhere). `daemon.log` rotates at each daemon boot once past 5MB (`daemon.log.1` keeps one generation).
 
 
 ## API Endpoints
