@@ -5,6 +5,7 @@ import { ShieldCheck, UserPlus, Fingerprint, Award, GitGraph, Users, UserCheck, 
 import api from '../api/client.js';
 import ConfirmActionButton from './ConfirmActionButton.js';
 import { DelegationGraph } from './DelegationGraph.js';
+import { SigningKeyCard } from './SigningKeyCard.js';
 import { notify } from '../utils/notify.js';
 
 interface IdentityViewProps {
@@ -417,6 +418,10 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
            </div>
         </section>
       )}
+
+      {/* Phase 12.2: action-signing key management (always shown for the
+          current user — the key is per-identity, not per-delegation). */}
+      {currentUser && <SigningKeyCard userId={currentUser.id} />}
 
       {/* Active Delegations Management */}
       {currentUser && Object.keys(currentUser.delegates).length > 0 && (

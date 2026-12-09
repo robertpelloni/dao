@@ -181,6 +181,11 @@ export class MobileSigningClient {
     return this.req('GET', `/identity/${encodeURIComponent(userId)}/biometric-status`);
   }
 
+  /** GET /identity/:id/signing-key — has this identity registered an action key? */
+  async signingKeyStatus(userId: string): Promise<{ registered: boolean; userId: string }> {
+    return this.req('GET', `/identity/${encodeURIComponent(userId)}/signing-key`);
+  }
+
   /** POST /identity/:id/biometric-register — enroll a platform credential. */
   async registerBiometric(userId: string, credential: PlatformCredential): Promise<BiometricRegistrationResponse> {
     return this.req('POST', `/identity/${encodeURIComponent(userId)}/biometric-register`, {

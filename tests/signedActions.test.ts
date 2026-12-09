@@ -20,6 +20,10 @@ describe('SignedAction verification (Phase 12.2)', () => {
   beforeAll(async () => {
     globalStore.addUser({ id: 'alice', name: 'Alice', voiceCredits: 100, reputation: { Roads: 20 }, delegates: {} });
     globalStore.addUser({ id: 'carol', name: 'Carol', voiceCredits: 100, reputation: {}, delegates: {} });
+    // 'dave' exists ONLY for the signing-key status test — the unattributable
+    // test depends on carol having NO key, and test-order pollution would
+    // silently break that invariant (learned the hard way this cycle).
+    globalStore.addUser({ id: 'dave', name: 'Dave', voiceCredits: 100, reputation: {}, delegates: {} });
     globalStore.addCommittee({ id: 'Roads-Committee', subject: 'Roads', members: [], thresholdQuorum: 0.05 });
     globalStore.addProposal({
       id: 'p1', title: 'Fix roads', abstract: 'a', detailedSpecs: 's', proposerId: 'alice',
@@ -49,6 +53,15 @@ describe('SignedAction verification (Phase 12.2)', () => {
     await sdk.registerSigningKey('alice', keys.publicKeyRawB64url);
     return { sdk, keys };
   };
+
+  test('signing-key status endpoint: false before registration, true after', async () => {
+    const sdk = new MobileSigningClient(baseUrl);
+    await sdk.login('dave');
+    expect((await sdk.signingKeyStatus('dave')).registered).toBe(false);
+    const keys = generateActionKeyPair();
+    await sdk.registerSigningKey('dave', keys.publicKeyRawB64url);
+    expect((await sdk.signingKeyStatus('dave')).registered).toBe(true);
+  });
 
   test('happy path: signed vote verifies AND executes (same code as REST)', async () => {
     const { sdk, keys } = await enrolledAlice();

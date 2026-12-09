@@ -775,3 +775,17 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - Dashboard signing-key management card (UI-representation rule; SDK+endpoints exist).
 - Phase 12.3 attestation trust upgrades; 12.2b React Native shell.
+
+---
+
+## Session: Signing-Key Management UI — v1.1.143 (2026-12-08, cycle 36)
+### Shipped
+- SigningKeyCard (Identity & Power view): four-state status (no key / unregistered-local / registered-this-device / registered-elsewhere), Generate & register + confirm-guarded Rotate, honest device-bound disclosure. GET /identity/:id/signing-key status endpoint + SDK signingKeyStatus().
+- KEY DESIGN worth keeping: WebCrypto Ed25519 non-extractable CryptoKeyPair in IndexedDB — private key can sign but never be exported; only raw public key goes to the server. Rotation = generate new pair + POST (endpoint is register-or-rotate).
+
+### Lesson (test hygiene)
+- Registering test fixtures for a SHARED user breaks tests that depend on that user's ABSENCE of state (carol/no-key invariant broke). Use dedicated users per invariant; comment the invariant where it lives.
+
+### Next (carry)
+- Phase 12.3 attestation trust upgrades; 12.2b React Native shell.
+- Still queued: extract enrollBiometricIfNeeded() (IdentityView cc 83).

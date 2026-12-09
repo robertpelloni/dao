@@ -1,3 +1,15 @@
+## [1.1.143] - 2026-12-08
+
+### Added — signing-key management UI (closes the Phase 12.2 UI gap)
+- **`SigningKeyCard`** in the Identity & Power view: shows the four real states (no key / generated-here-unregistered / registered-on-this-device / registered-elsewhere), with Generate & register and a confirm-guarded **Rotate key** action. Tooltips and honest disclosure throughout.
+- **Key design**: WebCrypto Ed25519 generated in the browser as a **non-extractable** CryptoKeyPair persisted in IndexedDB — the private key can sign but can never be exported or uploaded; only the raw public key reaches the server. The device-bound trade-off (no backup BY DESIGN, rotation after clearing browser data) is stated in the UI, same posture as platform authenticators.
+- `GET /identity/:id/signing-key` status endpoint (mirrors /biometric-status shape) + SDK `signingKeyStatus()` + a status round-trip test.
+
+### Fixed
+- Test-order pollution in `signedActions.test.ts`: registering carol's key in the new status test broke the "unattributable" test's no-key invariant. Dedicated user (`dave`) + comment so the invariant survives future edits.
+
+### Verified
+- Full suite **238/238 green (45 suites)** — +1 test. `vite build` green. Typecheck clean.
 ## [1.1.142] - 2026-12-08
 
 ### Added — Phase 12.2: server-side SignedAction verification (live)

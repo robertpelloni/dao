@@ -508,6 +508,15 @@ app.post('/proposals/:id/vote', (req: Request, res: Response) => {
 // ---------------------------------------------------------------------------
 
 /**
+ * GET /identity/:id/signing-key — does this identity have an action-signing
+ * key? The dashboard card (SigningKeyCard) uses it for enroll-vs-registered
+ * state, mirroring /biometric-status' shape.
+ */
+app.get('/identity/:id/signing-key', (req: Request, res: Response) => {
+  res.json({ registered: globalSignedActions.hasSigningKey(s(req.params.id)), userId: s(req.params.id) });
+});
+
+/**
  * POST /identity/:id/signing-key — register (or rotate) the identity's
  * action-signing key (raw 32-byte Ed25519 public key, base64url). Distinct
  * from the WebAuthn DEVICE key: losing a phone must not burn the identity key.
