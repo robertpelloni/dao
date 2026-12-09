@@ -10,6 +10,7 @@ import { CommitteeList } from './components/CommitteeList.js'
 import { IdentityView } from './components/IdentityView.js'
 import { HealthDashboard } from './components/HealthDashboard.js'
 import TaskMonitor from './components/TaskMonitor.js'
+import ToastHost from './components/ToastHost.js';
 import { BridgePanel } from './components/BridgePanel.js'
 import { JuryPanel } from './components/JuryPanel.js'
 import { PwaStatus } from './components/PwaStatus.js'
@@ -44,6 +45,7 @@ function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <ToastHost />
       {/* Header */}
       <header className="bg-white border-b px-4 md:px-6 py-4 flex justify-between items-center sticky top-0 z-20 shadow-sm">
         <div className="flex items-center gap-2">

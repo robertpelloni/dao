@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Proposal, Milestone } from '../../../src/models/types.js';
 import { Send, Plus, X, Award, BrainCircuit, AlertTriangle } from 'lucide-react';
 import api from '../api/client.js';
+import { notify } from '../utils/notify.js';
 
 interface ProposalFormProps {
   userId: string;
@@ -80,7 +81,7 @@ export const ProposalForm: React.FC<ProposalFormProps> = ({ userId, onSuccess, o
     } catch (err: any) {
       // Surface the server's rejection (state-machine, validation, auth) instead
       // of a generic alert that hides the actual reason.
-      alert('Failed to create proposal: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('Failed to create proposal: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }

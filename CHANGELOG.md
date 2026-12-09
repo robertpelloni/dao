@@ -1,3 +1,17 @@
+## [1.1.139] - 2026-12-08
+
+### Fixed
+- **The interactive-sweep page wedge is FIXED.** Root cause: the remaining `window.alert()` calls — including *success-path* ones (`IdentityView` biometric success, `ActionPanel` funding/release refusals) — block the page JS thread whenever they fire; in headless automation nobody clicks OK, so the page wedged permanently. (Dialogs were already auto-dismissed by the CDP tool; `alert()` is a dialog too, but one that fires on *success* made the wedge deterministic.)
+- **All 21 remaining `alert()` calls replaced by a non-blocking toast system**: new `frontend/src/utils/notify.ts` (module emitter, `kind:'auto'` classifies error-vs-success from message text) + `frontend/src/components/ToastHost.tsx` (bottom-right stack, 8s auto-dismiss, manual dismiss, capped at 5). Mounted once in `App.tsx`. **The frontend now contains zero `window.alert()` and zero `window.confirm()` calls** — no blocking dialogs of any kind remain.
+
+### Verified (live, headless CDP on a self-owned target)
+- Full interactive sweep completed **end-to-end for the first time ever**: Refresh feeds, Generate, Provision, New Sync Task, Route value, Connect (simulated), Sync (simulated) — all clicked OK, toasts rendered in place of the old freezes, and the page thread stayed live through the final sentinel. `vite build` green.
+
+### Tooling hardening
+- Codemod lesson: `\balert\(` also matches `alert(` inside comments — two comments were briefly mangled and repaired. Comment text mentioning a banned API should name it `window.alert()`.
+
+### Known finding (unchanged)
+- Fresh headless Edge profiles on this managed machine auto-sign-in and session-restore user tabs; audit steps now always verify the port owner (Win32_Process CommandLine marker) and interact only with self-created `/json/new` targets.
 ## [1.1.138] - 2026-12-08
 
 ### Changed

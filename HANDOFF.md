@@ -697,3 +697,21 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 
 ### Repo
 - 1.1.138 pushed; suite green (vite build + prior 207/207 backend).
+
+---
+
+## Session: Toast System Kills the Page Wedge — v1.1.139 (2026-12-08, cycle 32)
+### Root cause of the "mystery wedge"
+- NOT crypto/API as suspected. The remaining window.alert() calls fire on SUCCESS paths too (biometric success, funding/release refusals) — every one is a blocking dialog; headless has no OK clicker; page wedges permanently. Deterministic once you know where to look.
+- Fix: frontend/src/utils/notify.ts (emitter, kind='auto' heuristic) + components/ToastHost.tsx (stack, 8s auto-dismiss) mounted in App.tsx; all 21 alert() call sites converted. **Frontend now has ZERO alert() and ZERO confirm() — no blocking dialogs remain at all.**
+
+### Verification (live, self-owned CDP target E83C06E9)
+- Full interactive sweep completed END-TO-END for the first time ever: Refresh feeds / Generate / Provision / New Sync Task / Route value / Connect / Sync — all clicked OK, toasts rendered (toast=N counters), sentinel line proved the thread stayed live. vite build green.
+
+### Lessons (reinforced/new)
+- \balert\( in codemods also matches comment text ("(not alert())") — name banned APIs window.alert() in comments.
+- A wedge caused by dialogs: distinguish "dialog opened while no guarded connection was listening" (guard misses it; next eval queues forever). Recovery = blind Page.handleJavaScriptDialog{accept:false} before eval (not yet implemented in cdp-eval — TODO if it recurs).
+- Audit hygiene (kept): verify :9223 port owner via Win32_Process marker before attaching; only touch self-created /json/new targets (fresh profiles auto-restore user session on this machine).
+
+### Next (carry)
+- Tier-3 warmth pass + next feature pick from ROADMAP (only "Native Mobile App" remains as a major item — consider splitting into concrete sub-milestones).

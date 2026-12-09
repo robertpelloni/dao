@@ -5,6 +5,7 @@ import { ShieldCheck, UserPlus, Fingerprint, Award, GitGraph, Users, UserCheck, 
 import api from '../api/client.js';
 import ConfirmActionButton from './ConfirmActionButton.js';
 import { DelegationGraph } from './DelegationGraph.js';
+import { notify } from '../utils/notify.js';
 
 interface IdentityViewProps {
   currentUser: User | null;
@@ -99,7 +100,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
       await fetchProfiles();
       onAction();
     } catch (err: any) {
-      alert('ZKP Verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('ZKP Verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -116,7 +117,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
       await fetchProfiles();
       onAction();
     } catch (err: any) {
-      alert('Humanity verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('Humanity verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -187,10 +188,10 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
       const res = await api.post(`/identity/${currentUser.id}/verify-biometric`, { attestation });
       await fetchProfiles();
       onAction();
-      alert((usedRealDevice ? 'Biometric verification succeeded via your device authenticator.' : 'Biometric verification succeeded via SIMULATED attestation (no authenticator found).')
+      notify((usedRealDevice ? 'Biometric verification succeeded via your device authenticator.' : 'Biometric verification succeeded via SIMULATED attestation (no authenticator found).')
         + '\n\nServer disclosure: ' + (res.data?.disclosure ?? 'none'));
     } catch (err: any) {
-      alert('Biometric verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('Biometric verification failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -204,7 +205,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
       await fetchProfiles();
       onAction();
     } catch (err: any) {
-      alert('Endorsement failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('Endorsement failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -387,7 +388,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                                setRevokeError(null);
                                onAction();
                             } catch (err: any) {
-                               // Inline error banner (not alert()): alerts block the JS thread
+                               // Inline error banner (not window.alert()): dialogs block the JS thread
                                // and froze our headless audit sweeps mid-run.
                                setRevokeError('Revocation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
                             } finally {
@@ -459,7 +460,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                                    await api.post(`/committees/${c.id}/join`);
                                    onAction();
                                 } catch (err: any) {
-                                   alert('Join failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+                                   notify('Join failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
                                 }
                              }}
                              className="text-[10px] font-black bg-white text-blue-600 px-2 py-0.5 rounded hover:bg-blue-50 transition-colors"
@@ -606,7 +607,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                           });
                           onAction();
                        } catch (err: any) {
-                          alert('Delegation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+                          notify('Delegation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
                        } finally {
                           setLoading(false);
                        }

@@ -4,6 +4,7 @@ import { Activity, Landmark, TrendingUp, Users, PieChart, AlertCircle, FastForwa
 import api from '../api/client.js';
 import ConfirmActionButton from './ConfirmActionButton.js';
 import { CycleTrends } from './CycleTrends.js';
+import { notify } from '../utils/notify.js';
 
 interface HealthDashboardProps {
   proposals: Proposal[];
@@ -62,15 +63,15 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
   // proposal synthesis with Sybil threat gating on the server side) and
   // POST /committees/auto-provision (spawns committees for high-activity subjects).
   const handleAutoGenerate = async () => {
-    if (!autoTopic.trim()) { alert('Enter a topic for the generated proposal.'); return; }
+    if (!autoTopic.trim()) { notify('Enter a topic for the generated proposal.'); return; }
     try {
       setToolBusy('generate');
       const res = await api.post('/governance/auto-generate-proposal', { topic: autoTopic.trim() });
-      alert(`Proposal generated: ${res.data?.id ?? 'ok'}`);
+      notify(`Proposal generated: ${res.data?.id ?? 'ok'}`);
       setAutoTopic('');
       onAction();
     } catch (err) {
-      alert('Auto-generation failed: ' + (err as any).response?.data?.error);
+      notify('Auto-generation failed: ' + (err as any).response?.data?.error);
     } finally {
       setToolBusy(null);
     }
@@ -80,10 +81,10 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
     try {
       setToolBusy('provision');
       const res = await api.post('/committees/auto-provision', { threshold: provisionThreshold });
-      alert(res.data?.message ?? 'Auto-provisioning complete.');
+      notify(res.data?.message ?? 'Auto-provisioning complete.');
       onAction();
     } catch (err) {
-      alert('Auto-provisioning failed: ' + (err as any).response?.data?.error);
+      notify('Auto-provisioning failed: ' + (err as any).response?.data?.error);
     } finally {
       setToolBusy(null);
     }
@@ -107,7 +108,7 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
       setTransitionError(null);
       onAction();
     } catch (err: any) {
-      // Inline error (not alert()): alerts block the page and stall automation.
+      // Inline error (not window.alert()): dialogs block the page and stall automation.
       setTransitionError('Transition failed' + (err?.response?.data?.error ? ': ' + err.response.data.error : ''));
     } finally {
       setLoading(false);

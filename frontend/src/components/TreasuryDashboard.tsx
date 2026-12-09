@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/client';
 import { Shield, ArrowRightCircle, Layers, PlusCircle, SendToBack } from 'lucide-react';
+import { notify } from '../utils/notify.js';
 
 export const TreasuryDashboard: React.FC = () => {
   const [balances, setBalances] = useState<Record<string, number>>({});
@@ -59,7 +60,7 @@ export const TreasuryDashboard: React.FC = () => {
       fetchBalances();
       fetchPools();
     } catch (err: any) {
-      alert('Deposit failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('Deposit failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -74,7 +75,7 @@ export const TreasuryDashboard: React.FC = () => {
       setIntakeAmount(0);
       fetchBalances();
     } catch (err: any) {
-      alert('Intake failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('Intake failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }
@@ -90,7 +91,7 @@ export const TreasuryDashboard: React.FC = () => {
       fetchBalances();
       fetchPools();
     } catch (err: any) {
-      alert('Allocation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify('Allocation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
     }

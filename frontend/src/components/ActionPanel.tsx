@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Proposal, ProposalStatus, User } from '../../../src/models/types.js';
 import { ThumbsUp, ThumbsDown, DollarSign, CheckCircle2, UserPlus, Info, GitBranch, Banknote } from 'lucide-react';
 import api from '../api/client.js';
+import { notify } from '../utils/notify.js';
 
 // Mirror of VALID_TRANSITIONS in src/core/proposalStateMachine.ts. That module
 // imports the sqlite-backed globalStore, so it cannot be bundled into the
@@ -49,7 +50,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, isVeri
       setLoading(true);
       return await fn();
     } catch (err: any) {
-      alert(`${label}: ` + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+      notify(`${label}: ` + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
     } finally {
       setLoading(false);
       onAction();
@@ -80,7 +81,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, isVeri
     // threshold is not met — without this check the button silently did
     // nothing (caught by the 2026-12-08 CDP audit).
     if (res && !res.data?.success) {
-      alert(`Funding not yet finalized: raised ${res.data?.proposal?.currentFunding ?? '?'} of ${res.data?.proposal?.totalTargetBudget ?? '?'} target. Contributions must meet the target budget before funds lock in.`);
+      notify(`Funding not yet finalized: raised ${res.data?.proposal?.currentFunding ?? '?'} of ${res.data?.proposal?.totalTargetBudget ?? '?'} target. Contributions must meet the target budget before funds lock in.`);
     }
   };
 
@@ -97,7 +98,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({ proposal, user, isVeri
     const res = await runAction('Milestone release failed', () =>
       api.post(`/proposals/${proposal.id}/release-milestone`, { milestoneId })
     );
-    if (res && !res.data?.success) alert('Release refused: milestone quorum not yet met or already released.');
+    if (res && !res.data?.success) notify('Release refused: milestone quorum not yet met or already released.');
   };
 
   // Manual lifecycle transition (POST /proposals/:id/transition). The server
