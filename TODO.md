@@ -40,4 +40,5 @@ grep — that is why it previously contained only grep noise.
 - [ ] Consider extracting the duplicated `VALID_TRANSITIONS_UI` map in `ActionPanel.tsx` (mirrors `src/core/proposalStateMachine.ts`) — a shared `src/shared/` types-only module would remove the duplication; the state machine module itself cannot be bundled (pulls in sqlite `globalStore`).
 
 - [ ] Extract enrollBiometricIfNeeded() helper from IdentityView.handleVerifyBiometric (cc 21 after the Phase 12.0 enrollment flow).
-- [ ] Phase 12.2: server-side SignedAction verification + submission endpoint (nonce replay window, identity-key signatures; envelope canonicalization already pinned in contracts/signing.ts).
+- [ ] Dashboard card for signing-key management (register/rotate) — Phase 12.2 shipped the SDK + endpoints only; UI-representation rule wants it visible.
+- [ ] Phase 12.3: attestation trust upgrades (packed/tpm fmt verification, UV enforcement where supported, device attestation for enterprise mode).

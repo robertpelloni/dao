@@ -157,3 +157,46 @@ export interface SignedActionAck {
   /** Exact rejection reason when accepted=false (mirror the 400 body style). */
   reason?: string;
 }
+
+/**
+ * JSON value — the named domain type for anything canonicalizable. Actions and
+ * their payloads must be plain JSON; anything else has no canonical form.
+ */
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+/**
+ * Canonical signing bytes for a SignedAction: DEEP sorted-key JSON of
+ * everything except `signature`.
+ *
+ * WHY DEEP (fixed 2026-12-08, one day after v1.0 first pinned it): a
+ * top-level-only key sort still serializes the nested `payload` object in each
+ * client's own insertion order — two clients could produce different bytes for
+ * the same logical action and every cross-client signature would fail.
+ * Recursively sorting object keys is the only order-independent canonical form
+ * plain JSON.stringify supports. Arrays keep their order (order is semantic).
+ * Non-JSON values (undefined, functions) canonicalize to null — the same place
+ * JSON.stringify would drop them, made explicit.
+ */
+export function canonicalActionBytes(action: Omit<SignedAction<unknown>, 'signature'>): string {
+  const deepSort = (v: unknown): Json => {
+    if (Array.isArray(v)) return v.map(deepSort);
+    if (v !== null && typeof v === 'object') {
+      const out: Record<string, Json> = {};
+      // .sort() on the KEYS is the whole point of this function — a rewrite
+      // once dropped it and object byte-stability silently broke (caught by
+      // the mobileSigningSdk canonical-bytes test). Iterate sorted entries.
+      const entries = Object.entries(v).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0));
+      for (const [k, val] of entries) out[k] = deepSort(val);
+      return out;
+    }
+    if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
+    return null;
+  };
+  // THE SIGNATURE MUST NOT COVER ITSELF: the server verifies a FULL envelope
+  // (signature present) while the signer signs the pre-signature one. Strip it
+  // explicitly here — deep-sorting the whole object included it and made every
+  // signature fail (caught by the signedActions happy path; the forgery tests
+  // masked the bug because they expected failures).
+  const { signature: _signature, ...withoutSignature } = action as SignedAction<unknown>;
+  return JSON.stringify(deepSort(withoutSignature));
+}

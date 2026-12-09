@@ -1,3 +1,25 @@
+## [1.1.142] - 2026-12-08
+
+### Added — Phase 12.2: server-side SignedAction verification (live)
+- **`POST /actions/signed`** — verifies and EXECUTES governance actions from SignedAction envelopes. Verification: structure -> contract dialect (1.x) -> freshness window (5 min, future-dated rejected too) -> **single-use nonce** (burned on acceptance, pruned after 24h) -> **Ed25519 signature** over the pinned canonical bytes. Then identity binding: the JWT session must act for `envelope.identityId` — the signature proves WHO authorized, the JWT proves who is online.
+- **`POST /identity/:id/signing-key`** — register/rotate an identity's raw 32-byte Ed25519 action-signing key (distinct from the WebAuthn DEVICE key: losing a phone must not burn the identity key).
+- `src/core/signedActions.ts` (verifier + injectable key store), `src/sdk/nodeSigner.ts` (Node-side Ed25519 helpers; kept OUT of the main SDK so React Native can still bundle it).
+- **`src/core/voting.ts`** — `castVote()` extracted as the ONE vote-execution path shared by the REST route and the signed dispatcher (the two entry points cannot drift).
+- **11-test security battery** (`tests/signedActions.test.ts`): forgery, post-signing tamper, wrong-key, replay, expiry, future-dating, dialect confusion, cross-session identity mismatch, unattributable action, malformed payloads — each test names the attack it proves stopped; the happy path asserts the tally MOVED (execution, not just verification).
+
+### Fixed (caught by that battery)
+- **Canonical bytes included the signature field** — the signer signed the pre-signature envelope while the server canonicalized the full one, so EVERY signature failed (the forgery tests masked it: they expected failures). `canonicalActionBytes` now strips `signature` exactly as its doc promised.
+- **Deep-sort rewrite had dropped the key `.sort()`** — cross-client byte-stability silently broken; caught by the canonical-bytes stability test. Regression comment left at the line.
+- **Identity checks compared `req.user?.id`** but `TokenPayload` carries `userId` — every identity-bound endpoint 403'd all callers.
+- SDK `ApiError` messages now surface the SignedAction ack's `reason` (rejections previously fell back to a bare "HTTP 400").
+- Reason-matching tests now use `expect.stringContaining` (jest `toMatchObject` is exact-string — explanatory failure sentences are intentional).
+
+### Verified
+- Full suite **237/237 green (45 suites)** — +11 tests, +1 suite. Typecheck clean throughout.
+
+### Known limits (tracked)
+- In-memory key registry + nonce set (PoC persistence boundary, disclosed in the module — restart drops keys, cannot silently widen trust).
+- UI for signing-key management (register/rotate) is exposed via SDK only this cycle — dashboard card queued in TODO per the UI-representation rule.
 ## [1.1.141] - 2026-12-08
 
 ### Added — Phase 12.1: shared signing contract + reference client SDK

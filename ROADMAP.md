@@ -61,7 +61,8 @@ more than that.
 - [ ] Phase 12 — Native Mobile App (iOS/Android) with biometric ZKP signers *(broken into concrete sub-milestones 2026-12-08)*:
   - [x] 12.0 REAL WebAuthn verification (registration ceremony + stored credential keys + cryptographic assertion verification + counter anti-cloning) — **shipped 1.1.140**. The foundation: mobile signers must not port the old simulated signature gap.
   - [x] 12.1 Shared mobile signing API contract + reference TS client SDK — **shipped 1.1.141**: src/contracts/signing.ts (v1.0 wire shapes + SignedAction canonicalization) + src/sdk/mobileSigningClient.ts (fetch-injectable client with ceremony helpers), 10 tests against the real app.
-  - [ ] 12.2 React Native shell prototype (same TS, expo-local-authentication bridge to the WebAuthn-equivalent ceremony).
+  - [x] 12.2 Server-side SignedAction verification + submission — **shipped 1.1.142**: Ed25519 identity keys, single-use nonces, freshness/dialect checks, shared castVote execution path, 11-test attack battery (237/237 total).
+  - [ ] 12.2b React Native shell prototype (same TS, expo-local-authentication bridge to the WebAuthn-equivalent ceremony).
   - [ ] 12.3 Attestation trust upgrades (packed/tpm fmt verification, UV enforcement where the platform supports it, device attestation for enterprise mode).
   - [ ] 12.4 Store readiness: signing, CI builds for iOS/Android, TestFlight/Play internal tracks (needs user-supplied developer credentials).
 - [x] Cross-chain Treasury Routing (Bridge Integration) — **shipped 2026-12-08 (1.1.126)**: `src/chains/ledger.ts` `ChainLedger` (local-ledger routing with conservation + validation), `GET /bridge/treasury` (per-chain breakdown + oracle USD equivalents), `POST /bridge/route`, `TreasuryRouting` card, 8 tests.

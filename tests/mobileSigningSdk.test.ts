@@ -165,11 +165,16 @@ describe('MobileSigningClient', () => {
     expect('signature' in action).toBe(false);
   });
 
-  test('submitSignedAction is honestly 501 until Phase 12.2 (no silent drop)', async () => {
+  test('submitSignedAction hits the real 12.2 endpoint and surfaces exact reasons', async () => {
     const sdk = new MobileSigningClient(baseUrl);
     await sdk.login('alice');
     const action = sdk.buildSignedAction('vote', 'alice', { proposalId: 'p1', choice: 'for' });
+    // alice has no registered action-signing key in THIS suite — the server
+    // must say exactly that (accepted:false), not silently drop or 501.
     await expect(sdk.submitSignedAction({ ...action, signature: 'x' })).rejects.toBeInstanceOf(ApiError);
-    await expect(sdk.submitSignedAction({ ...action, signature: 'x' })).rejects.toMatchObject({ status: 501 });
+    await expect(sdk.submitSignedAction({ ...action, signature: 'x' })).rejects.toMatchObject({
+      status: 400,
+      body: { accepted: false, reason: 'No signing key registered for this identity' }
+    });
   });
 });

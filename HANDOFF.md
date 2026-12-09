@@ -757,3 +757,21 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - Phase 12.2: server-side SignedAction verification + submission endpoint (nonce replay window + identity-key signatures; bytes already pinned).
 - Extract enrollBiometricIfNeeded() from IdentityView (cc 21, still queued).
+
+---
+
+## Session: Phase 12.2 SignedAction Verification — v1.1.142 (2026-12-08, cycle 35)
+### Shipped
+- POST /actions/signed (verify + EXECUTE) + POST /identity/:id/signing-key (Ed25519 action keys, distinct from WebAuthn device keys). src/core/signedActions.ts verifier (dialect -> freshness -> single-use nonce -> signature -> JWT identity binding), src/core/voting.ts castVote() as the ONE vote path shared with the REST route, src/sdk/nodeSigner.ts (Node-only helpers kept OUT of the RN-portable SDK).
+- 11-test attack battery (forgery/tamper/wrong-key/replay/expiry/future-dating/dialect/identity-mismatch/unattributable/malformed + execution proof). Suite: 237/237 (45 suites).
+
+### FOUR real bugs caught by the battery + one by the canonical test (all fixed)
+1. **canonicalActionBytes included the signature field** — signer signed pre-signature bytes, server canonicalized the full envelope: EVERY signature failed. Forgery tests MASKED it (they expect failures). Lesson: negative-path tests passing in bulk when the happy path fails = suspect the shared substrate.
+2. **A cast-free deepSort rewrite silently dropped the key .sort()** — byte-stability broken but signer/verifier agreed (same bug both sides), so only the canonical-bytes test caught it. Lesson: shared-bug symmetry is invisible to round-trip tests; property tests over INTEROP (two clients, different key order) are the only detector.
+3. **req.user?.id vs TokenPayload.userId** — identity checks 403'd everyone. Always read the actual token payload shape before binding identity.
+4. ApiError fell back to 'HTTP 400' on SignedAction acks ({reason} not {error}) — now surfaces both.
+5. jest toMatchObject is EXACT-string on reason — use expect.stringContaining for explanatory failure sentences.
+
+### Next (carry)
+- Dashboard signing-key management card (UI-representation rule; SDK+endpoints exist).
+- Phase 12.3 attestation trust upgrades; 12.2b React Native shell.

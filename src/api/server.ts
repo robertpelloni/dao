@@ -7,8 +7,10 @@ import path from 'path';
 import { globalStore } from '../models/Store';
 import { SecurityEngine } from '../core/security';
 import { globalIdentity } from '../core/identity';
-import { calculateVoteCost } from '../core/qv';
+import { castVote } from '../core/voting';
 import { delegate, revokeDelegation, calculateEffectivePower } from '../core/delegation';
+import { globalSignedActions } from '../core/signedActions';
+import { SignedAction, SignedActionAck } from '../contracts/signing';
 import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
 import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
@@ -493,46 +495,119 @@ app.post('/proposals/:id/transition', (req: Request, res: Response) => {
 
 app.post('/proposals/:id/vote', (req: Request, res: Response) => {
   const { userId, votes, subject } = req.body;
-  const proposal = globalStore.getProposal(s(req.params.id));
-  if (!proposal) return res.status(404).json({ error: 'Proposal not found' });
-
-  if (!globalIdentity.isVerified(userId)) {
-    return res.status(403).json({ error: 'User must be verified to vote' });
-  }
-
-  const user = globalStore.getUser(userId);
-  if (!user) return res.status(404).json({ error: 'User not found' });
-
-  const cost = calculateVoteCost(votes);
-  const power = calculateEffectivePower(globalStore, userId, subject || 'General');
-
-  // calculateEffectivePower returns a breakdown object; compare its total (CHANGELOG 1.1.4).
-  if (power.total < cost) {
-    return res.status(400).json({ error: `Insufficient power. Required: ${cost}, Available: ${power.total}` });
-  }
-
-  // Deduct cost from the user's personal credits.
-  // Note: In Phase 2/3, we will refine how delegated power is "spent".
-  user.voiceCredits -= cost;
-
-  if (votes > 0) {
-    proposal.votesFor += votes;
-  } else {
-    proposal.votesAgainst += Math.abs(votes);
-  }
-
-  // Persist vote record for security analysis
-  globalStore.addVote({
-    userId,
-    proposalId: s(req.params.id),
-    amount: votes,
-    subject: subject || 'General',
-    timestamp: Date.now()
-  });
-
-  globalStore.updateProposal(s(req.params.id), proposal);
+  // One execution path for votes (src/core/voting.ts) shared with the
+  // SignedAction dispatcher below — behavior cannot drift between entry points.
+  const result = castVote({ userId, proposalId: s(req.params.id), votes, subject });
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
   notifyUpdate(s(req.params.id));
-  res.json({ message: 'Vote cast successfully', proposal });
+  res.json({ message: 'Vote cast successfully', proposal: result.proposal });
+});
+
+// ---------------------------------------------------------------------------
+// Phase 12.2: SignedAction verification + submission
+// ---------------------------------------------------------------------------
+
+/**
+ * POST /identity/:id/signing-key — register (or rotate) the identity's
+ * action-signing key (raw 32-byte Ed25519 public key, base64url). Distinct
+ * from the WebAuthn DEVICE key: losing a phone must not burn the identity key.
+ * JWT must act for :id — you may only speak for yourself.
+ */
+app.post('/identity/:id/signing-key', (req: Request, res: Response) => {
+  const userId = s(req.params.id);
+  // TokenPayload carries `userId` (src/utils/auth.ts) — NOT `id`. Checking the
+  // wrong field silently 403'd every caller (caught by the signedActions tests).
+  if ((req as any).user?.userId !== userId) {
+    return res.status(403).json({ error: 'Token identity does not match the key owner' });
+  }
+  const { publicKey } = req.body ?? {};
+  if (typeof publicKey !== 'string') {
+    return res.status(400).json({ error: 'publicKey (base64url raw Ed25519 key) is required' });
+  }
+  const raw = Buffer.from(publicKey, 'base64url');
+  const verdict = globalSignedActions.registerSigningKey(userId, new Uint8Array(raw));
+  if (!verdict.ok) return res.status(400).json({ error: verdict.reason });
+  res.json({ registered: true, userId });
+});
+
+/**
+ * POST /actions/signed — verify a SignedAction envelope and EXECUTE it.
+ * Verification order (see src/core/signedActions.ts for the threat model):
+ * structure -> contract dialect -> freshness -> single-use nonce -> Ed25519
+ * signature over the pinned canonical bytes. Then identity binding: the JWT
+ * must act for envelope.identityId (a validly signed envelope from ANOTHER
+ * identity is still not YOURS to submit through your session — the signature
+ * proves who authorized it, the JWT proves who is online).
+ *
+ * Dispatch: every action type runs the SAME code the REST routes run
+ * (castVote / delegate / revokeDelegation / endorse) so the two entry points
+ * cannot drift.
+ */
+app.post('/actions/signed', (req: Request, res: Response) => {
+  const action = req.body as SignedAction<unknown>;
+  const verdict = globalSignedActions.verify(action);
+  if (!verdict.ok) {
+    return res.status(400).json({ accepted: false, reason: verdict.reason } as SignedActionAck);
+  }
+  if ((req as any).user?.userId !== action.identityId) {
+    return res.status(403).json({ accepted: false, reason: 'Token identity does not match the envelope signer' } as SignedActionAck);
+  }
+
+  // SAFETY: `action.payload` is `unknown` in the envelope contract; the cast
+  // below is guarded by action.type having been validated in verify() and by
+  // field-level extraction immediately after — a wrong-shaped payload yields
+  // undefined fields and a 400, never a silent mis-execution.
+  const p = (action.payload ?? {}) as Record<string, unknown>;
+  const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+  const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
+  const actionId = Math.random().toString(36).substring(7);
+
+  switch (action.type) {
+    case 'vote': {
+      const proposalId = str(p.proposalId);
+      const choice = str(p.choice);
+      const credits = num(p.voiceCredits) ?? 1;
+      if (!proposalId || (choice !== 'for' && choice !== 'against')) {
+        return res.status(400).json({ accepted: false, reason: 'vote payload requires proposalId and choice=for|against' } as SignedActionAck);
+      }
+      const result = castVote({
+        userId: action.identityId,
+        proposalId,
+        votes: choice === 'for' ? credits : -credits,
+        subject: str(p.subject)
+      });
+      if (!result.ok) return res.status(result.status).json({ accepted: false, reason: result.error } as SignedActionAck);
+      notifyUpdate(proposalId);
+      break;
+    }
+    case 'delegate': {
+      const subject = str(p.subject);
+      const delegateeId = str(p.delegateeId);
+      if (!subject || !delegateeId) {
+        return res.status(400).json({ accepted: false, reason: 'delegate payload requires subject and delegateeId' } as SignedActionAck);
+      }
+      delegate(globalStore, action.identityId, delegateeId, subject);
+      break;
+    }
+    case 'revoke_delegation': {
+      const subject = str(p.subject);
+      if (!subject) {
+        return res.status(400).json({ accepted: false, reason: 'revoke_delegation payload requires subject' } as SignedActionAck);
+      }
+      revokeDelegation(globalStore, action.identityId, subject);
+      break;
+    }
+    case 'endorse': {
+      const targetUserId = str(p.targetUserId);
+      if (!targetUserId) {
+        return res.status(400).json({ accepted: false, reason: 'endorse payload requires targetUserId' } as SignedActionAck);
+      }
+      globalIdentity.endorse(action.identityId, targetUserId);
+      break;
+    }
+  }
+
+  res.json({ accepted: true, actionId } as SignedActionAck);
 });
 
 

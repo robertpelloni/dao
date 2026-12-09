@@ -100,14 +100,11 @@ export function registrationFromCredential(cred: PlatformCredential): Registrati
 }
 
 /**
- * Canonical signing bytes for a SignedAction: sorted-key JSON of everything
- * except `signature`. PINNED NOW so native and web signers can't diverge.
+ * Canonical signing bytes live in the CONTRACT (src/contracts/signing.ts) —
+ * the server verifies against the exact same function. Re-exported here so
+ * existing SDK consumers keep working.
  */
-export function canonicalActionBytes(action: Omit<SignedAction<unknown>, 'signature'>): string {
-  const sorted: Record<string, unknown> = {};
-  for (const k of Object.keys(action).sort()) sorted[k] = (action as Record<string, unknown>)[k];
-  return JSON.stringify(sorted);
-}
+export { canonicalActionBytes } from '../contracts/signing';
 
 /** ------------------------------------------------------------------------ */
 
@@ -150,8 +147,10 @@ export class MobileSigningClient {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       // Carry the server's EXACT reason (the API contract promises one).
-      // json is `any` here, so property access needs no assertion.
-      throw new ApiError(res.status, json?.error ?? `HTTP ${res.status}`, json);
+      // REST routes use { error }, SignedAction acks use { reason } — read both
+      // so an ApiError message is never a bare 'HTTP 400'. json is `any` here,
+      // so property access needs no assertion.
+      throw new ApiError(res.status, json?.error ?? json?.reason ?? `HTTP ${res.status}`, json);
     }
     // SAFETY: json is `any` from the transport and is asserted to T here. The
     // invariant is CONTRACTUAL, not structural: every wrapped endpoint's
@@ -221,12 +220,20 @@ export class MobileSigningClient {
     return this.req('POST', `/users/${encodeURIComponent(targetUserId)}/endorse`, { endorserId });
   }
 
-  // --- Forward contract (Phase 12.2 signed actions) -----------------------
+  // --- Signed actions (Phase 12.2 — server-side verification LIVE) --------
 
   /**
-   * Build an unsigned SignedAction envelope (signature filled by the native
-   * signer over canonicalActionBytes()). The server does not require these
-   * yet — see the honesty note in contracts/signing.ts.
+   * POST /identity/:id/signing-key — register/rotate the identity's Ed25519
+   * action-signing key (raw 32 bytes, base64url). JWT must act for the user.
+   */
+  async registerSigningKey(userId: string, publicKeyRawB64url: string): Promise<{ registered: boolean; userId: string }> {
+    return this.req('POST', `/identity/${encodeURIComponent(userId)}/signing-key`, { publicKey: publicKeyRawB64url });
+  }
+
+  /**
+   * Build an unsigned SignedAction envelope. Sign over
+   * canonicalActionBytes(...) with the identity key (see src/sdk/nodeSigner.ts
+   * for the Node-side helper; native apps sign with their own crypto).
    */
   buildSignedAction<T>(type: SignedActionType, identityId: string, payload: T): Omit<SignedAction<T>, 'signature'> {
     return {
@@ -240,8 +247,13 @@ export class MobileSigningClient {
     };
   }
 
-  /** Placeholder for the 12.2 server endpoint; kept so the SDK shape is stable. */
-  async submitSignedAction(_action: SignedAction<unknown>): Promise<SignedActionAck> {
-    throw new ApiError(501, 'SignedAction submission lands with Phase 12.2 — see ROADMAP.md');
+  /**
+   * POST /actions/signed — server verifies (structure -> dialect -> freshness
+   * -> single-use nonce -> Ed25519 signature over the pinned canonical bytes)
+   * and EXECUTES the action. Returns the SignedActionAck; a rejection is an
+   * ApiError whose message is the server's EXACT reason.
+   */
+  async submitSignedAction(action: SignedAction<unknown>): Promise<SignedActionAck> {
+    return this.req('POST', '/actions/signed', action);
   }
 }
