@@ -1,3 +1,19 @@
+## [1.1.141] - 2026-12-08
+
+### Added — Phase 12.1: shared signing contract + reference client SDK
+- **`src/contracts/signing.ts`** — versioned wire contract (`MOBILE_SIGNING_CONTRACT_VERSION = '1.0'`) shared by server, web PWA, and future native clients: biometric challenge/registration/assertion/status shapes, the named `RegistrationCeremonyJSON` (W3C subset), and the forward **`SignedAction` envelope** with pinned canonicalization (sorted-key JSON of everything but `signature`) so web and native signers can't produce divergent signing bytes.
+- **`src/sdk/mobileSigningClient.ts`** — framework-agnostic reference SDK: `MobileSigningClient` (login, biometric enroll/verify/status, vote, delegate, revokeDelegation, endorse, `buildSignedAction`) with an injectable fetch-like transport for React Native. Owns the ceremony helpers (`b64urlOf`/`bufOfB64url`/`assertionFromCredential`/`registrationFromCredential`) that were previously copy-pasted in the UI — the native app now ports the SDK, not our JSX. `submitSignedAction` is honestly **501** until Phase 12.2 (no silent drop).
+- **`tests/mobileSigningSdk.test.ts`** — 10 tests: SDK against the REAL express app over real HTTP (ephemeral port), including the simulated-ceremony round-trip (challenge binding exercised for real), the exact 403 error surface for unverified voters, delegate/endorse wiring, canonical-bytes byte-stability across key order, and the 501 honesty check.
+
+### Fixed
+- SDK action methods initially mirrored the *forward envelope* field names instead of the server's actual wire shapes (`{userId, votes, subject}` / `{userId, delegateId, subject}`) — caught by reading the handlers before shipping; a client built on wrong field names would fail at first use.
+
+### Verified
+- Full suite **226/226 green (44 suites)** — +10 tests, +1 suite. Typecheck clean throughout (exactOptionalPropertyTypes fetch adapter documented at the boundary instead of cast away).
+
+### Known limits (tracked)
+- `SignedAction` submission server-side is Phase 12.2; envelopes can be built and canonical bytes are pinned today.
+- `IdentityView.handleVerifyBiometric` still carries the enroll helper inline (cc 21) — extraction queued in TODO.
 ## [1.1.140] - 2026-12-08
 
 ### Added — Phase 12.0: REAL WebAuthn signature verification

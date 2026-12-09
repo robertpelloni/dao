@@ -738,3 +738,22 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - 12.1 shared mobile signing API contract + reference TS client SDK.
 - Extract enrollBiometricIfNeeded() (handleVerifyBiometric cc 21).
+
+---
+
+## Session: Phase 12.1 Signing Contract + Client SDK — v1.1.141 (2026-12-08, cycle 34)
+### Shipped
+- `src/contracts/signing.ts` — v1.0 wire contract (biometric ceremony shapes, named RegistrationCeremonyJSON, forward SignedAction envelope with PINNED canonicalization: sorted-key JSON minus signature).
+- `src/sdk/mobileSigningClient.ts` — reference client SDK (fetch-injectable for React Native): login, biometric enroll/verify/status, vote/delegate/revoke/endorse, buildSignedAction (32-byte nonce), submitSignedAction honestly 501 until 12.2. Owns the ceremony helpers (the UI's 4x copy-paste becomes one).
+- `tests/mobileSigningSdk.test.ts` — 10 tests, SDK against the REAL app over real HTTP. Suite: 226/226 (44 suites).
+
+### Lessons (all caught before shipping)
+1. **SDK methods must mirror the SERVER'S ACTUAL wire shapes** (`{userId, votes, subject}` for vote, `{userId, delegateId, subject}` for delegate) — I first wrote the forward-envelope names; reading the handlers first is mandatory, not optional.
+2. Identity profiles (`globalIdentity.createProfile`) are a SEPARATE registry from `globalStore` users — endorse() throws 'Profile not found' without them. Test harnesses need BOTH seeds.
+3. `exactOptionalPropertyTypes` + DOM `RequestInit`: translate "maybe-undefined" fields to absent at the boundary (documented adapter), don't cast.
+4. When a test asserts a property that's OMITTED BY TYPE (`.signature` on Omit<...,'signature'>), assert absence structurally: `'signature' in action === false`.
+5. The self-scan rule for `as unknown as T`: sometimes the right fix is eliminating the assertion (structural adapter) rather than comment placement.
+
+### Next (carry)
+- Phase 12.2: server-side SignedAction verification + submission endpoint (nonce replay window + identity-key signatures; bytes already pinned).
+- Extract enrollBiometricIfNeeded() from IdentityView (cc 21, still queued).

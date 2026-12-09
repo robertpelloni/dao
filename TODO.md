@@ -40,4 +40,4 @@ grep — that is why it previously contained only grep noise.
 - [ ] Consider extracting the duplicated `VALID_TRANSITIONS_UI` map in `ActionPanel.tsx` (mirrors `src/core/proposalStateMachine.ts`) — a shared `src/shared/` types-only module would remove the duplication; the state machine module itself cannot be bundled (pulls in sqlite `globalStore`).
 
 - [ ] Extract enrollBiometricIfNeeded() helper from IdentityView.handleVerifyBiometric (cc 21 after the Phase 12.0 enrollment flow).
-- [ ] Phase 12.1: shared mobile signing API contract + reference TS client SDK.
+- [ ] Phase 12.2: server-side SignedAction verification + submission endpoint (nonce replay window, identity-key signatures; envelope canonicalization already pinned in contracts/signing.ts).
