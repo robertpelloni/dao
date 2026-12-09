@@ -932,3 +932,18 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Notification bell + proposal subscriptions (queued, was this cycle's feature before the P1).
 - smoke-routes.sh version-check item (TODO): compare daemon /version to VERSION.md to catch stale-build masking automatically.
+
+---
+
+## Session: Notification Bell + Subscriptions — v1.1.154 (2026-12-09, cycle 47)
+### Shipped
+- src/core/notifications.ts (NotificationRegistry — in-memory PoC, restart semantics disclosed), 3 API routes, fan-out from BOTH proposal-creation paths (manual + autonomous generator), NotificationBell.tsx in the header, smoke coverage.
+- Also fixed: App.tsx unused Milestone import (TS6133); server.ts notification routes needed String(req.params.userId ?? '') — Express params are string|string[]|undefined (5x TS2345 crashed ts-node boot).
+
+### Hard-won lessons
+1. NEVER grep-filter tsc output ("grep notifications" masked 5 real errors in server.ts). Read full tsc output.
+2. The 1.1.153 lesson works: daemon restart + smoke caught the TS2345 boot crash BEFORE release. Keep doing it.
+3. pi-lens stale-record class (documented again): prefer-const records on lines that were already `const` lingered ~10 turns because its deferred eslint runner kept timing out/being abandoned. Resolution that worked: delete the flagged variable entirely (inline the literal) — proof by construction. Direct eslint/tsc/jest are authoritative.
+
+### Next
+- Notification persistence (queued in TODO), compare-delegates, safes map, multi-space merge, whitelabel toggle lock.

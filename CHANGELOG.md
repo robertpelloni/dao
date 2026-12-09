@@ -1,4 +1,18 @@
-## [1.1.153] - 2026-12-09
+## [1.1.154] - 2026-12-09
+
+### Added — notification bell + proposal subscriptions (PARITY.md §3.2)
+- **`src/core/notifications.ts`** — `NotificationRegistry`: opt-in subscriptions, `proposal.created` event fan-out, seen/unseen accounting. In-memory PoC (restart semantics disclosed in the module header and in every API response) — the wire contract is the durable part.
+- **API** (`src/api/server.ts`): `GET /notifications/:userId`, `POST /notifications/:userId/subscribe` (boolean-validated), `POST /notifications/:userId/seen`. Both proposal-creation paths fan out (manual `POST /proposals` AND the autonomous generator — nobody manually created those, so they matter more).
+- **UI**: `frontend/src/components/NotificationBell.tsx` — header bell (GitHub mental model, beside the mode toggle) with unseen count badge, dropdown list, "Mark all seen", and the Follow toggle. Honest "in-memory PoC" note in the panel. Uses the existing `notify()` toast path.
+- **Smoke**: `scripts/smoke-routes.sh` now probes `GET /notifications/smoke-user` — a stale daemon missing the routes fails loudly.
+- Tests: `tests/notifications.test.ts` (5) — subscribe gating, fan-out, seen bookkeeping, per-user isolation, event ordering.
+
+### Fixed
+- `frontend/src/App.tsx`: removed the now-unused `Milestone` import (TS6133) left by the 1.1.151 annotation removal.
+- `src/api/server.ts` notification routes: explicit `String(req.params.userId ?? '')` coercion (Express params are `string | string[] | undefined`; five TS2345s crashed ts-node boot). Caught by restarting the daemon before smoke — the tsc check had grep-filtered to "notifications" and masked errors living in `server.ts` (lesson: always read FULL tsc output).
+
+### Verified
+- Suite 259/259 (48 suites). `vite build` green. Full `tsc --noEmit` clean. Daemon restarted on current build: `smoke-routes.sh` → **ALL ROUTES OK** (14 routes incl. notifications).## [1.1.153] - 2026-12-09
 
 ### Fixed — P1: the daemon could not boot on any build since 1.1.146
 - **`src/core/biometric.ts` imported `./attestationCbor.js`** — the one deviation from the codebase's extensionless CJS convention. ts-node's runtime `require` cannot resolve `./x.js` to `./x.ts` (tsc and ts-jest CAN, which is exactly why **254/254 tests passed while the daemon crashed on boot** with `Cannot find module './attestationCbor.js'`). The old daemon had been running a pre-1.1.146 build the whole time, so route smoke never touched the broken code until it restarted.

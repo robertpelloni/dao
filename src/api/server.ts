@@ -15,6 +15,7 @@ import { transitionProposal } from '../core/proposalStateMachine';
 import { selectJury, generateJurySeed, scoreCandidate, verifyJurySelection } from '../core/vrf';
 import { globalPriceOracle, globalOracleScheduler } from '../core/oracle';
 import { globalBiometricVerifier } from '../core/biometric';
+import { globalNotifications } from '../core/notifications';
 import { telemetryMiddleware, renderPrometheusMetrics } from './telemetry';
 import { createLogger } from './logger';
 
@@ -464,7 +465,46 @@ app.post('/proposals', (req: Request, res: Response) => {
     executionPayload: data.executionPayload || '{}'
   };
   globalStore.addProposal(proposal);
+  // Bell fan-out (1.1.154): every SUBSCRIBED user gets a 'proposal.created'
+  // notification (in-memory PoC registry — restart semantics documented in
+  // src/core/notifications.ts).
+  globalNotifications.recordProposalCreated({ id: proposal.id, title: proposal.title });
   res.status(201).json(proposal);
+});
+
+//  Notification bell (PARITY.md §3.2) — the Tally "never miss a proposal" ──
+// PoC in-memory registry (disclosed in src/core/notifications.ts): a restart
+// clears subscriptions + unseen state. The wire contract below is what the UI
+// is built against, so swapping in persistence later is invisible to clients.
+app.get('/notifications/:userId', (req: Request, res: Response) => {
+  // Express params are typed `string | string[] | undefined`; coerce explicitly
+  // (a route param is always a single string here — this is the same guard the
+  // 1.1.154 compile check demanded).
+  const userId = String(req.params.userId ?? '');
+  res.json({
+    userId,
+    subscribed: globalNotifications.isSubscribed(userId),
+    unseen: globalNotifications.unseen(userId),
+    persistence: 'in-memory (PoC) — restart clears subscriptions + unseen state'
+  });
+});
+
+app.post('/notifications/:userId/subscribe', (req: Request, res: Response) => {
+  const userId = String(req.params.userId ?? '');
+  const { subscribed } = req.body || {};
+  if (typeof subscribed !== 'boolean') {
+    res.status(400).json({ error: 'subscribed must be a boolean' });
+    return;
+  }
+  globalNotifications.setSubscription(userId, subscribed);
+  res.json({ userId, subscribed });
+});
+
+app.post('/notifications/:userId/seen', (req: Request, res: Response) => {
+  const userId = String(req.params.userId ?? '');
+  const markedSeen = globalNotifications.unseen(userId).length;
+  globalNotifications.markSeen(userId);
+  res.json({ userId, markedSeen });
 });
 
 // Dashboard suggestion feed (useDashboard). Registered before /proposals/:id or
@@ -946,6 +986,9 @@ const autoGenerateProposalHandler = (req: Request, res: Response) => {
 
   globalStore.addProposal(proposal);
   notifyUpdate(proposal.id);
+  // Bell fan-out (1.1.154): autonomous proposals notify subscribers too —
+  // arguably the MORE important path (nobody manually created these).
+  globalNotifications.recordProposalCreated({ id: proposal.id, title: proposal.title });
 
   res.status(201).json({
       message: 'Autonomous proposal generated and pre-validated.',

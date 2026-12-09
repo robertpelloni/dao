@@ -1,6 +1,7 @@
+- [ ] Notification registry persistence (events survive restart; wire contract is stable)
 - [ ] smoke-routes.sh: verify daemon /version matches VERSION.md (catch stale-build masking automatically)
 ## Parity gaps (PARITY.md directive, 2026-12-09)
-- [ ] Notification bell + proposal subscriptions (Tally)
+- [x] Notification bell + proposal subscriptions (1.1.154)
 - [ ] Compare-delegates side-by-side view
 - [ ] Linked safes / custody map on treasury
 - [ ] Proposal raw-calldata fold-down ("show details")

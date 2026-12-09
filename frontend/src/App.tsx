@@ -16,8 +16,8 @@ import { JuryPanel } from './components/JuryPanel.js'
 import { PwaStatus } from './components/PwaStatus.js'
 import { PowerOnly, ModeToggle } from './displayMode.js'
 import { ParityHome } from './components/ParityHome.js'
+import { NotificationBell } from './components/NotificationBell.js'
 import { useDashboard } from './hooks/useDashboard.js'
-import { Milestone } from '../../src/models/types.js'
 
 function App() {
   // activeTab is read below (guards the legacy proposals block) but never
@@ -64,6 +64,9 @@ function App() {
         </div>
         <div className="flex items-center gap-4">
           <PwaStatus />
+          {/* Parity bell (PARITY.md §3.2) — sits beside the mode toggle: always
+              reachable, never dominant (GitHub-notification mental model). */}
+          <NotificationBell userId={userId} />
           <ModeToggle />
           <button
             onClick={() => refresh()}
