@@ -1,3 +1,18 @@
+## [1.1.136] - 2026-12-08
+
+### Added
+- **Headless dashboard audit completed** (self-launched Edge, port 9223): all 8 major views (Dashboard, Create Proposal, System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge) click through **clean** — zero console errors, zero uncaught exceptions, zero failed API calls captured via instrumented XHR (the dashboard speaks axios/XHR, not fetch — a fetch-only hook audits nothing here).
+
+### Fixed
+- **`scripts/cdp-eval.mjs` hard-coded port 9222** — unattachable whenever the standing user instance is absent (the known operational gap). Now `CDP_PORT`-configurable; audits self-launch headless Edge on 9223 and attach there.
+- **cdp-eval hung forever on blocking `window.confirm` dialogs** (caught live twice): headless Edge has no human to click OK, so the page's JS thread blocks and every eval queues behind it. The tool now enables the Page domain and auto-dismisses `javascriptDialogOpening` (dialog text still logged to stderr for the audit record).
+- **`rotateLogIfOversized` moved from `scripts/tray.ts` to `src/utils/logRotation.ts`** — the tests→scripts import kept tripping module resolution in tooling (recurring phantom TS2307) even though the project tsc was clean. The CLI now consumes the tested helper; `tests/logRotation.test.ts` imports from `src/`. The recurring blocker is gone at the root.
+
+### Known finding (documented, not a regression)
+- Dashboard action buttons that confirm destructive demo actions use blocking dialog semantics — fine for humans, but they stall headless automation mid-sweep. Recorded in TODO as a future `confirm()` → inline-confirmation refactor candidate.
+
+### Verified
+- Full suite **207/207 green** (42 suites), including the rewired rotation tests (4/4).
 ## [1.1.135] - 2026-12-08
 
 ### Added
