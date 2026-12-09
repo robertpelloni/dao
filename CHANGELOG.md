@@ -1,3 +1,15 @@
+## [1.1.137] - 2026-12-08
+
+### Fixed
+- **The recurring jest open-handle hang on isolated ZKP runs is FIXED at the root.** Reproduced cleanly (`npx jest tests/zkp.test.ts` → "Jest did not exit one second after..."), then diagnosed with an `afterAll` probe printing `process.getActiveResourcesInfo()`: the handle is **`MessagePort ×32`** — ffjavascript's bn128 **worker-thread pool** — not undici as previously assumed (a fetch leave-behind `TCPSocketWrap` is real in other runs, so that belt stays too). snarkjs caches the curve at `globalThis.curve_bn128`; `curve.terminate()` joins the pool. Isolated and full runs now exit cleanly with **no `--forceExit` needed anywhere**.
+- `jest.config.js` `globalTeardown` also destroys the undici global dispatcher (keep-alive TCP from artifact fetches) — defence-in-depth for the second handle class, evidenced earlier via `TCPSocketWrap` in `getActiveResourcesInfo()`.
+
+### Changed
+- `tests/zkp.test.ts` gains an `afterAll` diagnostic+cleanup that logs live resources and tears down both handle classes. If a future hang survives it, the log names the culprit directly — no more `--detectOpenHandles` hangs.
+- Discipline notes: `globalTeardown` runs in jest's MAIN process, so it cannot see worker-context handles — per-file `afterAll` is the correct place for worker-side teardown. Suspect #1 (undici) was wrong; the resource-printout evidence redirected the fix to the worker pool.
+
+### Verified
+- Full suite **207/207 green** (42 suites), isolated `tests/zkp.test.ts` exits cleanly (no open-handle message), dashboard daemon :3137 smoke **ALL ROUTES OK**.
 ## [1.1.136] - 2026-12-08
 
 ### Added

@@ -44,3 +44,27 @@ describe('ZKP Identity Layer (Semaphore)', () => {
     }
   }, 120000); // 2 min budget covers first-run artifact download + proof generation
 });
+
+// OPEN-HANDLE DIAGNOSTIC + CLEANUP (added 2026-12-08): isolated runs of this
+// suite hung after completion ("Jest did not exit one second after..."). Two
+// suspect mechanisms: (1) undici keep-alive sockets from the artifact fetch,
+// (2) ffjavascript's worker-thread pool used by the bn128 curve. This hook
+// prints the ACTUAL live resources once, then tears down everything we can.
+// If the list still shows a culprit after this, the printout names it.
+afterAll(async () => {
+  console.log('[zkp-cleanup] active resources:', process.getActiveResourcesInfo().join(','));
+  // (1) undici global dispatcher (keep-alive TCP sockets from fetch).
+  const dispatcher = (globalThis as Record<symbol, unknown>)[Symbol.for('undici.globalDispatcher.1')];
+  if (dispatcher && typeof (dispatcher as { destroy?: () => void }).destroy === 'function') {
+    (dispatcher as { destroy: () => void }).destroy();
+  }
+  // (2) snarkjs caches the bn128 curve (with its worker pool) on globalThis;
+  // terminate() joins the pool workers. Defensive: names vary by version.
+  for (const key of ['curve_bn128', 'curve', '__snarkjsCurve']) {
+    const c = (globalThis as Record<string, unknown>)[key];
+    if (c && typeof (c as { terminate?: () => Promise<void> }).terminate === 'function') {
+      await (c as { terminate: () => Promise<void> }).terminate();
+      console.log('[zkp-cleanup] terminated', key);
+    }
+  }
+}, 15000);

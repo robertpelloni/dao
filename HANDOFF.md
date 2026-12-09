@@ -662,3 +662,19 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Traps reinforced
 - Two sequential hook installers can orphan references (second reset window.__audit while XHR hook closed over the first) — one combined installer per page load.
 - Killing self-launched browsers: identify by unique --user-data-dir marker in the CommandLine (my processes only).
+
+---
+
+## Session: jest Open-Handle Fixed at Root — v1.1.137 (2026-12-08, cycle 30)
+### The fix (carried item CLOSED)
+- Reproduced `npx jest tests/zkp.test.ts` -> "Jest did not exit one second after..." (exit 0, tests pass, process hangs).
+- Diagnosed with an afterAll probe printing process.getActiveResourcesInfo(): **MessagePort x32** = ffjavascript's bn128 WORKER-THREAD POOL (not undici as long assumed). snarkjs caches the curve at globalThis.curve_bn128; `await curve.terminate()` joins the pool. Isolated + full runs now exit cleanly; --forceExit retired.
+- Belt-and-suspenders: jest.config.js globalTeardown destroys the undici global dispatcher (keep-alive TCP sockets from artifact fetches are a REAL second handle class — TCPSocketWrap observed in earlier probes).
+- **Lesson: globalTeardown runs in jest's MAIN process and cannot see worker-context handles. Worker-side teardown belongs in the test file's afterAll.** And when diagnosing hangs, PRINT process.getActiveResourcesInfo() — it names the culprit; don't guess (my first guess, undici, was wrong).
+
+### Repo notes
+- `origin/archive/dao-workdir-2026-12-08` (commit 4bb7a73, "unrecorded work preserved before absorption pinning") is an UNRELATED-HISTORY pre-commit snapshot of tray.ts/cdp-eval/logRotation — content main already has in newer form (its cdp-eval.mjs is the 58-line pre-fix version). Deliberately NOT merged (would regress); no unique progress lost.
+
+### Next (carry)
+- Dashboard confirm() -> inline-confirmation refactor (better UX + automation-friendly).
+- Tier-3 warmth passes on future-horizon items.
