@@ -43,4 +43,5 @@ grep — that is why it previously contained only grep noise.
 - [x] Dashboard card for signing-key management — DONE 2026-12-08 (1.1.143): SigningKeyCard with non-extractable WebCrypto Ed25519 device keys + GET status endpoint.
 - [x] Phase 12.3: attestation trust transparency + UV enforcement option — DONE 2026-12-08 (1.1.144).
 - [x] Phase 12.3b: attestation cert PINNING (pin-what-you-see) + x5c transparency — DONE 2026-12-08 (1.1.146). Honest scope: pins presented certs, does NOT validate chains to a root store.
-- [ ] Phase 12.3c: signed packed-x5c ceremony fixture through strict mode (generated cert chain + ES256 attestation sig); then optionally real chain-to-root validation (packed/tpm fmt verification, UV enforcement where supported, device attestation for enterprise mode).
+- [x] Phase 12.3c: signed packed-x5c ceremony through strict mode — DONE 2026-12-08 (1.1.147): ES256 attestation sig + cert-profile-compliant chain fixture, 4 policy scenarios green.
+- [ ] Phase 12.3d (optional): real chain-to-root-store validation (path building + revocation) — enterprise tier (packed/tpm fmt verification, UV enforcement where supported, device attestation for enterprise mode).

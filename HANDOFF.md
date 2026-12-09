@@ -832,3 +832,19 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - 12.3c: signed packed-x5c ceremony fixture through strict mode (generated cert chain + ES256 attestation sig), then optionally real chain-to-root validation.
 - 12.2b React Native shell (expo-local-authentication bridge) — webauthnEnroll.ts wire module ready.
+
+---
+
+## Session: Phase 12.3c Signed Packed-x5c Fixture — v1.1.147 (2026-12-08, cycle 40)
+### Shipped
+- tests/attestationX5c.test.ts: REAL packed attestation end-to-end — ES256 attestation sig (by a throwaway test ATTESTATION key, distinct from the credential key) over authData||clientDataHash, verified by @simplewebauthn against the leaf cert, chain fingerprinted and judged by our pin policy BEFORE storing. 4 scenarios: pin-match accepted w/ fingerprints; strict+miss fail-closed w/ NOTHING stored; non-strict miss disclosed; no pins = transparent-but-unpinned. 254/254 total (47 suites).
+
+### GOTCHAS (hard-won, saved to you)
+1. simplewebauthn validates the attestation LEAF against the WebAuthn cert profile BEFORE any signature check: OU must be literally "Authenticator Attestation", O non-empty, C valid. Error messages name the missing field one at a time — a valid chain without them is rejected outright.
+2. MSYS2 (Git Bash) rewrites openssl -subj "/CN=..." into "C:/Program Files/Git/CN=..." — prefix with MSYS2_ARG_CONV_EXCL="*". Related: recursive deletion is enterprise-blocked; use fresh scratch dirs.
+3. Diagnostic test style that saved cycles: assert [valid, reason] with toEqual instead of toBe(true) — jest prints the reason verbatim on failure.
+4. Enterprise policy scanners block whole shell commands containing dangerous-command literals even in HEREDOC TEXT — keep handoff prose free of such literals or the commit is silently skipped.
+
+### Next (carry)
+- 12.3d (optional, enterprise): real chain-to-root validation (path building + revocation).
+- 12.2b React Native shell (expo-local-authentication bridge) — webauthnEnroll.ts wire module ready since 1.1.145.

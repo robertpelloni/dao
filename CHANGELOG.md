@@ -1,3 +1,16 @@
+## [1.1.147] - 2026-12-08
+
+### Added — Phase 12.3c: signed packed-x5c ceremony through strict mode
+- `tests/attestationX5c.test.ts`: the first fixture to drive a REAL packed attestation end-to-end — an ES256 attestation signature (by a throwaway test attestation key, distinct from the credential key, as real authenticators do) over `authenticatorData || clientDataHash`, verified by `@simplewebauthn` against the leaf certificate, with the presented chain fingerprinted and judged by our pin policy BEFORE anything is stored.
+- Four policy scenarios pinned: pinned leaf → accepted with `pin-matched` + fingerprints recorded; **strict + miss → fail-closed rejection with nothing stored**; non-strict miss → accepted with `pinned-miss` disclosed; no pins → `unpinned` but the chain is still fully transparent.
+- Self-contained CBOR fixture encoder (deliberately not shared with biometricReal's — one bug must not blind both suites).
+
+### Gotchas discovered (documented in code)
+- simplewebauthn validates the attestation leaf against the **WebAuthn cert profile** before signature checks: OU must be literally "Authenticator Attestation", O non-empty, C valid. A perfectly valid chain missing these is rejected outright.
+- MSYS2 rewrites `-subj "/CN=..."` into a `C:/Program Files/Git/...` path — `MSYS2_ARG_CONV_EXCL="*"` is required for openssl subject args in Git Bash.
+
+### Verified
+- Full suite **254/254 green (47 suites)** — +4 tests. `vite build` green. Typecheck clean.
 ## [1.1.146] - 2026-12-08
 
 ### Added — Phase 12.3b: attestation certificate trust (pin-what-you-see)
