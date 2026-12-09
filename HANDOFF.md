@@ -620,3 +620,26 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 
 ### Next
 - Phase 10 backlog (Chainlink/Uniswap TWAP, cross-chain treasury, ZKP circuits) or production hardening pass 6 (log shipping/retention, /metrics dashboards).
+
+---
+
+## Session: Phase 10 On-Chain Feeds + Oracle Truthfulness — v1.1.135 (2026-12-08, cycle 28)
+### Shipped
+- **Real on-chain price feeds** (top Phase 10 backlog item): src/core/onchainFeeds.ts — ChainlinkFeed (AggregatorV3 latestRoundData) + UniswapV3TwapFeed (observe()-based 10-min TWAP on USDC/WETH 0.05% pool). Hand-rolled ABI, zero new runtime deps, fail-soft contract, rides the async bulk path. Default RPC: ethereum-rpc.publicnode.com (cloudflare-eth answers datacenter clients with -32603 Internal error — caught live).
+- **Simulator real-anchoring + two-phase refresh** (a lying median caught live): 3 demo sims anchored to the legacy ~3000 table outnumbered 3 real feeds at ~1433 and pulled the aggregate to 2211 — a price NO source reported. Fix: `simulated` feed marker + per-pair real-source anchor + two-phase refresh (real feeds -> anchor update -> sims). LIVE-VERIFIED: ETH/USD 1432.14 over 6 feeds (chainlink + uniswap-v3-twap + coingecko + 3 anchored sims agreeing within 0.1%).
+- 10 new tests (onchainFeeds fixtures + oracleAnchoring). **207/207 green** (42 suites).
+
+### Bugs CAUGHT BY TEST DESIGN this cycle (the tests earned their keep)
+1. observe(uint32[]) selector hardcoded 0x883bacfd — keccak says 0x883bdbfd. Would have made TWAP fail soft forever, indistinguishable from rate-limiting. The keccak self-verification test caught it in CI.
+2. ABI word-position bug (reading the array LENGTH as a tick cumulative) caught while writing fixtures — pinned by fixture tests.
+3. The two-phase ordering bug (sims ran before the anchor update in-tick) caught by the anchoring test asserting tick-1 median.
+
+### Traps reinforced
+- npm slow installs: `npm install` can time out on scripts warnings but STILL land — verify package.json + require() before retrying (double-install risk).
+- Python one-liners on Windows cp1252 consoles crash on Unicode arrows — ASCII in test output.
+- Piped exit codes lie: `tsc | head; echo $?` captures HEAD's exit, not tsc's. Use unpiped redirect + $? for authority checks.
+- Legacy demo data (fantasy base prices) distorts aggregates once real feeds join — anchor simulators to reality, exclude them from their own anchor.
+
+### Next
+- Phase 10 backlog: mobile/biometric ZKP polish, cross-chain treasury routing, ZKP circuit optimization.
+- Tier-3 warmth: consider Chainlink BTC/USD TWAP pair + more pools as needed.
