@@ -916,3 +916,19 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Notification bell + proposal subscriptions (Tally pattern) — the remaining headline gap.
 - Then: compare-delegates, safes map, multi-space merge, whitelabel toggle lock, useProposalFilters hook.
+
+---
+
+## Session: P1 Daemon Boot Failure — v1.1.153 (2026-12-09, cycle 46)
+### Root cause (254/254 tests were GREEN while the daemon could not boot)
+- src/core/biometric.ts imported './attestationCbor.js' — the ONLY deviation from the extensionless CJS convention in src/. ts-node runtime require cannot resolve .js -> .ts (tsc + ts-jest CAN — that's why tests never caught it). Boot crash: "Cannot find module './attestationCbor.js'".
+- The healthy-looking smoke results before that were a STALE daemon (pre-1.1.146 build). New lesson: restart the daemon + smoke AFTER every release.
+
+### Daemon launch contract (this box)
+- Use: powershell Start-Process node.exe -ArgumentList "node_modules/ts-node/dist/bin.js","src/api/server.ts" with -Environment @{PORT="3137"}. Server defaults to PORT 3000 (server.ts L78) — smoke + fleet target 3137.
+- npx.cmd wrappers HANG in detached launches (cmd process alive, node never spawns, logs empty). Launch node directly. Bash nohup children get reaped when the tool session exits — use Start-Process.
+- Check BOTH failure modes before assuming app breakage: 000/refused = down; timeout with empty logs = hung wrapper.
+
+### Next
+- Notification bell + proposal subscriptions (queued, was this cycle's feature before the P1).
+- smoke-routes.sh version-check item (TODO): compare daemon /version to VERSION.md to catch stale-build masking automatically.

@@ -1,3 +1,15 @@
+## [1.1.153] - 2026-12-09
+
+### Fixed — P1: the daemon could not boot on any build since 1.1.146
+- **`src/core/biometric.ts` imported `./attestationCbor.js`** — the one deviation from the codebase's extensionless CJS convention. ts-node's runtime `require` cannot resolve `./x.js` to `./x.ts` (tsc and ts-jest CAN, which is exactly why **254/254 tests passed while the daemon crashed on boot** with `Cannot find module './attestationCbor.js'`). The old daemon had been running a pre-1.1.146 build the whole time, so route smoke never touched the broken code until it restarted.
+
+### Operational lessons (added to the release checklist)
+1. **Smoke must validate the CURRENT build**: restart the daemon after every release, then run `smoke-routes.sh` — a stale healthy process hides boot-time breakage.
+2. **Launch contract**: `node node_modules/ts-node/dist/bin.js src/api/server.ts` with `PORT=3137` (the server defaults to **3000**; smoke and the fleet target **3137**). `npx` wrappers hang in detached launches on this box — launch node directly via PowerShell `Start-Process`.
+3. Both prior "daemon is down" investigations were actually launch-contract problems (missing PORT env; hung npx.cmd wrapper), not application faults.
+
+### Verified
+- Daemon booted clean on the fixed build; `smoke-routes.sh` → **ALL ROUTES OK** against :3137. Biometric/attestation suites 21/21. Full suite 254/254 (47 suites).
 ## [1.1.152] - 2026-12-09
 
 ### Added — proposal-page niceties: provenance, sentiment, deadline (PARITY.md §3.3)

@@ -1,3 +1,4 @@
+- [ ] smoke-routes.sh: verify daemon /version matches VERSION.md (catch stale-build masking automatically)
 ## Parity gaps (PARITY.md directive, 2026-12-09)
 - [ ] Notification bell + proposal subscriptions (Tally)
 - [ ] Compare-delegates side-by-side view

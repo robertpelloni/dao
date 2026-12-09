@@ -45,7 +45,11 @@ import {
 } from '@simplewebauthn/server';
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from '@simplewebauthn/server';
 // Phase 12.3b: pin-what-you-see attestation trust over the presented x5c chain.
-import { assessAttestation, type AttestationCertInfo, type AttestationTrust } from './attestationCbor.js';
+// NOTE (1.1.153): extensionless on purpose — the src/ convention is CJS via
+// ts-node, whose runtime require cannot resolve './x.js' to './x.ts' (tsc and
+// ts-jest CAN, which is exactly why tests passed while the daemon crashed on
+// boot: 'Cannot find module ./attestationCbor.js').
+import { assessAttestation, type AttestationCertInfo, type AttestationTrust } from './attestationCbor';
 
 export interface BiometricChallenge {
   challenge: string;   // base64url nonce the client must echo
