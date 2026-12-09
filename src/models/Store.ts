@@ -118,6 +118,17 @@ export class Store {
       );
     `);
 
+    // Notification registry persistence (added 2026-12-09, 1.1.155): the bell
+    // registry started in-memory, so a restart silently dropped subscriptions
+    // and unseen state (disclosed as PoC until now). Same JSON-blob-per-user
+    // shape as identity_profiles — no ALTER churn as records gain fields.
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS notification_state (
+        userId TEXT PRIMARY KEY,
+        state TEXT NOT NULL
+      );
+    `);
+
     // Phase 9 Migration: Add SyncMetadata columns if they don't exist
     try {
       this.db.exec(`
@@ -225,6 +236,39 @@ export class Store {
     return rows
       .map(r => { try { return JSON.parse(r.profile); } catch { return null; } })
       .filter((p): p is any => p !== null);
+  }
+
+  /**
+   * Notification registry persistence (see the notification_state schema
+   * note). Corrupt blobs are treated as missing — one bad row must never
+   * crash the bell layer (same posture as getIdentityProfile).
+   */
+  getNotificationState(userId: string): any | null {
+    const row = this.db.prepare('SELECT state FROM notification_state WHERE userId = ?').get(userId) as { state: string } | undefined;
+    if (!row) return null;
+    try {
+      return JSON.parse(row.state);
+    } catch {
+      return null;
+    }
+  }
+
+  saveNotificationState(userId: string, state: unknown): void {
+    const stmt = this.db.prepare('INSERT OR REPLACE INTO notification_state (userId, state) VALUES (?, ?)');
+    stmt.run(userId, JSON.stringify(state));
+  }
+
+  getAllNotificationStates(): { userId: string; state: any }[] {
+    const rows = this.db.prepare('SELECT userId, state FROM notification_state').all() as { userId: string; state: string }[];
+    return rows
+      .map(r => {
+        try {
+          return { userId: r.userId, state: JSON.parse(r.state) };
+        } catch {
+          return null; // corrupt row — skip it, never crash the bell
+        }
+      })
+      .filter((r): r is { userId: string; state: any } => r !== null);
   }
 
   get users() {

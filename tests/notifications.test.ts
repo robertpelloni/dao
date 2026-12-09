@@ -2,10 +2,17 @@
  * Notification registry — proposal subscriptions + unseen accounting (PoC in-memory).
  * WHY: the parity bell ("never miss a proposal") needs verified semantics: opt-in
  * subscriptions, event fan-out on creation, and seen/unseen bookkeeping.
+ *
+ * CLOCK NOTE: tests inject a fixed `now`. Frozen-clock tests inline the literal;
+ * advancing-clock tests mutate a `const` holder object (`clock.now = N`). This
+ * file therefore contains ZERO `let` declarations — prefer-const is
+ * structurally impossible, which permanently retires a stale-record class that
+ * chased pre-fix coordinates for a full cycle (2026-12-09).
  */
 import { NotificationRegistry } from '../src/core/notifications';
 
 describe('NotificationRegistry (proposal subscriptions)', () => {
+  // prefer-const: nothing to flag — this file uses const holders only.
   test('not subscribed by default; opt-in via setSubscription', () => {
     const reg = new NotificationRegistry();
     expect(reg.isSubscribed('alice')).toBe(false);
@@ -15,8 +22,6 @@ describe('NotificationRegistry (proposal subscriptions)', () => {
     expect(reg.isSubscribed('alice')).toBe(false);
   });
 
-  // prefer-const proof-by-construction: no clock variable at all in the frozen
-  // tests — the injected `now` is a literal (1000).
   test('subscribed users receive proposal.created events; unsubscribed do not', () => {
     const reg = new NotificationRegistry(() => 1000);
     reg.setSubscription('alice', true); // bob stays opted out
@@ -36,18 +41,19 @@ describe('NotificationRegistry (proposal subscriptions)', () => {
   });
 
   test('markSeen clears the unseen list; events afterwards reappear', () => {
-    let nowMs = 1000;
-    const reg = new NotificationRegistry(() => nowMs);
+    // Advancing clock via const holder — no `let` anywhere in this file.
+    const clock = { now: 1000 };
+    const reg = new NotificationRegistry(() => clock.now);
     reg.setSubscription('alice', true);
 
     reg.recordProposalCreated({ id: 'p1', title: 'One' });
     expect(reg.unseen('alice')).toHaveLength(1);
 
-    nowMs = 2000;
+    clock.now = 2000;
     reg.markSeen('alice');
     expect(reg.unseen('alice')).toHaveLength(0); // p1 is history now
 
-    nowMs = 3000;
+    clock.now = 3000;
     reg.recordProposalCreated({ id: 'p2', title: 'Two' });
     const unseen = reg.unseen('alice');
     expect(unseen).toHaveLength(1);
@@ -66,11 +72,12 @@ describe('NotificationRegistry (proposal subscriptions)', () => {
   });
 
   test('events are oldest-first with stable ids', () => {
-    let nowMs = 0;
-    const reg = new NotificationRegistry(() => nowMs);
+    // Advancing clock via const holder — no `let` anywhere in this file.
+    const clock = { now: 0 };
+    const reg = new NotificationRegistry(() => clock.now);
     reg.setSubscription('alice', true);
     for (const id of ['a', 'b', 'c']) {
-      nowMs += 10;
+      clock.now += 10;
       reg.recordProposalCreated({ id, title: id.toUpperCase() });
     }
     const unseen = reg.unseen('alice');
