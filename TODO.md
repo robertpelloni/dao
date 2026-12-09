@@ -1,3 +1,12 @@
+## Parity gaps (PARITY.md directive, 2026-12-09)
+- [ ] Notification bell + proposal subscriptions (Tally)
+- [ ] Compare-delegates side-by-side view
+- [ ] Linked safes / custody map on treasury
+- [ ] Proposal raw-calldata fold-down ("show details")
+- [ ] Multi-space proposal merge + space dropdown (Snapshot pattern)
+- [ ] Whitelabel config: lock Power toggle per deployment
+- [ ] Parity layout pass: Home stat boxes + Rising Delegates (Tally pattern)
+
 # TODO
 
 Short-term, human-curated. Note: the Executive Protocol's governance sync

@@ -848,3 +848,19 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - 12.3d (optional, enterprise): real chain-to-root validation (path building + revocation).
 - 12.2b React Native shell (expo-local-authentication bridge) — webauthnEnroll.ts wire module ready since 1.1.145.
+
+---
+
+## Session: Parity/Power Display-Mode Architecture — v1.1.148 (2026-12-09, cycle 41)
+### Shipped (user directive: parity-by-default, power-behind-a-switch)
+- PARITY.md: competitive element inventory (Tally/Cactus, Snapshot, Boardroom, Commonwealth, Aragon) — every element's meaning/purpose/appearance/function mapped to our equivalent and classified Parity/Power/Gap. Interface-laboratory model (slots + switchable variants) + whitelabel rationale documented.
+- frontend/src/displayMode.tsx: DisplayModeProvider + useDisplayMode + PowerOnly (renders only in power mode — surfaces ABSENT in parity, not dimmed) + ModeToggle (plain-language labels). localStorage-persisted, DEFAULT 'parity'.
+- Hidden by default (Power): JuryPanel (VRF), OraclePanel, BridgePanel, HealthDashboard + TaskMonitor (ops telemetry), SigningKeyCard. Visible (Parity): proposals, voting, delegation, treasury, committees, identity.
+
+### What's NEXT (the directive's second half — layout parity work)
+1. Parity layout pass per PARITY.md §3: Tally-style Home (3 clickable stat boxes, recent proposals, Rising Delegates), Snapshot-style proposal filters (status dropdown + labels + search), proposal page semantics (title+summary, effects, status+countdown, results vs quorum, vote last).
+2. Parity gaps (TODO.md section): notification bell, compare-delegates, safes map, calldata fold-down, multi-space merge, whitelabel toggle lock.
+3. Variant laboratory: implement the same slot in tally/snapshot/ours flavors behind the displayMode theme.
+
+### Notes
+- Competitive grounding came from live research (Tally docs + video transcript, Snapshot source, Boardroom blog, DAO-governance UX study) — the four canonical proposal-page questions and the 8 lifecycle states are quoted in PARITY.md §3.3.

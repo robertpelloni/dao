@@ -6,6 +6,7 @@ import api from '../api/client.js';
 import ConfirmActionButton from './ConfirmActionButton.js';
 import { DelegationGraph } from './DelegationGraph.js';
 import { SigningKeyCard } from './SigningKeyCard.js';
+import { PowerOnly } from '../displayMode.js';
 import { b64urlOf, enrollBiometricIfNeeded } from '../utils/webauthnEnroll.js';
 import { notify } from '../utils/notify.js';
 
@@ -370,9 +371,9 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
         </section>
       )}
 
-      {/* Phase 12.2: action-signing key management (always shown for the
-          current user — the key is per-identity, not per-delegation). */}
-      {currentUser && <SigningKeyCard userId={currentUser.id} />}
+      {/* Phase 12.2: action-signing key management — POWER-only (device
+          signing keys are beyond the competitor set; PARITY.md §3.6). */}
+      {currentUser && <PowerOnly><SigningKeyCard userId={currentUser.id} /></PowerOnly>}
 
       {/* Active Delegations Management */}
       {currentUser && Object.keys(currentUser.delegates).length > 0 && (

@@ -14,6 +14,7 @@ import ToastHost from './components/ToastHost.js';
 import { BridgePanel } from './components/BridgePanel.js'
 import { JuryPanel } from './components/JuryPanel.js'
 import { PwaStatus } from './components/PwaStatus.js'
+import { PowerOnly, ModeToggle } from './displayMode.js'
 import { useDashboard } from './hooks/useDashboard.js'
 import { Milestone } from '../../src/models/types.js'
 
@@ -62,6 +63,7 @@ function App() {
         </div>
         <div className="flex items-center gap-4">
           <PwaStatus />
+          <ModeToggle />
           <button
             onClick={() => refresh()}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-blue-600"
@@ -221,8 +223,9 @@ function App() {
                             <div className="flex-1">
                               <p className={`font-bold ${m.isCompleted ? 'text-gray-400 line-through' : 'text-slate-800'}`}>{m.description}</p>
                               <p className="text-xs text-slate-400 font-black uppercase tracking-widest mt-0.5">Budget: ${m.targetBudget}</p>
-                              {/* Phase 10: VRF jury draw + public verifiability */}
-                              <JuryPanel proposalId={selectedProposal.id} milestone={m} onAction={refresh} />
+                              {/* Phase 10: VRF jury draw + public verifiability — POWER-only
+                                  (Parity view shows exactly what competitors show; PARITY.md) */}
+                              <PowerOnly><JuryPanel proposalId={selectedProposal.id} milestone={m} onAction={refresh} /></PowerOnly>
                             </div>
                           </div>
                         ))}
@@ -286,13 +289,16 @@ function App() {
                 ) : (
                   <div className="space-y-16">
                      <section id="overview-section" className="scroll-mt-24">
-                       <HealthDashboard proposals={proposals} committees={committees} allUsers={allUsers} treasuryBalances={treasuryBalances} currentCycle={currentCycle} onAction={refresh} />
+                       {/* Ops telemetry — POWER-only (competitors show governance stats,
+                           not daemon/route diagnostics; PARITY.md §3.1) */}
+                       <PowerOnly><HealthDashboard proposals={proposals} committees={committees} allUsers={allUsers} treasuryBalances={treasuryBalances} currentCycle={currentCycle} onAction={refresh} /></PowerOnly>
                      </section>
 
                      <section id="treasury-section" className="scroll-mt-24">
                        <TreasuryDashboard />
                        <div className="mt-6">
-                         <OraclePanel />
+                         {/* Oracle feeds — POWER-only (unique to us; PARITY.md §3.5) */}
+                         <PowerOnly><OraclePanel /></PowerOnly>
                        </div>
                      </section>
 
@@ -356,7 +362,8 @@ function App() {
                             </span>
                          </h3>
                        </div>
-                       <TaskMonitor />
+                       {/* Task queue ops — POWER-only */}
+                       <PowerOnly><TaskMonitor /></PowerOnly>
                      </section>
 
                      <section id="bridge-section" className="scroll-mt-24">
@@ -368,7 +375,8 @@ function App() {
                             </span>
                          </h3>
                        </div>
-                       <BridgePanel />
+                       {/* Cross-chain routing — POWER-only (unique to us; PARITY.md §3.5) */}
+                       <PowerOnly><BridgePanel /></PowerOnly>
                      </section>
                   </div>
                 )}

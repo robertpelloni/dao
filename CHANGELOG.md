@@ -1,3 +1,15 @@
+## [1.1.148] - 2026-12-09
+
+### Added — Parity/Power display-mode architecture (PARITY.md directive)
+- **`PARITY.md`** — the competitive parity doctrine + full element inventory: every element of Tally (Cactus), Snapshot, Boardroom, Commonwealth and Aragon mapped by meaning, purpose, appearance and function to our equivalent, classified **Parity** (competitor-equivalent, shown by default) vs **Power** (beyond competition, hidden by default) vs **Gap** (to build). Includes the interface-laboratory model (element slots with switchable variants) and the whitelabel rationale.
+- **`frontend/src/displayMode.tsx`** — `DisplayModeProvider` + `useDisplayMode()` + `<PowerOnly>` (renders children only in power mode; parity renders nothing — surfaces are ABSENT, not dimmed) + `ModeToggle` header switch with plain-language labels ("Parity view: what everyone else shows" ↔ "Power view: everything we've got"). Persisted in `localStorage`, defaults to **parity**.
+- Power surfaces now hidden by default: VRF JuryPanel, OraclePanel, cross-chain BridgePanel, ops telemetry (HealthDashboard, TaskMonitor), and the device SigningKeyCard. Parity surfaces (proposals, voting, delegation, treasury, committees, identity) render as the default view.
+
+### Documented (PARITY.md §7, tracked in TODO)
+Parity gaps to close next: notification bell + subscriptions, compare-delegates view, linked-safes map, proposal calldata fold-down, multi-space proposal merge, whitelabel lock of the Power toggle.
+
+### Verified
+- Full suite **254/254 green (47 suites)**. `vite build` green. Typecheck clean.
 ## [1.1.147] - 2026-12-08
 
 ### Added — Phase 12.3c: signed packed-x5c ceremony through strict mode
