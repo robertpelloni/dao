@@ -44,6 +44,15 @@ export interface RateReport {
 export interface OracleFeed {
   name: string;
   /**
+   * True for DEMO simulators. Real feeds (HTTP/on-chain) leave this unset and
+   * their median becomes the simulator anchor (see realBaseByPair) — without
+   * it the simulators drift from reality and, when they outnumber real feeds,
+   * they DOMINATE the median (caught live 2026-12-08: 3 fantasy-~3000 sims vs
+   * 3 real ~1433 feeds produced a median of 2211 — a number no source vouched
+   * for). Simulated = excluded from the anchor computation.
+   */
+  readonly simulated?: boolean;
+  /**
    * True when fetchPrice resolves asynchronously (HTTP feeds, etc.). The SYNC
    * refresh() path skips such feeds WITHOUT invoking them — invoking would
    * both waste rate-limit budget and float a promise nobody awaits (that
@@ -66,16 +75,35 @@ export interface OracleFeed {
 }
 
 /**
+ * Real-source anchor per pair: the median of NON-simulated points from the
+ * last refreshAsync. SimulatedFeed reads it so demo feeds wobble AROUND
+ * reality instead of around the legacy ExchangeRateOracle's fixed table
+ * (which still serves as the cold-start fallback and is deliberately left
+ * untouched — the v1.1.123 circularity note still applies to it).
+ */
+const realBaseByPair = new Map<string, number>();
+
+/** Exported for tests/demo reset only. */
+export function resetRealBaseForTests(): void {
+  realBaseByPair.clear();
+}
+
+/**
  * Deterministic simulating feed: price wobbles within ±spread around the
  * reference rate, with a per-source offset so feeds genuinely disagree and
  * the median/confidence math is exercised. Deterministic per (source, pair,
  * time-slice) so tests and demos are reproducible.
  */
 export class SimulatedFeed implements OracleFeed {
+  readonly simulated = true as const;
+
   constructor(public name: string, private spreadPct: number = 0.004, private offset: number = 0) {}
 
   fetchPrice(pair: string, now: number): PricePoint {
-    const reference = ExchangeRateOracle.getRate(pair.split('/')[0]!, pair.split('/')[1]!);
+    // Anchor preference: REAL sources first (updated each async tick), then
+    // the legacy fixed table for cold start / offline demos.
+    const reference = realBaseByPair.get(pair)
+      ?? ExchangeRateOracle.getRate(pair.split('/')[0]!, pair.split('/')[1]!);
     // Time slice (5 min) + source name seed the wobble — stable within a
     // slice, drifting across slices like a real feed.
     const slice = Math.floor(now / (5 * 60 * 1000));
@@ -153,29 +181,67 @@ export class PriceOracle {
       collected.set(point.pair, list);
     };
 
+    // TWO-PHASE REFLECT (caught live by tests/oracleAnchoring): sims must run
+    // AFTER the real feeds and AFTER the anchor update — collecting in feed
+    // order let tick 1 store legacy-anchored sim points beside fresh real
+    // ones (median 2212 = [1433, ~2991], a number no source reported). Phase
+    // order also matches the semantics: reality first, demo wobble second.
+    const simulatedNames = new Set(this.feeds.filter(f => f.simulated).map(f => f.name));
+
+    // PHASE 1: real (non-simulated) feeds.
     for (const feed of this.feeds) {
-      try {
-        if (feed.fetchPrices) {
-          // Bulk path: one call for all pairs. A feed may legitimately return
-          // fewer pairs than asked (unsupported pair) — absence is fine.
-          for (const point of await feed.fetchPrices(pairs, this.now())) add(point);
-        } else {
-          for (const pair of pairs) {
-            try {
-              add(await feed.fetchPrice(pair, this.now()));
-            } catch {
-              // Per-pair failure on a non-bulk feed drops only that pair.
-            }
-          }
-        }
-      } catch {
-        // Whole-feed failure (bulk request died, etc.): drop the feed, keep
-        // whatever the other feeds contributed. Same contract as refresh().
-      }
+      if (feed.simulated) continue;
+      await this.collectFrom(feed, pairs, add);
+    }
+
+    // ANCHOR UPDATE (before sims read it): median of the REAL points per
+    // pair. Excluding simulated points prevents self-reference (sims
+    // anchoring on a median they helped set). No real points this tick →
+    // keep the previous anchor (a dead RPC must not yank the demo feeds back
+    // to the fantasy table).
+    for (const [pair, points] of collected) {
+      const real = points.filter(p => !simulatedNames.has(p.source)).map(p => p.price).sort((a, b) => a - b);
+      if (real.length === 0) continue;
+      const mid = Math.floor(real.length / 2);
+      const anchor = real.length % 2 === 1 ? real[mid]! : (real[mid - 1]! + real[mid]!) / 2;
+      if (isFinite(anchor) && anchor > 0) realBaseByPair.set(pair, anchor);
+    }
+
+    // PHASE 2: simulated feeds — now anchored to THIS tick's reality.
+    for (const feed of this.feeds) {
+      if (!feed.simulated) continue;
+      await this.collectFrom(feed, pairs, add);
     }
 
     for (const [pair, points] of collected) {
       if (points.length > 0) this.last.set(pair, points);
+    }
+  }
+
+  /**
+   * Pull one feed's points into the collector. Bulk-capable feeds are called
+   * ONCE for all pairs; single-pair feeds are called per pair. All failures
+   * are contained here (whole-feed and per-pair) — same contract as refresh().
+   * Extracted to keep the two-phase orchestration readable.
+   */
+  private async collectFrom(feed: OracleFeed, pairs: string[], add: (p: PricePoint) => void): Promise<void> {
+    try {
+      if (feed.fetchPrices) {
+        // Bulk path: one call for all pairs. A feed may legitimately return
+        // fewer pairs than asked (unsupported pair) — absence is fine.
+        for (const point of await feed.fetchPrices(pairs, this.now())) add(point);
+      } else {
+        for (const pair of pairs) {
+          try {
+            add(await feed.fetchPrice(pair, this.now()));
+          } catch {
+            // Per-pair failure on a non-bulk feed drops only that pair.
+          }
+        }
+      }
+    } catch {
+      // Whole-feed failure (bulk request died, etc.): drop the feed, keep
+      // whatever the other feeds contributed.
     }
   }
 

@@ -1,3 +1,16 @@
+## [1.1.135] - 2026-12-08
+
+### Added
+- **Real on-chain price feeds** (Phase 10 backlog item shipped): `src/core/onchainFeeds.ts` — `ChainlinkFeed` (AggregatorV3 `latestRoundData`) + `UniswapV3TwapFeed` (`observe()`-based 10-min TWAP on the USDC/WETH 0.05% pool). Hand-rolled ABI encode/decode, zero new runtime deps; both feeds fail soft (absent from the median, never invented) and ride the existing `async`/`refreshAsync` bulk path. Default RPC `ethereum-rpc.publicnode.com`, overridable via `LIQUIDGOV_ETH_RPC_URL`.
+- **Self-verifying ABI selectors** (`tests/onchainFeeds.test.ts`, 6 tests): the selector constants are pinned against `js-sha3` keccak256 of the exact signatures (js-sha3 added as a dev-only dep). **The test earned its keep immediately** — it caught `observe(uint32[])` hardcoded as `0x883bacfd` when the real selector is `0x883bdbfd`; the typo would have made the TWAP feed fail soft on every tick, indistinguishable from a rate-limited RPC. A wrong ABI word index (reading the array LENGTH as a tick cumulative) was caught while writing the fixtures and is now pinned too.
+- **4 simulator-anchoring tests** (`tests/oracleAnchoring.test.ts`).
+
+### Fixed
+- **Simulator distortion made the demo median lie** (caught live): 3 demo simulators anchored to the legacy fixed table (~3000) OUTNUMBERED 3 real feeds (~1433) and pulled the aggregate to 2211 — a price no source reported. Fix: `simulated` feed marker (symmetric with the `async` marker), a per-pair real-source anchor updated each tick, and a **two-phase refresh** (real feeds → anchor update → sims) so tick 1 is already truthful. Cold-start/failure behavior documented: legacy table only when no real anchor exists; a dead RPC keeps the last anchor instead of snapping back to the fantasy table.
+- Cloudflare-eth answers datacenter clients with `-32603 Internal error` (caught live — the feeds silently dropped out, which the fault model handled correctly but left no on-chain data). Default RPC switched to `ethereum-rpc.publicnode.com`, which returns real bytes.
+
+### Verified live
+- `/oracle/rates`: ETH/USD **1432.14** over 6 feeds (`chainlink`, `coingecko`, `uniswap-v3-twap`, 3 anchored sims); chainlink/TWAP/CoinGecko agree within 0.1% on independent paths. BTC/USD carries chainlink. Full suite **207/207 green** (42 suites).
 ## [1.1.134] - 2026-12-08
 
 ### Changed

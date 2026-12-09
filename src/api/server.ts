@@ -24,6 +24,7 @@ import { createLogger } from './logger';
 const log = createLogger('api');
 import { globalZKP } from '../core/zkp';
 import { HttpOracleFeed } from '../core/feeds';
+import { ChainlinkFeed, UniswapV3TwapFeed } from '../core/onchainFeeds';
 import { CrowdfundingEngine } from '../core/crowdfunding';
 import { calculateImpactScore } from '../core/impactScoring';
 import { globalGovernance } from '../core/governanceCycle';
@@ -1081,11 +1082,18 @@ if (require.main === module) {
       // median gracefully — simulators keep the aggregate alive and
       // /oracle/rates honestly shows fewer sources.
       globalPriceOracle.addFeed(new HttpOracleFeed());
+      // On-chain feeds (Phase 10 backlog): Chainlink AggregatorV3 + Uniswap V3
+      // TWAP — real manipulation-resistant sources medianed with CoinGecko and
+      // the simulators. Both fail soft on RPC trouble (absent from the median,
+      // never invented). Registered at BOOT like CoinGecko so importing this
+      // module never touches the network.
+      globalPriceOracle.addFeed(new ChainlinkFeed());
+      globalPriceOracle.addFeed(new UniswapV3TwapFeed());
       globalOracleScheduler.start();
       // First async tick merges the real feed immediately so the UI shows real
       // prices within seconds instead of waiting a full interval.
       void globalOracleScheduler.tickAsync();
-      log.info('[oracle] Auto-refresh started (every 5 min, incl. real CoinGecko feed).');
+      log.info('[oracle] Auto-refresh started (every 5 min, incl. CoinGecko + Chainlink + Uniswap V3 TWAP).');
     } catch (err) {
       log.error('[oracle] Auto-refresh failed to start:', { error: err instanceof Error ? err.message : String(err) });
     }
