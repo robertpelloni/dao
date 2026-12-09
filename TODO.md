@@ -6,7 +6,8 @@
 - [ ] Multi-space proposal merge + space dropdown (Snapshot pattern)
 - [ ] Whitelabel config: lock Power toggle per deployment
 - [x] Parity layout pass 1: Tally-pattern Home (stat boxes + recent proposals + Rising Delegates + participation) — DONE 2026-12-09 (1.1.149)
-- [ ] Parity layout pass 2: Snapshot-style proposal list (status dropdown + label chips + debounced search)
+- [x] Parity layout pass 2: Snapshot-style proposal filters — DONE 2026-12-09 (1.1.150): status dropdown + label chips + 300ms debounced search, composing filters, explicit empty state.
+- [ ] Extract useProposalFilters hook (ProposalList cc advisory)
 - [ ] Parity layout pass 3: proposal page semantics (summary first, effects, countdown vs quorum, vote last)
 
 # TODO

@@ -1,3 +1,16 @@
+## [1.1.150] - 2026-12-09
+
+### Added — Parity layout pass 2: Snapshot-style proposal filters (PARITY.md §3.2)
+- `ProposalList` now carries the de-facto standard browse controls from Snapshot's Space/Proposals view:
+  - **Status dropdown** — "Any status" + the distinct lifecycle statuses present in the data;
+  - **Label chips** — Snapshot's Labels filter as a chip row, derived from each proposal's committee subject (our closest governance meaning to per-space labels);
+  - **Debounced search** — 300ms (Snapshot's exact debounce) over title + abstract;
+  - all three **compose** (status AND label AND search), matching the source pattern.
+- Explicit empty state with a **Clear filters** action — a blank list under active filters must never read as a bug.
+- Card rendering unchanged; the proposal-page semantics pass (3) owns the detail view.
+
+### Verified
+- Full suite **254/254 green (47 suites)**. `vite build` green. Typecheck clean.
 ## [1.1.149] - 2026-12-09
 
 ### Added — Parity layout pass 1: Tally-pattern Home (PARITY.md §3.1)

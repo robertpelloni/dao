@@ -876,3 +876,16 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 - Pass 2: Snapshot-style proposal list (status dropdown + label chips + debounced search).
 - Pass 3: proposal page semantics (summary first, effects if passed, status+countdown vs quorum, vote controls LAST per the informed-consent pattern).
 - Then gaps: notification bell, compare-delegates, safes map, calldata fold-down.
+
+---
+
+## Session: Parity Layout Pass 2 (Snapshot-style Filters) — v1.1.150 (2026-12-09, cycle 43)
+### Shipped
+- ProposalList filter bar per PARITY.md §3.2: Status dropdown (distinct statuses from data) + Label chips (derived from committee subject) + 300ms debounced search (Snapshot's exact debounce). Filters compose (AND). Explicit empty state with Clear-filters action. Cards unchanged.
+
+### Notes
+- ProposalList complexity advisory (cc 20) — queued extraction of a useProposalFilters hook (TODO).
+
+### Next (parity layout passes, TODO.md)
+- Pass 3: proposal page semantics (summary first, effects-if-passed, status + countdown vs quorum, vote controls LAST per informed-consent pattern).
+- Then gaps: notification bell, compare-delegates, safes map, calldata fold-down, multi-space merge.
