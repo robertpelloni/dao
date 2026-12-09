@@ -1,88 +1,220 @@
-import { randomBytes } from 'crypto';
-
 /**
  * Phase 10: mobile/biometric ZKP — WebAuthn-style biometric attestation.
+ * Phase 12.0 (2026-12-08): REAL signature verification via a registration
+ * ceremony + @simplewebauthn/server.
  *
- * WHY: the identity stack had human-attestation (PoH), ZKP, and manual admin
- * verification, but no DEVICE/BIOMETRIC factor — the flow a phone user
- * actually knows (Face ID / fingerprint / Windows Hello). This module models
- * the WebAuthn ceremony's SECURITY-RELEVANT PARTS with real logic:
+ * WHY THIS EXISTS: the identity stack had human-attestation (PoH), ZKP, and
+ * manual admin — no device-possession factor. A WebAuthn-style ceremony binds
+ * "this user controls this device authenticator" to an identity.
  *
- *   - challenge issuance with TTL and SINGLE-USE semantics (replay protection),
+ * CEREMONY SECURITY (REAL, unchanged from Phase 10):
+ *   - challenge TTL: 2 minutes (a stale attestation is worthless),
+ *   - single-use: the challenge is burned on success AND on a second attempt,
  *   - challenge binding: the attestation must echo the exact issued challenge,
- *   - ceremony type binding: the clientData type must match the ceremony,
+ *   - ceremony-type binding: create() and get() payloads are not interchangeable,
  *   - strict structural validation of the attestation payload.
  *
- * HONESTY MODEL: what is NOT real is the cryptographic signature check over
- * authenticatorData (that needs a full WebAuthn verifier with RP ID, COSE key
- * parsing and attestation certificate chains). The PoC validates everything
- * above and DISCLOSES the simulated signature step in every response
- * (`signatureVerified: false`, `disclosure: ...`) so no caller mistakes this
- * for production-grade WebAuthn. The browser UI drives a real
- * `navigator.credentials` ceremony when a platform authenticator exists and
- * falls back to a labeled simulated attestation otherwise.
+ * HONESTY MODEL (updated for Phase 12.0):
+ *   - REGISTERED credential path: the assertion signature is verified FOR REAL
+ *     against the public key stored at registration, using @simplewebauthn/server
+ *     (battle-tested CBOR/COSE parsing + ES256/RS1/EdDSA verification). The
+ *     response then reports `signatureVerified: true, verificationPath: 'webauthn'`.
+ *   - UNREGISTERED credential path (demo/legacy): everything above is still
+ *     enforced, but the signature step is SIMULATED and every response says so
+ *     (`signatureVerified: false, verificationPath: 'simulated'`).
+ *   WHY keep the simulated path at all: the PWA demo flow has no authenticator
+ *   to enroll; deleting it would break the shipped demo UX. The label travels
+ *   with every verdict so no caller mistakes which path ran.
  *
- * THREAT MODEL COVERED (tested): replayed challenge, expired challenge,
- * cross-user challenge reuse, wrong ceremony type, malformed payloads,
- * missing fields. THREAT MODEL NOT COVERED (disclosed): forged signatures,
- * compromised authenticators.
+ * THREAT MODEL: the registered path covers forged signatures (the exact gap the
+ * Phase 10 disclosure named), replay, and ceremony confusion. Still out of
+ * scope: authenticator attestation-chain trust (we accept `fmt: 'none'` — the
+ * standard web posture; a stolen-credential attack on the DEVICE itself is the
+ * device vendor's domain), and user verification (UV) enforcement — we require
+ * user PRESENCE (UP) like most web deployments.
+ *
+ * STORAGE BOUNDARY: credential public keys live in an in-memory Map, matching
+ * the challenge map's PoC-grade persistence (a restart invalidates enrollments;
+ * production would persist through globalStore). The verification LOGIC is
+ * storage-agnostic: `CredentialStore` is injectable for tests.
  */
+import { randomBytes } from 'crypto';
+import {
+  verifyRegistrationResponse,
+  verifyAuthenticationResponse
+} from '@simplewebauthn/server';
+import type { RegistrationResponseJSON, AuthenticationResponseJSON } from '@simplewebauthn/server';
 
 export interface BiometricChallenge {
   challenge: string;   // base64url nonce the client must echo
   userId: string;
   expiresAt: number;   // epoch ms
   used: boolean;       // single-use: a second verify with this challenge fails
+  mode: 'create' | 'get'; // 'create' = registration ceremony, 'get' = assertion
 }
 
 export interface BiometricAttestation {
   credentialId: string;
   clientDataJSON: string;   // base64url(JSON) — must carry type + challenge
-  authenticatorData: string; // base64url opaque to us (signature not verified)
-  signature: string;         // checked structurally only — see HONESTY MODEL
+  authenticatorData: string; // base64url
+  signature: string;         // verified for real on the registered path
+}
+
+/** Stored credential: the public key an assertion signature must verify against. */
+export interface StoredCredential {
+  userId: string;
+  credentialId: string;   // base64url
+  publicKey: Uint8Array<ArrayBuffer>; // exact element type simplewebauthn emits AND consumes (ArrayBufferLike would not narrow back)
+  counter: number;        // signature counter — monotonic anti-cloning check
+  transports?: string[] | undefined; // exactOptionalPropertyTypes: explicit undefined must be assignable
+}
+
+/** Minimal injectable credential registry (in-memory default; tests inject fakes). */
+export interface CredentialStore {
+  get(credentialId: string): StoredCredential | undefined;
+  put(cred: StoredCredential): void;
+  updateCounter(credentialId: string, counter: number): void;
+}
+
+class MemoryCredentialStore implements CredentialStore {
+  private map = new Map<string, StoredCredential>();
+  get(credentialId: string) { return this.map.get(credentialId); }
+  put(cred: StoredCredential) { this.map.set(cred.credentialId, cred); }
+  updateCounter(credentialId: string, counter: number) {
+    const c = this.map.get(credentialId);
+    if (c) c.counter = counter;
+  }
 }
 
 export interface BiometricVerifyResult {
   valid: boolean;
   reason?: string;
-  signatureVerified: false;
+  /** True ONLY on the registered WebAuthn path (real signature verification). */
+  signatureVerified: boolean;
+  /** Which path ran — the disclosure is chosen from this, never guessed. */
+  verificationPath: 'webauthn' | 'simulated';
   disclosure: string;
 }
 
-const DISCLOSURE =
+const DISCLOSURE_SIMULATED =
   'Challenge binding, ceremony type, TTL and single-use replay protection are REAL. ' +
-  'The authenticator signature check is SIMULATED (no WebAuthn verifier in the PoC) — do not treat this as production WebAuthn.';
+  'This credential is NOT enrolled, so the authenticator signature check is SIMULATED — do not treat this as production WebAuthn.';
+
+const DISCLOSURE_REAL =
+  'FULL WebAuthn verification: challenge binding, ceremony type, TTL, single-use replay protection and the ' +
+  'authenticator signature (verified against the enrolled public key via @simplewebauthn/server) are all REAL. ' +
+  'Attestation trust is fmt:none (standard web posture) and user verification (UV) is not enforced.';
 
 const CHALLENGE_TTL_MS = 2 * 60 * 1000; // WebAuthn ceremonies should be quick
+
+// WebAuthn relying-party configuration. In dev both dashboard origins are
+// accepted (Vite :5173 and the daemon's own :3137); production must say exactly
+// where it lives — same fail-loud philosophy as the JWT secret guard (1.1.130).
+const RP_ID = process.env.LIQUIDGOV_WEBAUTHN_RP_ID || 'localhost';
+const EXPECTED_ORIGINS: string[] = process.env.LIQUIDGOV_WEBAUTHN_ORIGIN
+  ? [process.env.LIQUIDGOV_WEBAUTHN_ORIGIN]
+  : ['http://localhost:5173', 'http://localhost:3137'];
 
 export class BiometricVerifier {
   // userId -> its current outstanding challenge (one at a time keeps the
   // replay story simple: a fresh issue invalidates the previous challenge).
   private challenges: Map<string, BiometricChallenge> = new Map();
 
-  constructor(private now: () => number = () => Date.now()) {}
+  constructor(
+    private now: () => number = () => Date.now(),
+    private credentials: CredentialStore = new MemoryCredentialStore()
+  ) {}
 
-  /** Issue a fresh single-use challenge for a ceremony. Invalidates any prior one. */
-  issueChallenge(userId: string): BiometricChallenge {
+  /**
+   * Issue a fresh single-use challenge for a ceremony. Invalidates any prior one.
+   * mode selects the ceremony type: 'create' (register a credential) or 'get'
+   * (assert with a registered credential). The type is bound into verification
+   * so a registration payload can never satisfy an assertion check.
+   */
+  issueChallenge(userId: string, mode: 'create' | 'get' = 'get'): BiometricChallenge {
     const challenge: BiometricChallenge = {
       challenge: randomBytes(32).toString('base64url'),
       userId,
       expiresAt: this.now() + CHALLENGE_TTL_MS,
-      used: false
+      used: false,
+      mode
     };
     this.challenges.set(userId, challenge);
     return challenge;
   }
 
   /**
-   * Validate an attestation against the user's outstanding challenge.
-   * Never throws — every failure mode is a `{ valid: false, reason }` so the
+   * Registration ceremony: verify a webauthn.create response against the user's
+   * outstanding 'create' challenge and store the credential's public key so
+   * later assertions can be verified FOR REAL. Never throws — same
+   * `{ valid: false, reason }` contract as verify().
+   */
+  async registerCredential(
+    userId: string,
+    response: RegistrationResponseJSON
+  ): Promise<BiometricVerifyResult> {
+    const fail = (reason: string): BiometricVerifyResult => ({
+      valid: false, reason, signatureVerified: false,
+      verificationPath: 'simulated', disclosure: DISCLOSURE_SIMULATED
+    });
+
+    const outstanding = this.challenges.get(userId);
+    if (!outstanding) return fail('No outstanding biometric challenge — request one first');
+    if (outstanding.mode !== 'create') return fail('Outstanding challenge is an assertion challenge — request a create challenge');
+    if (outstanding.used) return fail('Challenge already used (replay rejected) — request a new one');
+    if (this.now() > outstanding.expiresAt) {
+      this.challenges.delete(userId);
+      return fail('Challenge expired — request a new one');
+    }
+
+    let verification;
+    try {
+      verification = await verifyRegistrationResponse({
+        response,
+        expectedChallenge: outstanding.challenge,
+        expectedOrigin: EXPECTED_ORIGINS,
+        expectedRPID: RP_ID,
+        // Documented posture (see threat model above): user PRESENCE (UP) is
+        // required by the library; user VERIFICATION (UV — biometric/PIN) is
+        // NOT enforced, matching most web deployments. simplewebauthn defaults
+        // this to true, which silently rejected our UP-only fixtures.
+        requireUserVerification: false
+      });
+    } catch (err: any) {
+      return fail('Registration verification threw: ' + (err?.message ?? 'unknown error'));
+    }
+    if (!verification.verified || !verification.registrationInfo) {
+      return fail('Registration response failed WebAuthn verification');
+    }
+
+    const { credential } = verification.registrationInfo;
+    this.credentials.put({
+      userId,
+      credentialId: credential.id,
+      publicKey: credential.publicKey,
+      counter: credential.counter,
+      transports: (response.response as { transports?: string[] }).transports
+    });
+
+    // Burn the challenge only after success — same single-use discipline.
+    outstanding.used = true;
+    return {
+      valid: true, signatureVerified: true, verificationPath: 'webauthn',
+      disclosure: 'Credential enrolled. Subsequent sign-ins verify the authenticator signature for real. ' + DISCLOSURE_REAL
+    };
+  }
+
+  /**
+   * Validate an assertion against the user's outstanding challenge.
+   * NEVER THROWS — every failure mode is a `{ valid: false, reason }` so the
    * API can return 400 with the EXACT rejection reason (a silent boolean
    * false would leave the UI guessing).
    */
-  verify(userId: string, attestation: BiometricAttestation): BiometricVerifyResult {
-    const fail = (reason: string): BiometricVerifyResult => ({
-      valid: false, reason, signatureVerified: false, disclosure: DISCLOSURE
+  async verify(userId: string, attestation: BiometricAttestation): Promise<BiometricVerifyResult> {
+    const fail = (reason: string, simulated = true): BiometricVerifyResult => ({
+      valid: false, reason, signatureVerified: false,
+      verificationPath: simulated ? 'simulated' : 'webauthn',
+      disclosure: simulated ? DISCLOSURE_SIMULATED : DISCLOSURE_REAL
     });
 
     // Structural validation first — garbage must not reach the challenge map.
@@ -119,10 +251,79 @@ export class BiometricVerifier {
       return fail('Challenge mismatch — the attestation does not echo the issued challenge');
     }
 
-    // All real checks passed. Mark single-use BEFORE returning so a second
-    // attempt with the same attestation cannot pass.
+    const stored = this.credentials.get(attestation.credentialId);
+
+    if (!stored) {
+      // LEGACY/DEMO PATH (labeled): credential never enrolled — the Phase 10
+      // behavior preserved exactly, disclosure included.
+      outstanding.used = true;
+      return { valid: true, signatureVerified: false, verificationPath: 'simulated', disclosure: DISCLOSURE_SIMULATED };
+    }
+
+    // REGISTERED PATH: real cryptographic verification of the assertion
+    // signature against the enrolled public key.
+    // Shape note (the reason there is no `as` cast here): our BiometricAttestation
+    // carries the assertion fields flat, while simplewebauthn's
+    // AuthenticationResponseJSON nests them under .response and names the
+    // credential id `id`/`rawId`. Building the object EXPLICITLY (instead of
+    // casting) makes TypeScript check the mapping and guarantees the credential
+    // id reaches the verifier under the names it actually reads.
+    const authResponse: AuthenticationResponseJSON = {
+      id: attestation.credentialId,
+      rawId: attestation.credentialId,
+      type: 'public-key',
+      response: {
+        clientDataJSON: attestation.clientDataJSON,
+        authenticatorData: attestation.authenticatorData,
+        signature: attestation.signature
+      },
+      clientExtensionResults: {}
+    };
+    let auth;
+    try {
+      auth = await verifyAuthenticationResponse({
+        response: authResponse,
+        expectedChallenge: outstanding.challenge,
+        expectedOrigin: EXPECTED_ORIGINS,
+        expectedRPID: RP_ID,
+        // Same posture as registration: UP enforced by the library, UV optional.
+        requireUserVerification: false,
+        // simplewebauthn v13 renamed the option block `authenticator` -> `credential`
+        // (and credentialID/credentialPublicKey -> id/publicKey). The old names are
+        // excess-property errors — caught by tsc here, not silently at runtime.
+        credential: {
+          id: stored.credentialId,
+          publicKey: stored.publicKey,
+          counter: stored.counter,
+          // exactOptionalPropertyTypes: `transports?: string[]` must not receive an
+          // explicit undefined — spread the field in only when present.
+          ...(stored.transports ? { transports: stored.transports } : {})
+        }
+      });
+    } catch (err: any) {
+      // A forged signature surfaces here (simplewebauthn throws on bad crypto).
+      return fail('Assertion verification threw: ' + (err?.message ?? 'unknown error'), false);
+    }
+    if (!auth.verified) {
+      return fail('Assertion signature failed WebAuthn verification', false);
+    }
+
+    // Anti-cloning: the authenticator counter must advance monotonically.
+    if (auth.authenticationInfo.newCounter <= stored.counter && stored.counter > 0) {
+      return fail(`Authenticator counter did not advance (stored ${stored.counter}, got ${auth.authenticationInfo.newCounter})`, false);
+    }
+    this.credentials.updateCounter(attestation.credentialId, auth.authenticationInfo.newCounter);
+
     outstanding.used = true;
-    return { valid: true, signatureVerified: false, disclosure: DISCLOSURE };
+    return { valid: true, signatureVerified: true, verificationPath: 'webauthn', disclosure: DISCLOSURE_REAL };
+  }
+
+  /** True when the user has at least one enrolled credential (UI hint for enroll-vs-sign). */
+  hasCredential(userId: string): boolean {
+    for (const c of (this.credentials as MemoryCredentialStore)['map']?.values() ?? []) {
+      if (c.userId === userId) return true;
+    }
+    return false;
   }
 }
 

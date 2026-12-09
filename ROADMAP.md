@@ -58,7 +58,12 @@ more than that.
 - [x] File Storage: **mock** IPFS provider for content-addressed specs and evidence. *(Mock — the word was already in the item; it is not decentralized storage.)*
 
 ## Phase 10: The Sovereign Internet
-- [ ] Native Mobile App (iOS/Android) with biometric ZKP signers. *(far-horizon; the WebAuthn-style biometric factor shipped — see below)*
+- [ ] Phase 12 — Native Mobile App (iOS/Android) with biometric ZKP signers *(broken into concrete sub-milestones 2026-12-08)*:
+  - [x] 12.0 REAL WebAuthn verification (registration ceremony + stored credential keys + cryptographic assertion verification + counter anti-cloning) — **shipped 1.1.140**. The foundation: mobile signers must not port the old simulated signature gap.
+  - [ ] 12.1 Shared mobile signing API contract + reference TS client SDK (versioned request/response shapes for challenge->attestation->ZKP->signed vote).
+  - [ ] 12.2 React Native shell prototype (same TS, expo-local-authentication bridge to the WebAuthn-equivalent ceremony).
+  - [ ] 12.3 Attestation trust upgrades (packed/tpm fmt verification, UV enforcement where the platform supports it, device attestation for enterprise mode).
+  - [ ] 12.4 Store readiness: signing, CI builds for iOS/Android, TestFlight/Play internal tracks (needs user-supplied developer credentials).
 - [x] Cross-chain Treasury Routing (Bridge Integration) — **shipped 2026-12-08 (1.1.126)**: `src/chains/ledger.ts` `ChainLedger` (local-ledger routing with conservation + validation), `GET /bridge/treasury` (per-chain breakdown + oracle USD equivalents), `POST /bridge/route`, `TreasuryRouting` card, 8 tests.
 - [x] Automated Jury Selection via On-chain VRF — **shipped 2026-12-08 (1.1.121)**: `src/core/vrf.ts` (HMAC-transcript mock VRF, deterministic + publicly verifiable), API draw/verify routes, `JuryPanel` UI with PASS/FAIL audit, 9 tests. Production upgrade path (Chainlink VRF / RANDAO) is localized to `generateJurySeed`/`selectJury`.
 - [x] Production-grade ZKP Circuit optimization — **shipped 2026-12-08 (1.1.128)**: artifact warm-up at boot (15s cold cost moved off the first user), membership-fingerprint group cache (O(n)-per-proof rebuild eliminated), BigInt tree boundary, 4 tests.

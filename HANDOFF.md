@@ -715,3 +715,26 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 
 ### Next (carry)
 - Tier-3 warmth pass + next feature pick from ROADMAP (only "Native Mobile App" remains as a major item — consider splitting into concrete sub-milestones).
+
+---
+
+## Session: Phase 12.0 REAL WebAuthn Verification — v1.1.140 (2026-12-08, cycle 33)
+### The headline
+- The one gap the Phase 10 disclosure named (forged signatures uncovered) is CLOSED. Registration ceremony stores COSE public keys; assertions on enrolled credentials verify cryptographically via @simplewebauthn/server. 9 new tests use hand-built WebAuthn wire bytes with real P-256 keys: forged signature / tampered authData / stolen-credential-id / counter-rollback all REJECTED. Suite: 216/216 (43 suites).
+- ROADMAP's last major item split into Phase 12.0-12.4 (12.0 done; 12.1 = shared signing contract + TS client SDK next).
+
+### Lessons learned the hard way (all caught by tests/tsc, documented in code)
+1. **ES256 WebAuthn signatures are DER, not raw r||s** — simplewebauthn DER-decodes; `dsaEncoding:'ieee-p1363'` fixtures fail with cryptic "Too big integer" / "End of input reached" CBOR-looking errors.
+2. **simplewebauthn defaults requireUserVerification:true** — our documented posture is UP-enforced/UV-optional; state it explicitly or UV-less fixtures get silently rejected.
+3. v13 renamed the option block `authenticator` -> `credential` (excess-property error caught by tsc).
+4. **`await f().prop` binds the property to the Promise** — parenthesize: `(await f()).prop` (bit my test codemod).
+5. Codemod regexes `test\([^,]+` fail on titles containing commas — verify every call site compiles after a mechanical transform.
+6. The old UI sent `signature: 'device-signature'` (placeholder) — fine under the simulated verifier, correctly rejected by a real one. Real signatures must pass through.
+
+### Honesty model (per-path, travels in every response)
+- `verificationPath: 'webauthn'` = real crypto (disclosure names remaining limits: fmt:none trust, UV optional).
+- `verificationPath: 'simulated'` = unenrolled demo credentials, labeled everywhere. Demo UX preserved.
+
+### Next (carry)
+- 12.1 shared mobile signing API contract + reference TS client SDK.
+- Extract enrollBiometricIfNeeded() (handleVerifyBiometric cc 21).

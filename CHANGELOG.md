@@ -1,3 +1,25 @@
+## [1.1.140] - 2026-12-08
+
+### Added — Phase 12.0: REAL WebAuthn signature verification
+- **The one gap the Phase 10 disclosure named is closed: forged signatures are now rejected.** New registration ceremony (`POST /identity/:id/biometric-register` + `GET .../biometric-challenge?mode=create|get`) stores the authenticator's COSE public key; assertions on enrolled credentials are then verified **cryptographically** via `@simplewebauthn/server` (`signatureVerified: true, verificationPath: 'webauthn'`). Anti-cloning: authenticator signature counters must advance monotonically.
+- **9 new tests (`tests/biometricReal.test.ts`) with hand-built WebAuthn wire bytes** — real P-256 keypairs, real DER ES256 signatures over `authenticatorData || sha256(clientDataJSON)`, minimal RFC-8949 CBOR encoder (no test-only deps). Covers: registration, real assertion verification, **forged signature rejected**, post-signing authData tamper rejected, stolen-credential-id-with-own-key rejected, counter rollback rejected, create/get mode binding, registration replay rejection.
+- `GET /identity/:id/biometric-status` — UI hint for enroll-vs-sign.
+
+### Fixed
+- **The real-device UI path sent `signature: 'device-signature'`** — a placeholder that only ever worked because the server simulated signature checks. It now passes the authenticator's actual signature (`cred.response.signature`). An enrolled credential would (correctly) reject the placeholder.
+- Frontend ceremony code: shared `b64urlOf`/`bufOfB64url` helpers replace 4 copy-pasted inline conversions.
+
+### Changed
+- The honest-disclosure model is now per-path: `verificationPath: 'webauthn'` (real crypto, disclosure says exactly what is and isn't covered) vs `'simulated'` (unenrolled demo credentials — every response still labels it). The demo UX is preserved; nothing silently claims security it doesn't have.
+- `BiometricVerifier.verify()` is async (real crypto) and takes an injectable `CredentialStore` (in-memory default, matching the challenge map's documented PoC persistence boundary).
+- Posture (documented in the module): user PRESENCE enforced, user VERIFICATION (UV) not required — matching most web deployments. simplewebauthn's default `requireUserVerification: true` initially rejected our UP-only fixtures; the verifier now states the posture explicitly.
+
+### Verified
+- Full suite **216/216 green (43 suites)** — 42→43 suites, +9 tests. `vite build` green. Typecheck clean (including the exact-optional-property typing of `credential.transports` and simplewebauthn v13's `authenticator`→`credential` option rename — both caught by tsc, not at runtime).
+
+### Known limits (disclosed, tracked)
+- Attestation trust is `fmt:'none'` (standard web posture); UV not enforced (see posture above). Enrollment UI exercises real `navigator.credentials.create` on real devices; headless environments fall back to the labeled simulated path.
+- `handleVerifyBiometric` grew to cc 21 with the enrollment flow — extract an `enrollBiometricIfNeeded()` helper (TODO).
 ## [1.1.139] - 2026-12-08
 
 ### Fixed

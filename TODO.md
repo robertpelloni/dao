@@ -38,3 +38,6 @@ grep — that is why it previously contained only grep noise.
 - [x] Persist identity profiles — DONE 2026-12-08 (1.1.120): `identity_profiles` table (JSON blob/user), write-through mutations, load-on-construct. Proven live across a daemon restart; 5 tests in `tests/identityPersistence.test.ts` incl. corrupt-blob resilience.
 - [x] `verificationScore` semantics — DONE 2026-12-08 (1.1.120): score = attestation strength (Mock 25 / Endorsement 50 / External 75 / ZKP 100), upgrades only. Test-pinned.
 - [ ] Consider extracting the duplicated `VALID_TRANSITIONS_UI` map in `ActionPanel.tsx` (mirrors `src/core/proposalStateMachine.ts`) — a shared `src/shared/` types-only module would remove the duplication; the state machine module itself cannot be bundled (pulls in sqlite `globalStore`).
+
+- [ ] Extract enrollBiometricIfNeeded() helper from IdentityView.handleVerifyBiometric (cc 21 after the Phase 12.0 enrollment flow).
+- [ ] Phase 12.1: shared mobile signing API contract + reference TS client SDK.

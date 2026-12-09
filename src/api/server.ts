@@ -222,32 +222,66 @@ app.post('/identity/:id/verify-zkp', async (req: Request, res: Response) => {
 });
 
 /**
- * GET /identity/:id/biometric-challenge — issue a fresh single-use challenge
- * for a WebAuthn-style biometric ceremony (Phase 10). TTL 2 min; issuing a
- * new one invalidates the previous.
+ * GET /identity/:id/biometric-challenge?mode=create|get — issue a fresh single-use
+ * challenge for a WebAuthn-style biometric ceremony (Phase 10). TTL 2 min;
+ * issuing a new one invalidates the previous. mode='create' (Phase 12.0) is the
+ * registration ceremony (enroll a credential public key); mode='get' (default)
+ * is the assertion ceremony (sign in / verify). The modes are NOT interchangeable
+ * — the verifier enforces the binding server-side.
  */
 app.get('/identity/:id/biometric-challenge', (req: Request, res: Response) => {
-  const challenge = globalBiometricVerifier.issueChallenge(s(req.params.id));
+  const mode = s(req.query.mode) === 'create' ? 'create' : 'get';
+  const challenge = globalBiometricVerifier.issueChallenge(s(req.params.id), mode);
   res.json({
     userId: challenge.userId,
     challenge: challenge.challenge,
     expiresAt: challenge.expiresAt,
+    mode,
     // Disclosure travels with the challenge so the UI shows it BEFORE the
-    // ceremony, not just in the verdict.
-    disclosure: 'Challenge binding + single-use replay protection are real; the authenticator signature check is simulated in the PoC.'
+    // ceremony, not just in the verdict. Phase 12.0: which path a verify will
+    // take depends on whether the credential is enrolled.
+    disclosure: mode === 'create'
+      ? 'Enrollment ceremony: binds this authenticator to your identity. The credential public key is stored so future sign-ins verify signatures for real.'
+      : 'Challenge binding + single-use replay protection are real. Signature verification is REAL for enrolled credentials; unenrolled demo credentials run a clearly-labeled simulated path.'
   });
+});
+
+/**
+ * POST /identity/:id/biometric-register — Phase 12.0 registration ceremony:
+ * verify a webauthn.create response against the outstanding 'create' challenge
+ * and store the credential's public key so later assertions verify FOR REAL.
+ * 400 carries the EXACT rejection reason (same contract as verify-biometric).
+ */
+app.post('/identity/:id/biometric-register', async (req: Request, res: Response) => {
+  const { response } = req.body;
+  const result = await globalBiometricVerifier.registerCredential(s(req.params.id), response);
+  if (!result.valid) {
+    return res.status(400).json({ error: result.reason, disclosure: result.disclosure });
+  }
+  res.json({ registered: true, signatureVerified: result.signatureVerified, disclosure: result.disclosure });
+});
+
+/**
+ * GET /identity/:id/biometric-status — does this identity have an enrolled
+ * credential? The UI uses it to pick enroll-vs-sign without guessing.
+ */
+app.get('/identity/:id/biometric-status', (req: Request, res: Response) => {
+  res.json({ registered: globalBiometricVerifier.hasCredential(s(req.params.id)) });
 });
 
 /**
  * POST /identity/:id/verify-biometric — validate a WebAuthn-style attestation
  * against the outstanding challenge and grant 'Biometric' attestation on
  * success. Real checks: structure, ceremony type, challenge binding, TTL,
- * single-use replay protection. Simulated: signature verification (disclosed
- * in every response). 400 carries the EXACT rejection reason.
+ * single-use replay protection. Registered credentials get REAL signature
+ * verification (verificationPath: 'webauthn'); unregistered demo credentials
+ * keep the labeled simulated path. 400 carries the EXACT rejection reason.
  */
-app.post('/identity/:id/verify-biometric', (req: Request, res: Response) => {
+app.post('/identity/:id/verify-biometric', async (req: Request, res: Response) => {
   const { attestation } = req.body;
-  const result = globalBiometricVerifier.verify(s(req.params.id), attestation);
+  // verify() is async since Phase 12.0 (real crypto) — it still NEVER throws:
+  // every rejection is a { valid: false, reason } shape.
+  const result = await globalBiometricVerifier.verify(s(req.params.id), attestation);
   if (!result.valid) {
     return res.status(400).json({ error: result.reason, disclosure: result.disclosure, signatureVerified: result.signatureVerified });
   }
@@ -256,6 +290,7 @@ app.post('/identity/:id/verify-biometric', (req: Request, res: Response) => {
   res.json({
     ...globalIdentity.getProfile(s(req.params.id)),
     signatureVerified: result.signatureVerified,
+    verificationPath: result.verificationPath,
     disclosure: result.disclosure
   });
 });

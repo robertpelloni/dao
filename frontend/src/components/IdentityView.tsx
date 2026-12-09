@@ -149,6 +149,62 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
           : false;
       } catch { /* feature-detect failure = no authenticator */ }
 
+      // Phase 12.0: base64url helpers shared by the ceremony payloads. The old
+      // inline btoa/fromCharCode expressions are unreadable and were copy-pasted
+      // 4x — one implementation here.
+      const b64urlOf = (buf: ArrayBuffer | Uint8Array) =>
+        btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const bufOfB64url = (s: string) =>
+        Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)).buffer;
+
+      // Phase 12.0 ENROLLMENT: if this identity has no enrolled credential and a
+      // platform authenticator exists, register one FIRST. From that point on the
+      // server verifies assertion signatures FOR REAL against the stored public
+      // key (signatureVerified: true). Without enrollment the old labeled
+      // simulated path still works — the disclosure says exactly which ran.
+      if (hasPlatformAuth && navigator.credentials?.create) {
+        try {
+          const status = await api.get(`/identity/${currentUser.id}/biometric-status`);
+          if (!status.data?.registered) {
+            const createCh = await api.get(`/identity/${currentUser.id}/biometric-challenge?mode=create`);
+            const createCred: any = await Promise.race([
+              navigator.credentials.create({
+                publicKey: {
+                  challenge: bufOfB64url(createCh.data.challenge),
+                  rp: { id: window.location.hostname, name: 'LiquidGov' },
+                  user: {
+                    id: new TextEncoder().encode(String(currentUser.id)),
+                    name: String(currentUser.id),
+                    displayName: String(currentUser.name ?? currentUser.id)
+                  },
+                  pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+                  timeout: 30_000,
+                  authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }
+                }
+              } as any),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('Enrollment ceremony timed out')), 12_000))
+            ]);
+            // toJSON() is the W3C serialization; older engines need the manual map.
+            const regJSON = typeof createCred.toJSON === 'function' ? createCred.toJSON() : {
+              id: b64urlOf(createCred.rawId),
+              rawId: b64urlOf(createCred.rawId),
+              type: createCred.type,
+              response: {
+                clientDataJSON: b64urlOf(createCred.response.clientDataJSON),
+                attestationObject: b64urlOf(createCred.response.attestationObject)
+              },
+              clientExtensionResults: {}
+            };
+            await api.post(`/identity/${currentUser.id}/biometric-register`, { response: regJSON });
+            notify('Device biometrics enrolled — future verifications use REAL signature verification.');
+          }
+        } catch {
+          // Enrollment is best-effort: a failure falls through to the assertion
+          // ceremony below, which still exercises the real challenge/TTL/replay
+          // checks (simulated signature, labeled as such).
+        }
+      }
+
       if (hasPlatformAuth && navigator.credentials?.get) {
         try {
           const ceremony = navigator.credentials.get({
@@ -165,7 +221,11 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
             credentialId: btoa(String.fromCharCode(...new Uint8Array(cred.rawId))).replace(/\+/g, '-').replace(/\//g, '_'),
             clientDataJSON: btoa(String.fromCharCode(...new Uint8Array(cred.response.clientDataJSON))).replace(/\+/g, '-').replace(/\//g, '_'),
             authenticatorData: btoa(String.fromCharCode(...new Uint8Array(cred.response.authenticatorData ?? new Uint8Array(0)))).replace(/\+/g, '-').replace(/\//g, '_'),
-            signature: 'device-signature'
+            // Phase 12.0: pass the authenticator's REAL signature through — the
+            // old 'device-signature' placeholder worked only while the server
+            // simulated signature checks. An enrolled credential now verifies
+            // cryptographically and would (correctly) reject a placeholder.
+            signature: b64urlOf(cred.response.signature)
           };
           usedRealDevice = true;
         } catch {
