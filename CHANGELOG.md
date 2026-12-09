@@ -1,3 +1,21 @@
+## [1.1.138] - 2026-12-08
+
+### Changed
+- **Blocking `window.confirm()` dialogs replaced with inline two-step confirmation** via new shared `frontend/src/components/ConfirmActionButton.tsx` (arm -> "Confirm? / Cancel", 6s auto-disarm, tooltips, full keyboard access, className passthrough so each site keeps its look):
+  - `HealthDashboard.tsx` "End Current Cycle" (was: `confirm()` gating reputation decay).
+  - `IdentityView.tsx` "Revoke" delegation (was: `confirm()` per row).
+  - The two handlers' failure-path `alert()`s replaced with inline error banners (`transitionError` / `revokeError`) — alerts block the JS thread exactly like confirms do.
+- **Why this matters**: the blocking confirms froze our headless CDP audit sweeps mid-run **twice** (nobody to click OK in headless). They are also dated UX. The dashboard now has **zero `window.confirm()` calls**.
+
+### Verified
+- `vite build` green. Behavioral proof from the live sweep: the "End Current Cycle" click step **completed** in the instrumented page (previously it froze at exactly that click every time), and the armed/cancel markup (`data-armed`/`data-cancel`) is queryable — the sweep's failure moved downstream to a *pre-existing* action-button interaction (see Known Issues).
+- Remaining `alert()` calls (19, all failure-path) logged as a follow-up sweep in TODO.
+
+### Known Issues (narrowed, pre-existing)
+- One of the Autonomous/Treasury action buttons ("Generate" / "Provision" / "Route value" family) still wedges the page thread in the interactive sweep — now isolated to those buttons (dialogs ruled out). Repro script kept in the session notes; tracked in TODO.
+
+### Audit-tooling findings (documented)
+- A fresh headless Edge profile on this managed machine **auto-signs-in and session-restores** the user's synced tabs (including side panels) — audit instances must filter targets by URL before interacting, and never touch restored/side-panel targets. All verification ran on a self-created target only.
 ## [1.1.137] - 2026-12-08
 
 ### Fixed

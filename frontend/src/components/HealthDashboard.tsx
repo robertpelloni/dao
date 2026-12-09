@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Proposal, Committee, User, GovernanceCycle } from '../../../src/models/types.js';
 import { Activity, Landmark, TrendingUp, Users, PieChart, AlertCircle, FastForward, Clock, Coins, ShieldAlert, Sparkles, Building2, History } from 'lucide-react';
 import api from '../api/client.js';
+import ConfirmActionButton from './ConfirmActionButton.js';
 import { CycleTrends } from './CycleTrends.js';
 
 interface HealthDashboardProps {
@@ -15,6 +16,7 @@ interface HealthDashboardProps {
 
 export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, committees, allUsers, treasuryBalances, currentCycle, onAction }) => {
   const [loading, setLoading] = useState(false);
+  const [transitionError, setTransitionError] = useState<string | null>(null);
   const [flaggedUsers, setFlaggedUsers] = useState<User[]>([]);
   // Live backend intelligence previously unreachable from the UI:
   // GET /api/governance/security-metrics, /api/governance/identity-analytics,
@@ -95,15 +97,18 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
   const uniqueSubjects = new Set(subjects).size;
 
   const handleTransition = async () => {
-    if (!confirm('Are you sure you want to transition to the next governance cycle? This will trigger reputation decay.')) return;
+    // Confirmation UX lives in ConfirmActionButton (inline arm->confirm).
+    // window.confirm() here blocked the JS thread and froze headless audits.
     try {
       setLoading(true);
       // api baseURL is already /api and the Vite proxy strips it; a leading
       // /api here produced /api/api/... and 404'd. Server route: POST /governance/transition-cycle.
       await api.post('/governance/transition-cycle');
+      setTransitionError(null);
       onAction();
-    } catch (err) {
-      alert('Transition failed');
+    } catch (err: any) {
+      // Inline error (not alert()): alerts block the page and stall automation.
+      setTransitionError('Transition failed' + (err?.response?.data?.error ? ': ' + err.response.data.error : ''));
     } finally {
       setLoading(false);
     }
@@ -134,14 +139,19 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({ proposals, com
                   The current governance epoch is scheduled to conclude in {daysLeft} days. All reputation scores will decay by 10% to ensure active expertise remains current.
                </p>
             </div>
-            <button
+            <ConfirmActionButton
+              onConfirm={handleTransition}
+              label="End Current Cycle"
+              confirmLabel="Yes, end cycle"
               disabled={loading}
-              onClick={handleTransition}
+              title="Transition to the next governance cycle (triggers 10% reputation decay)"
               className="bg-white text-blue-600 px-8 py-4 rounded-2xl font-black text-sm hover:bg-blue-50 transition-all shadow-xl flex items-center gap-3 shrink-0 group"
             >
                <FastForward size={18} className="group-hover:translate-x-1 transition-transform" />
-               End Current Cycle
-            </button>
+            </ConfirmActionButton>
+            {transitionError && (
+               <span className="text-red-200 text-xs font-bold px-3 py-2 rounded-xl bg-red-500/20 shrink-0">{transitionError}</span>
+            )}
          </div>
       </section>
 

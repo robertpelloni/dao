@@ -3,6 +3,7 @@ import { User, Committee, Proposal } from '../../../src/models/types.js';
 import { IdentityProfile } from '../../../src/core/identity.js';
 import { ShieldCheck, UserPlus, Fingerprint, Award, GitGraph, Users, UserCheck, Key } from 'lucide-react';
 import api from '../api/client.js';
+import ConfirmActionButton from './ConfirmActionButton.js';
 import { DelegationGraph } from './DelegationGraph.js';
 
 interface IdentityViewProps {
@@ -24,6 +25,7 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
   // React's missing-key warning (caught 2026-12-07 CDP console audit).
   const [delegators, setDelegators] = useState<Record<string, { userId: string; voiceCredits: number }[]>>({});
   const [loading, setLoading] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
   const [searchTerm, setSearchBar] = useState('');
   const [filterSubject, setFilterSubject] = useState('All');
 
@@ -365,6 +367,9 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
               </h3>
               <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{Object.keys(currentUser.delegates).length} ACTIVE</span>
            </div>
+           {revokeError && (
+              <div className="mb-3 px-4 py-2 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs font-bold">{revokeError}</div>
+           )}
            <div className="grid gap-3">
               {Object.entries(currentUser.delegates).map(([subject, delegateId]) => {
                  const delegateUser = allUsers.find(u => u.id === delegateId);
@@ -374,24 +379,27 @@ export const IdentityView: React.FC<IdentityViewProps> = ({ currentUser, allUser
                           <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-0.5">{subject}</p>
                           <p className="font-bold text-slate-800">Delegated to: <span className="text-blue-600">{delegateUser?.name || delegateId}</span></p>
                        </div>
-                       <button
-                         onClick={async () => {
-                            if(confirm(`Revoke delegation for ${subject}?`)) {
-                               try {
-                                  setLoading(true);
-                                  await api.delete(`/delegate/${currentUser.id}/${subject}`);
-                                  onAction();
-                               } catch (err: any) {
-                                  alert('Revocation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
-                               } finally {
-                                  setLoading(false);
-                               }
+                       <ConfirmActionButton
+                         onConfirm={async () => {
+                            try {
+                               setLoading(true);
+                               await api.delete(`/delegate/${currentUser.id}/${subject}`);
+                               setRevokeError(null);
+                               onAction();
+                            } catch (err: any) {
+                               // Inline error banner (not alert()): alerts block the JS thread
+                               // and froze our headless audit sweeps mid-run.
+                               setRevokeError('Revocation failed: ' + (err?.response?.data?.error ?? err?.message ?? 'unknown error'));
+                            } finally {
+                               setLoading(false);
                             }
                          }}
+                         label="Revoke"
+                         confirmLabel="Confirm revoke"
+                         disabled={loading}
+                         title={`Revoke the ${subject} delegation`}
                          className="px-4 py-2 rounded-xl bg-white border border-red-100 text-red-600 text-[10px] font-black uppercase tracking-widest hover:bg-red-600 hover:text-white transition-all opacity-0 group-hover:opacity-100 shadow-sm"
-                       >
-                          Revoke
-                       </button>
+                       />
                     </div>
                  );
               })}

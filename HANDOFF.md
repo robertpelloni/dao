@@ -678,3 +678,22 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - Dashboard confirm() -> inline-confirmation refactor (better UX + automation-friendly).
 - Tier-3 warmth passes on future-horizon items.
+
+---
+
+## Session: Inline Confirmation Refactor — v1.1.138 (2026-12-08, cycle 31)
+### Shipped
+- `frontend/src/components/ConfirmActionButton.tsx` (shared, tested via live CDP): arm -> Confirm?/Cancel, 6s auto-disarm, tooltips, className passthrough. Wired into HealthDashboard "End Current Cycle" + IdentityView "Revoke"; both handlers' alert() -> inline error banners. **Zero window.confirm() remain in the frontend.**
+
+### Verification (and a lesson in evidence positioning)
+- vite build green; source grep: 0 confirm() left.
+- Behavioral: in the instrumented page, the OLD confirm froze at the End-Cycle click EVERY time; with the refactor the same click step COMPLETED (the sweep died later at line 28 on a missing-hook guard, proving it got past the click). The failure position of a partially-run script IS evidence — record where it died, not just that it died.
+
+### Narrowed next bug (TODO)
+- One of Generate/Provision/Route-value action buttons wedges the page JS thread (dialogs ruled out — cdp-eval's auto-dismiss guard handles those). Repro: /tmp/verify-inline-confirm.js Part B. Suspect: synchronous WASM/keygen or hanging API in the click handler.
+
+### Audit-tooling gotcha (IMPORTANT)
+- Fresh headless Edge profiles on this managed machine AUTO-SIGN-IN and session-restore the user's synced tabs + side panels (M365). Always: verify the port owner via Win32_Process CommandLine BEFORE attaching, interact only with self-created /json/new targets, and never touch restored tabs or side-panel targets.
+
+### Repo
+- 1.1.138 pushed; suite green (vite build + prior 207/207 backend).
