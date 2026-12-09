@@ -39,7 +39,7 @@ grep — that is why it previously contained only grep noise.
 - [x] `verificationScore` semantics — DONE 2026-12-08 (1.1.120): score = attestation strength (Mock 25 / Endorsement 50 / External 75 / ZKP 100), upgrades only. Test-pinned.
 - [ ] Consider extracting the duplicated `VALID_TRANSITIONS_UI` map in `ActionPanel.tsx` (mirrors `src/core/proposalStateMachine.ts`) — a shared `src/shared/` types-only module would remove the duplication; the state machine module itself cannot be bundled (pulls in sqlite `globalStore`).
 
-- [ ] Extract enrollBiometricIfNeeded() helper from IdentityView.handleVerifyBiometric (cc 21 after the Phase 12.0 enrollment flow).
+- [x] Extract enrollBiometricIfNeeded() — DONE 2026-12-08 (1.1.145): frontend/src/utils/webauthnEnroll.ts, shared wire helpers included helper from IdentityView.handleVerifyBiometric (cc 21 after the Phase 12.0 enrollment flow).
 - [x] Dashboard card for signing-key management — DONE 2026-12-08 (1.1.143): SigningKeyCard with non-extractable WebCrypto Ed25519 device keys + GET status endpoint.
 - [x] Phase 12.3: attestation trust transparency + UV enforcement option — DONE 2026-12-08 (1.1.144).
 - [ ] Phase 12.3b: verify packed/tpm attestation CHAINS against pinned root CAs (fmt is reported, chain not yet validated) (packed/tpm fmt verification, UV enforcement where supported, device attestation for enterprise mode).

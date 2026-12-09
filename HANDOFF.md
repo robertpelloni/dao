@@ -805,3 +805,13 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - 12.3b: verify packed/tpm attestation CHAINS against pinned root CAs (fmt reported, chain unvalidated).
 - 12.2b React Native shell; extract enrollBiometricIfNeeded (IdentityView cc 83).
+
+---
+
+## Session: enrollBiometricIfNeeded Extraction — v1.1.145 (2026-12-08, cycle 38)
+### Shipped
+- Cleanup debt paid: Phase 12.0 enrollment ceremony extracted from IdentityView to frontend/src/utils/webauthnEnroll.ts (enrollBiometricIfNeeded + shared base64url wire helpers). Behavior identical (best-effort, never throws, same ceremony options/timeout race). The 12.2b React Native shell can reuse the wire sequence instead of copying it.
+
+### Next (carry)
+- 12.3b: verify packed/tpm attestation CHAINS against pinned root CAs (fmt reported, chain unvalidated).
+- 12.2b React Native shell prototype (expo-local-authentication bridge) — now has a clean wire-call module to plug into.

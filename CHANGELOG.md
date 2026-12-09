@@ -1,3 +1,12 @@
+## [1.1.145] - 2026-12-08
+
+### Changed — `enrollBiometricIfNeeded` extraction (cleanup debt paid)
+- The Phase 12.0 enrollment ceremony moved out of `IdentityView` into `frontend/src/utils/webauthnEnroll.ts` as `enrollBiometricIfNeeded(userId, userName)` — the page shrinks by ~45 lines of ceremony code that belonged to a capability, not a view (the complexity advisory on IdentityView was pointing at exactly this).
+- The module also owns the shared base64url wire helpers (`b64urlOf`/`bufOfB64url`) — one implementation instead of copy-pasted expressions, and the 12.2b React Native shell can now reuse the same wire sequence with its own ceremony bridge instead of drifting.
+- Behavior identical: best-effort enrollment (never throws; failures fall through to the labeled simulated assertion path), same ceremony options, same timeout race.
+
+### Verified
+- Full suite **240/240 green (45 suites)**. `vite build` green. Typecheck clean.
 ## [1.1.144] - 2026-12-08
 
 ### Added — Phase 12.3: attestation trust transparency + UV enforcement option
