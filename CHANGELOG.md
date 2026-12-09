@@ -1,3 +1,12 @@
+## [1.1.144] - 2026-12-08
+
+### Added — Phase 12.3: attestation trust transparency + UV enforcement option
+- **Trust metadata capture**: enrollment now persists what the authenticator actually PROVED — `fmt` (none/packed/tpm), `aaguid`, `userVerified`, device type, backup state — instead of discarding it. `GET /biometric-status` returns it as `trust`, and every verification disclosure states the ACTIVE posture (fmt + UV), replacing the hardcoded "UV is not enforced" promise.
+- **UV enforcement option**: `requireUV` (env `LIQUIDGOV_WEBAUTHN_REQUIRE_UV=1` or constructor arg) demands the user-VERIFICATION flag (biometric/PIN), not just user presence, on BOTH registration and assertion. Default stays the honest web posture; the choice is disclosed either way.
+- Security tests (2): UV enforcement rejects a UP-only ceremony with an explained reason and leaves nothing enrolled; trust metadata reports the fixture's real posture (`fmt:'none'`, `userVerified:false`) rather than a flattering story.
+
+### Verified
+- Full suite **240/240 green (45 suites)** — +2 tests. `vite build` green. Typecheck clean.
 ## [1.1.143] - 2026-12-08
 
 ### Added — signing-key management UI (closes the Phase 12.2 UI gap)

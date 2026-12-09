@@ -195,6 +195,38 @@ describe('Phase 12.0 real WebAuthn verification', () => {
     expect(result.disclosure).toContain('enrolled');
   });
 
+  test('Phase 12.3: attestation trust metadata is captured and reported honestly', async () => {
+    const { v } = makeVerifier();
+    const rc = v.issueChallenge('alice', 'create');
+    await v.registerCredential('alice', registrationFor(rc.challenge));
+    const trust = v.credentialTrust('alice');
+    // The fixture ceremony carries flags 0x41 (UP + AT) — no UV — so the
+    // metadata must say EXACTLY that, not a flattering story.
+    expect(trust).not.toBeNull();
+    expect(trust?.fmt).toBe('none');
+    expect(trust?.userVerified).toBe(false);
+    expect(trust?.backedUp).toBe(false);
+    // Unenrolled identities report nothing.
+    expect(v.credentialTrust('nobody')).toBeNull();
+    // The disclosure states the ACTIVE posture, not a hardcoded promise.
+    expect((await v.verify('alice', assertionFor(v.issueChallenge('alice', 'get').challenge))).disclosure)
+      .toContain('NOT enforced');
+  });
+
+  test('Phase 12.3: UV enforcement option rejects a UP-only ceremony with a clear reason', async () => {
+    // Positional ctor args: (now, credentials, requireUV). Passing undefined
+    // keeps the default in-memory store.
+    const v = new BiometricVerifier(() => 0, undefined, true);
+    const rc = v.issueChallenge('alice', 'create');
+    const result = await v.registerCredential('alice', registrationFor(rc.challenge));
+    expect(result.valid).toBe(false);
+    // The rejection must be EXPLAINED (our NEVER-THROWS contract), naming the
+    // verification failure — never a silent boolean.
+    expect(result.reason ?? '').toContain('verification');
+    // Nothing may be enrolled behind a failed ceremony.
+    expect(v.hasCredential('alice')).toBe(false);
+  });
+
   test('assertion on an enrolled credential: signature verified FOR REAL', async () => {
     const { v } = makeVerifier();
     const rc = v.issueChallenge('alice', 'create');

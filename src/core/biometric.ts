@@ -67,6 +67,18 @@ export interface StoredCredential {
   publicKey: Uint8Array<ArrayBuffer>; // exact element type simplewebauthn emits AND consumes (ArrayBufferLike would not narrow back)
   counter: number;        // signature counter — monotonic anti-cloning check
   transports?: string[] | undefined; // exactOptionalPropertyTypes: explicit undefined must be assignable
+  /**
+   * Phase 12.3 attestation-trust transparency: what the authenticator actually
+   * proved at enrollment. Surfaced in /biometric-status so the UI can state the
+   * REAL posture instead of a hardcoded promise.
+   */
+  attestation?: {
+    fmt?: string | undefined;      // 'none' | 'packed' | 'tpm' | ...
+    aaguid?: string | undefined;   // authenticator model GUID (zeros = generic platform)
+    userVerified: boolean;         // did the ceremony demand biometric/PIN?
+    deviceType?: string | undefined; // 'singleDevice' | 'multiDevice'
+    backedUp: boolean;             // passkey synced to a provider?
+  } | undefined;
 }
 
 /** Minimal injectable credential registry (in-memory default; tests inject fakes). */
@@ -103,7 +115,11 @@ const DISCLOSURE_SIMULATED =
 const DISCLOSURE_REAL =
   'FULL WebAuthn verification: challenge binding, ceremony type, TTL, single-use replay protection and the ' +
   'authenticator signature (verified against the enrolled public key via @simplewebauthn/server) are all REAL. ' +
-  'Attestation trust is fmt:none (standard web posture) and user verification (UV) is not enforced.';
+  'Attestation trust is fmt:none (standard web posture).';
+
+/** Posture sentence appended at every use — one source of truth for the UV story. */
+const uvPosture = (requireUV: boolean) =>
+  requireUV ? 'User verification (UV) WAS enforced.' : 'User verification (UV) was NOT enforced (web posture).';
 
 const CHALLENGE_TTL_MS = 2 * 60 * 1000; // WebAuthn ceremonies should be quick
 
@@ -122,7 +138,15 @@ export class BiometricVerifier {
 
   constructor(
     private now: () => number = () => Date.now(),
-    private credentials: CredentialStore = new MemoryCredentialStore()
+    private credentials: CredentialStore = new MemoryCredentialStore(),
+    /**
+     * Phase 12.3 UV-enforcement OPTION: when true, ceremonies must carry the
+     * user-VERIFICATION flag (biometric/PIN), not just user PRESENCE. Default
+     * stays the honest web posture (false) because platforms differ; a strict
+     * deployment sets LIQUIDGOV_WEBAUTHN_REQUIRE_UV=1 or passes true here.
+     * The active posture is DISCLOSED in every result — never a silent promise.
+     */
+    private requireUV: boolean = process.env.LIQUIDGOV_WEBAUTHN_REQUIRE_UV === '1'
   ) {}
 
   /**
@@ -174,11 +198,11 @@ export class BiometricVerifier {
         expectedChallenge: outstanding.challenge,
         expectedOrigin: EXPECTED_ORIGINS,
         expectedRPID: RP_ID,
-        // Documented posture (see threat model above): user PRESENCE (UP) is
-        // required by the library; user VERIFICATION (UV — biometric/PIN) is
-        // NOT enforced, matching most web deployments. simplewebauthn defaults
-        // this to true, which silently rejected our UP-only fixtures.
-        requireUserVerification: false
+        // Phase 12.3: UV is now an OPTION with disclosed posture (was a
+        // hardcoded false). simplewebauthn defaults this to true, which
+        // silently rejected our UP-only fixtures — the default below is set
+        // explicitly so the posture is never accidental.
+        requireUserVerification: this.requireUV
       });
     } catch (err: any) {
       return fail('Registration verification threw: ' + (err?.message ?? 'unknown error'));
@@ -187,20 +211,30 @@ export class BiometricVerifier {
       return fail('Registration response failed WebAuthn verification');
     }
 
-    const { credential } = verification.registrationInfo;
+    const info = verification.registrationInfo;
+    const { credential } = info;
     this.credentials.put({
       userId,
       credentialId: credential.id,
       publicKey: credential.publicKey,
       counter: credential.counter,
-      transports: (response.response as { transports?: string[] }).transports
+      transports: (response.response as { transports?: string[] }).transports,
+      // Phase 12.3: persist WHAT was proven, not just that something was.
+      attestation: {
+        fmt: info.fmt,
+        aaguid: info.aaguid,
+        userVerified: info.userVerified,
+        deviceType: info.credentialDeviceType,
+        backedUp: info.credentialBackedUp
+      }
     });
 
     // Burn the challenge only after success — same single-use discipline.
     outstanding.used = true;
     return {
       valid: true, signatureVerified: true, verificationPath: 'webauthn',
-      disclosure: 'Credential enrolled. Subsequent sign-ins verify the authenticator signature for real. ' + DISCLOSURE_REAL
+      disclosure: 'Credential enrolled. Subsequent sign-ins verify the authenticator signature for real. ' +
+        `Attestation fmt:${info.fmt ?? 'unknown'}; user verification (UV) ${this.requireUV ? 'WAS enforced' : 'was NOT enforced (web posture)'}.`
     };
   }
 
@@ -214,7 +248,9 @@ export class BiometricVerifier {
     const fail = (reason: string, simulated = true): BiometricVerifyResult => ({
       valid: false, reason, signatureVerified: false,
       verificationPath: simulated ? 'simulated' : 'webauthn',
-      disclosure: simulated ? DISCLOSURE_SIMULATED : DISCLOSURE_REAL
+      disclosure: simulated
+        ? DISCLOSURE_SIMULATED
+        : DISCLOSURE_REAL + ' ' + uvPosture(this.requireUV)
     });
 
     // Structural validation first — garbage must not reach the challenge map.
@@ -286,8 +322,8 @@ export class BiometricVerifier {
         expectedChallenge: outstanding.challenge,
         expectedOrigin: EXPECTED_ORIGINS,
         expectedRPID: RP_ID,
-        // Same posture as registration: UP enforced by the library, UV optional.
-        requireUserVerification: false,
+        // Phase 12.3: same disclosed UV posture as registration.
+        requireUserVerification: this.requireUV,
         // simplewebauthn v13 renamed the option block `authenticator` -> `credential`
         // (and credentialID/credentialPublicKey -> id/publicKey). The old names are
         // excess-property errors — caught by tsc here, not silently at runtime.
@@ -315,7 +351,22 @@ export class BiometricVerifier {
     this.credentials.updateCounter(attestation.credentialId, auth.authenticationInfo.newCounter);
 
     outstanding.used = true;
-    return { valid: true, signatureVerified: true, verificationPath: 'webauthn', disclosure: DISCLOSURE_REAL };
+    return {
+      valid: true, signatureVerified: true, verificationPath: 'webauthn',
+      disclosure: DISCLOSURE_REAL + ' ' + uvPosture(this.requireUV)
+    };
+  }
+
+  /**
+   * Phase 12.3: what the authenticator actually proved at enrollment —
+   * surfaced through /biometric-status so the UI can state the REAL posture.
+   * Returns null when no credential is enrolled.
+   */
+  credentialTrust(userId: string): StoredCredential['attestation'] | null {
+    for (const c of (this.credentials as MemoryCredentialStore)['map']?.values() ?? []) {
+      if (c.userId === userId) return c.attestation ?? null;
+    }
+    return null;
   }
 
   /** True when the user has at least one enrolled credential (UI hint for enroll-vs-sign). */

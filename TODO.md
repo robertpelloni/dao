@@ -41,4 +41,5 @@ grep — that is why it previously contained only grep noise.
 
 - [ ] Extract enrollBiometricIfNeeded() helper from IdentityView.handleVerifyBiometric (cc 21 after the Phase 12.0 enrollment flow).
 - [x] Dashboard card for signing-key management — DONE 2026-12-08 (1.1.143): SigningKeyCard with non-extractable WebCrypto Ed25519 device keys + GET status endpoint.
-- [ ] Phase 12.3: attestation trust upgrades (packed/tpm fmt verification, UV enforcement where supported, device attestation for enterprise mode).
+- [x] Phase 12.3: attestation trust transparency + UV enforcement option — DONE 2026-12-08 (1.1.144).
+- [ ] Phase 12.3b: verify packed/tpm attestation CHAINS against pinned root CAs (fmt is reported, chain not yet validated) (packed/tpm fmt verification, UV enforcement where supported, device attestation for enterprise mode).

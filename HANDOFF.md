@@ -789,3 +789,19 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - Phase 12.3 attestation trust upgrades; 12.2b React Native shell.
 - Still queued: extract enrollBiometricIfNeeded() (IdentityView cc 83).
+
+---
+
+## Session: Phase 12.3 Attestation Trust — v1.1.144 (2026-12-08, cycle 37)
+### Shipped
+- Attestation trust TRANSPARENCY: enrollment now persists what the authenticator actually proved (fmt, aaguid, userVerified, deviceType, backedUp) — /biometric-status returns it as `trust`, and every disclosure states the ACTIVE posture instead of a hardcoded promise.
+- UV enforcement OPTION: `requireUV` (env LIQUIDGOV_WEBAUTHN_REQUIRE_UV=1 or ctor arg) demands the UV flag on registration AND assertion; default stays honest web posture, disclosed either way.
+- 2 security tests (240/240 total): UP-only ceremony rejected under enforcement with explained reason + nothing enrolled; trust metadata reports the fixture's real posture, not a flattering story.
+
+### Lessons (this cycle)
+- A node -e script with a literal newline inside single quotes is a COMPILE error — the whole script silently does nothing. Check output before assuming partial success (VERSION.md had been written by the earlier command; CHANGELOG/package.json had not).
+- The core module's exported API is consumed by server.ts + tests; Knip flags such exports as unused — informational false positive.
+
+### Next (carry)
+- 12.3b: verify packed/tpm attestation CHAINS against pinned root CAs (fmt reported, chain unvalidated).
+- 12.2b React Native shell; extract enrollBiometricIfNeeded (IdentityView cc 83).

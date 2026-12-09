@@ -268,7 +268,12 @@ app.post('/identity/:id/biometric-register', async (req: Request, res: Response)
  * credential? The UI uses it to pick enroll-vs-sign without guessing.
  */
 app.get('/identity/:id/biometric-status', (req: Request, res: Response) => {
-  res.json({ registered: globalBiometricVerifier.hasCredential(s(req.params.id)) });
+  const userId = s(req.params.id);
+  res.json({
+    registered: globalBiometricVerifier.hasCredential(userId),
+    // Phase 12.3 attestation-trust transparency: what was actually proven.
+    trust: globalBiometricVerifier.credentialTrust(userId)
+  });
 });
 
 /**
