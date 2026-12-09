@@ -475,7 +475,7 @@ app.post('/proposals', (req: Request, res: Response) => {
 //  Notification bell (PARITY.md §3.2) — the Tally "never miss a proposal" ──
 // PoC in-memory registry (disclosed in src/core/notifications.ts): a restart
 // clears subscriptions + unseen state. The wire contract below is what the UI
-// is built against, so swapping in persistence later is invisible to clients.
+// is built against — persistence landed in 1.1.155 with zero contract change.
 app.get('/notifications/:userId', (req: Request, res: Response) => {
   // Express params are typed `string | string[] | undefined`; coerce explicitly
   // (a route param is always a single string here — this is the same guard the
@@ -485,7 +485,7 @@ app.get('/notifications/:userId', (req: Request, res: Response) => {
     userId,
     subscribed: globalNotifications.isSubscribed(userId),
     unseen: globalNotifications.unseen(userId),
-    persistence: 'in-memory (PoC) — restart clears subscriptions + unseen state'
+    persistence: 'sqlite (notification_state) — survives restart'
   });
 });
 

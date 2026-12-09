@@ -1,4 +1,16 @@
-## [1.1.154] - 2026-12-09
+## [1.1.155] - 2026-12-09
+
+### Added — notification persistence (bell state survives restart)
+- **`src/models/Store.ts`**: `notification_state` table (JSON blob per user, same shape as `identity_profiles`) + `getNotificationState`/`saveNotificationState`/`getAllNotificationStates`, with corrupt-blob resilience (bad rows degrade to a fresh bucket, never crash the bell).
+- **`src/core/notifications.ts`**: `NotificationRegistry` is now store-aware — state loads on construction, every mutation writes through (the identity_profiles pattern). The unit-test path stays pure in-memory (store arg optional). `globalNotifications` now backs onto `globalStore`.
+- **Honesty copy updated**: API `persistence` field and the bell panel now state the truth — "sqlite (notification_state) — survives restart" (the 1.1.154 in-memory PoC disclosure is retired).
+- Tests: `tests/notificationsPersistence.test.ts` (5) — full-restart survival (subscription + events), markSeen durability, durable opt-out, corrupt-row degradation, pure in-memory fallback.
+
+### Verified
+- Suite **264/264 (49 suites)**. Full `tsc --noEmit` clean (unfiltered). `vite build` green. Daemon restarted on the current build: `smoke-routes.sh` → **ALL ROUTES OK**.
+
+### Tooling note (settled)
+- pi-lens's deferred eslint runner cannot complete on this box (10s bound vs npx cold-start; runs "abandoned"), leaving stale prefer-const records on `tests/notifications.test.ts` that point at pre-rewrite coordinates. Authoritative checks disagree with them and each other no more: active LSP probe on the exact file = **confirmed clean**; `nowMs` and every `let` are structurally absent from the file (grep exit 1 ×2); direct eslint exit 0; jest green. Documents the stale-record class started in 1.1.153's HANDOFF entry.## [1.1.154] - 2026-12-09
 
 ### Added — notification bell + proposal subscriptions (PARITY.md §3.2)
 - **`src/core/notifications.ts`** — `NotificationRegistry`: opt-in subscriptions, `proposal.created` event fan-out, seen/unseen accounting. In-memory PoC (restart semantics disclosed in the module header and in every API response) — the wire contract is the durable part.

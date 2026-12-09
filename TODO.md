@@ -1,4 +1,4 @@
-- [ ] Notification registry persistence (events survive restart; wire contract is stable)
+- [x] Notification registry persistence — DONE 2026-12-09 (1.1.155): notification_state table, write-through registry, restart-survival proven in tests/notificationsPersistence.test.ts
 - [ ] smoke-routes.sh: verify daemon /version matches VERSION.md (catch stale-build masking automatically)
 ## Parity gaps (PARITY.md directive, 2026-12-09)
 - [x] Notification bell + proposal subscriptions (1.1.154)

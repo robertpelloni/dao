@@ -947,3 +947,17 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 
 ### Next
 - Notification persistence (queued in TODO), compare-delegates, safes map, multi-space merge, whitelabel toggle lock.
+
+---
+
+## Session: Notification Persistence — v1.1.155 (2026-12-09, cycle 48)
+### Shipped
+- notification_state table (Store.ts, JSON blob/user like identity_profiles) + get/save/getAll with corrupt-row resilience.
+- NotificationRegistry now store-aware: load-on-construct, write-through on every mutation (identity_profiles pattern). Unit path stays pure in-memory. globalNotifications backs onto globalStore.
+- Honesty copy updated (API + bell panel): "sqlite — survives restart". 5 restart-survival tests. 264/264 (49 suites), tsc clean, build green, ALL ROUTES OK on the restarted daemon.
+
+### Stale-record class (settled — do not reopen)
+pi-lens's deferred eslint runner cannot complete on this box (10s bound vs npx cold start; runs get "abandoned"). It leaves prefer-const records on tests/notifications.test.ts pointing at PRE-REWRITE coordinates ('nowMs' at L19/L57). Authoritative evidence, all on the same file: active LSP probe = "confirmed clean"; `nowMs` and every `let` structurally absent (grep exit 1 x2); direct eslint exit 0; jest green. The retirement condition ("a later write its check answers") is unreachable while the runner cannot answer. When this recurs, verify once with direct eslint + grep, then move on — settled question.
+
+### Next
+- Parity gaps: compare-delegates, safes map, multi-space merge, whitelabel toggle lock, useProposalFilters extraction.

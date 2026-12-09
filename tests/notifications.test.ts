@@ -14,6 +14,7 @@ import { NotificationRegistry } from '../src/core/notifications';
 describe('NotificationRegistry (proposal subscriptions)', () => {
   // prefer-const: nothing to flag — this file uses const holders only.
   test('not subscribed by default; opt-in via setSubscription', () => {
+    // Pure in-memory path (no store arg) — same semantics as 1.1.154.
     const reg = new NotificationRegistry();
     expect(reg.isSubscribed('alice')).toBe(false);
     reg.setSubscription('alice', true);

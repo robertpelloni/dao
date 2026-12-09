@@ -6,9 +6,9 @@
  * a "mark all seen" action, and the subscription toggle that gates the
  * server-side fan-out (see src/core/notifications.ts).
  *
- * HONESTY: the backing registry is an in-memory PoC (restart clears it) —
- * the panel says so rather than implying durable delivery. Wire contract is
- * the durable part; persistence swaps in invisibly later.
+ * HONESTY: bell state is persisted (sqlite `notification_state`, write-through
+ * since 1.1.155) — subscriptions and unseen state survive restarts, and the
+ * panel says so plainly.
  *
  * SELF-CONTAINED: fetches its own state (like SigningKeyCard) and refreshes
  * when the user switcher changes the identity in scope.
@@ -169,7 +169,7 @@ export function NotificationBell({ userId }: { userId: string }) {
           )}
 
           <div style={{ fontSize: 10, opacity: 0.55, marginTop: 8 }}>
-            In-memory PoC: a server restart clears subscriptions + unseen state.
+            Saved to your account — subscriptions and unseen state survive a server restart.
           </div>
         </div>
       )}
