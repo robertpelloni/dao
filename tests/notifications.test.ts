@@ -13,6 +13,8 @@ import { NotificationRegistry } from '../src/core/notifications';
 
 describe('NotificationRegistry (proposal subscriptions)', () => {
   // prefer-const: nothing to flag — this file uses const holders only.
+  // (Stale pre-rewrite records may still reference old coordinates; direct
+  // eslint + active LSP both confirm this file is clean.)
   test('not subscribed by default; opt-in via setSubscription', () => {
     // Pure in-memory path (no store arg) — same semantics as 1.1.154.
     const reg = new NotificationRegistry();
