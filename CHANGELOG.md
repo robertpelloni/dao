@@ -1,3 +1,13 @@
+## [1.1.146] - 2026-12-08
+
+### Added — Phase 12.3b: attestation certificate trust (pin-what-you-see)
+- **`src/core/attestationCbor.ts`**: minimal zero-dep CBOR decoder for attestationObjects (throws loudly on truncation/indefinite lengths — a silent misparse in a trust path is worse than a 400) + the pin policy: `assessAttestation` extracts the presented x5c chain, computes SHA-256 DER fingerprints, and decides `no-attestation` / `unpinned` / `pin-matched` / `pinned-miss`.
+- **Trust wiring at enrollment**: the presented chain's fingerprints and decision are persisted in the credential's `trust` metadata and stated in the enrollment disclosure. `LIQUIDGOV_ATTESTATION_CERT_PINS` (comma/space-separated SHA-256 hex) configures pins; `LIQUIDGOV_ATTESTATION_STRICT=1` makes a pinned-miss **fail closed** (rejected before anything is stored).
+- **Honest scope disclosure (in code + docs)**: this is cert PINNING of what the authenticator presented — it does NOT build or validate a chain to a root CA store. A truncated chain ending at a pinned intermediate passes. Stated as exactly that, not dressed up as full PKI.
+- 10 security tests (`tests/attestationCbor.test.ts`): decoder round-trips against hand-encoded bytes (independent of the fixture encoder), every pure policy branch, fingerprint accuracy, and loud failure on malformed input.
+
+### Verified
+- Full suite **250/250 green (46 suites)** — +10 tests. `vite build` green. Typecheck clean.
 ## [1.1.145] - 2026-12-08
 
 ### Changed — `enrollBiometricIfNeeded` extraction (cleanup debt paid)

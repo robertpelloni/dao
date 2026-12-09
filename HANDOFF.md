@@ -815,3 +815,20 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (carry)
 - 12.3b: verify packed/tpm attestation CHAINS against pinned root CAs (fmt reported, chain unvalidated).
 - 12.2b React Native shell prototype (expo-local-authentication bridge) — now has a clean wire-call module to plug into.
+
+---
+
+## Session: Phase 12.3b Attestation Cert Trust — v1.1.146 (2026-12-08, cycle 39)
+### Shipped
+- src/core/attestationCbor.ts: minimal zero-dep CBOR decoder for attestationObjects + pin-what-you-see trust policy (assessAttestation: extractX5c -> sha256 DER fingerprints -> no-attestation/unpinned/pin-matched/pinned-miss).
+- Enrollment wiring: presented chain fingerprints + decision persisted in trust metadata and disclosed; LIQUIDGOV_ATTESTATION_CERT_PINS configures pins, LIQUIDGOV_ATTESTATION_STRICT=1 fails CLOSED on pinned-miss (before anything is stored).
+- HONEST SCOPE (documented in code + docs): cert pinning of presented certs — NOT chain-to-root-store validation; a truncated chain ending at a pinned intermediate passes.
+- 10 security tests (250/250 total, 46 suites): decoder round-trips on hand-encoded bytes (independent of the fixture encoder), every policy branch, fingerprint accuracy, loud failure on malformed/indefinite-length CBOR.
+
+### Lessons (this cycle)
+- Hand-encoded CBOR fixtures: the map HEADER count must match the pairs — a2 with 3 pairs silently ate authData and only one test failed (the rest passed by luck). The independent fixture (not sharing the encoder) is what caught it.
+- pi-lens delta flags unused ctor params/imports while wiring is half-done across two edits — wire the consumer in the same turn to avoid the transient blocker.
+
+### Next (carry)
+- 12.3c: signed packed-x5c ceremony fixture through strict mode (generated cert chain + ES256 attestation sig), then optionally real chain-to-root validation.
+- 12.2b React Native shell (expo-local-authentication bridge) — webauthnEnroll.ts wire module ready.

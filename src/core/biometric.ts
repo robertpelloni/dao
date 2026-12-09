@@ -44,6 +44,8 @@ import {
   verifyAuthenticationResponse
 } from '@simplewebauthn/server';
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from '@simplewebauthn/server';
+// Phase 12.3b: pin-what-you-see attestation trust over the presented x5c chain.
+import { assessAttestation, type AttestationCertInfo, type AttestationTrust } from './attestationCbor.js';
 
 export interface BiometricChallenge {
   challenge: string;   // base64url nonce the client must echo
@@ -78,6 +80,10 @@ export interface StoredCredential {
     userVerified: boolean;         // did the ceremony demand biometric/PIN?
     deviceType?: string | undefined; // 'singleDevice' | 'multiDevice'
     backedUp: boolean;             // passkey synced to a provider?
+    /** Phase 12.3b: presented attestation certs (pin identity = sha256 of DER). */
+    certs?: AttestationCertInfo[] | undefined;
+    /** Phase 12.3b: what the pin policy decided at enrollment. */
+    trustDecision?: AttestationTrust['decision'] | undefined;
   } | undefined;
 }
 
@@ -146,7 +152,24 @@ export class BiometricVerifier {
      * deployment sets LIQUIDGOV_WEBAUTHN_REQUIRE_UV=1 or passes true here.
      * The active posture is DISCLOSED in every result — never a silent promise.
      */
-    private requireUV: boolean = process.env.LIQUIDGOV_WEBAUTHN_REQUIRE_UV === '1'
+    private requireUV: boolean = process.env.LIQUIDGOV_WEBAUTHN_REQUIRE_UV === '1',
+    /**
+     * Phase 12.3b pin-what-you-see trust: SHA-256 fingerprints (lowercase hex,
+     * of the cert DER) the presented attestation chain is checked against.
+     * Seeded from LIQUIDGOV_ATTESTATION_CERT_PINS (comma/space separated).
+     * Empty set = report-only ('unpinned', disclosed). See attestationCbor.ts
+     * for exactly what this does and does NOT prove.
+     */
+    private attestationPins: Set<string> = new Set(
+      (process.env.LIQUIDGOV_ATTESTATION_CERT_PINS ?? '')
+        .split(/[\s,]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
+    ),
+    /**
+     * Phase 12.3b strict mode (LIQUIDGOV_ATTESTATION_STRICT=1): a presented
+     * chain with NO pinned certificate is REJECTED at enrollment instead of
+     * merely disclosed. Only meaningful when pins are configured.
+     */
+    private requireAttestationTrust: boolean = process.env.LIQUIDGOV_ATTESTATION_STRICT === '1'
   ) {}
 
   /**
@@ -213,6 +236,16 @@ export class BiometricVerifier {
 
     const info = verification.registrationInfo;
     const { credential } = info;
+
+    // Phase 12.3b: pin-what-you-see trust over the presented x5c chain
+    // (reports 'no-attestation' honestly when fmt:'none' presents no chain).
+    const trust = assessAttestation(info.attestationObject, this.attestationPins);
+    if (trust.decision === 'pinned-miss' && this.requireAttestationTrust) {
+      // Fail CLOSED before anything is stored: in strict mode an unpinned
+      // attestation chain is a rejection, not a footnote.
+      return fail('Attestation chain rejected: no presented certificate matches a configured pin');
+    }
+
     this.credentials.put({
       userId,
       credentialId: credential.id,
@@ -225,7 +258,9 @@ export class BiometricVerifier {
         aaguid: info.aaguid,
         userVerified: info.userVerified,
         deviceType: info.credentialDeviceType,
-        backedUp: info.credentialBackedUp
+        backedUp: info.credentialBackedUp,
+        certs: trust.certs,
+        trustDecision: trust.decision
       }
     });
 
@@ -234,7 +269,8 @@ export class BiometricVerifier {
     return {
       valid: true, signatureVerified: true, verificationPath: 'webauthn',
       disclosure: 'Credential enrolled. Subsequent sign-ins verify the authenticator signature for real. ' +
-        `Attestation fmt:${info.fmt ?? 'unknown'}; user verification (UV) ${this.requireUV ? 'WAS enforced' : 'was NOT enforced (web posture)'}.`
+        `Attestation fmt:${info.fmt ?? 'unknown'}; user verification (UV) ${this.requireUV ? 'WAS enforced' : 'was NOT enforced (web posture)'}.` +
+        ` ${trust.disclosure}`
     };
   }
 
