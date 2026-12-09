@@ -643,3 +643,22 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Phase 10 backlog: mobile/biometric ZKP polish, cross-chain treasury routing, ZKP circuit optimization.
 - Tier-3 warmth: consider Chainlink BTC/USD TWAP pair + more pools as needed.
+
+---
+
+## Session: Dashboard Audit + Tooling Hardening — v1.1.136 (2026-12-08, cycle 29)
+### Shipped
+- **Headless dashboard audit** (self-launched Edge on 9223, CDP tooling): all 8 major views click through CLEAN (zero console errors / uncaught exceptions / failed XHR). The dashboard speaks axios/XHR — fetch-only hooks audit nothing; instrument XMLHttpRequest.prototype.send.
+- **cdp-eval.mjs hardened**: CDP_PORT env (was hardcoded 9222 — unattachable when the user instance is absent) + Page.javascriptDialogOpening auto-dismiss guard.
+- **logRotation moved** scripts/tray.ts -> src/utils/logRotation.ts: killed the recurring phantom TS2307 (tests->scripts imports don't resolve in every analysis context even when project tsc is clean). Rule: tested helpers live in src/, CLI consumes them.
+
+### Findings (documented in TODO)
+- Dashboard action buttons use blocking confirm() dialogs: fine for humans, STALLS headless automation (two live hangs; the dialog guard mitigates the tooling side). Candidate refactor: inline confirmation UI (better UX anyway).
+- Navigation inside a cdp-eval expression destroys its own context (-32000 "Inspected target navigated") — navigate in one call, install hooks in the next.
+
+### NOT done this cycle (carry forward)
+- jest open-handle fix for isolated ZKP runs (snarkjs/undici keep-alive) — top of next cycle's list.
+
+### Traps reinforced
+- Two sequential hook installers can orphan references (second reset window.__audit while XHR hook closed over the first) — one combined installer per page load.
+- Killing self-launched browsers: identify by unique --user-data-dir marker in the CommandLine (my processes only).
