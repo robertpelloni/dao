@@ -1,3 +1,12 @@
+## [1.1.152] - 2026-12-09
+
+### Added — proposal-page niceties: provenance, sentiment, deadline (PARITY.md §3.3)
+- **Proposer line** in the proposal header ("Proposed by @id") — the research's "who proposed it", placed before the decision.
+- **Sentiment rows** (For / Against totals) in the status block — the model already carried `votesFor`/`votesAgainst`; they were invisible until now.
+- **Voting countdown** ("Xd Yh left", or "Ended") backed by a new `votingEndsAt?: number` on the Proposal model — set on creation with a documented **7-day default window** (overridable per proposal). Proposals without a window show "—" with an honest tooltip ("No voting window is configured"), never an invented deadline.
+
+### Verified
+- Full suite **254/254 green (47 suites)**. `vite build` green. Typecheck clean.
 ## [1.1.151] - 2026-12-09
 
 ### Changed — Parity layout pass 3: the proposal decision screen (PARITY.md §3.3)

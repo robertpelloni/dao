@@ -458,6 +458,9 @@ app.post('/proposals', (req: Request, res: Response) => {
     tokenSymbol: data.tokenSymbol || 'USD',
     votesFor: 0,
     votesAgainst: 0,
+    // Parity countdown (PARITY.md §3.3): a voting deadline powers "Xd Yh
+    // left". 7-day default window; a caller may set an explicit one.
+    votingEndsAt: typeof data.votingEndsAt === 'number' ? data.votingEndsAt : Date.now() + 7 * 24 * 60 * 60 * 1000,
     executionPayload: data.executionPayload || '{}'
   };
   globalStore.addProposal(proposal);

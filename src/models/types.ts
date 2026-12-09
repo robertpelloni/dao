@@ -69,6 +69,13 @@ export interface Proposal {
   tokenSymbol: string;
   votesFor: number;
   votesAgainst: number;
+  /**
+   * Voting deadline (epoch ms) — powers the parity countdown ("Xd Yh left",
+   * PARITY.md §3.3). Optional: older proposals may lack it and the UI states
+   * the window is unconfigured rather than inventing a deadline. Set on
+   * creation (7-day default window, overridable per proposal).
+   */
+  votingEndsAt?: number;
   impactScore?: number; // Calculated by AI/Heuristics
   executionPayload: string; // JSON or script hash
   syncMetadata?: SyncMetadata;

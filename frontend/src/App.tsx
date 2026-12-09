@@ -193,6 +193,9 @@ function App() {
                        </span>
                        <h2 className="text-2xl md:text-4xl font-black text-slate-800 tracking-tight">{selectedProposal.title}</h2>
                        <p className="text-lg md:text-xl text-slate-500 mt-4 leading-relaxed font-medium">{selectedProposal.abstract}</p>
+                       {/* Parity (PARITY.md §3.3): "who proposed it" — provenance
+                           comes before the decision. */}
+                       <p className="text-sm text-slate-400 mt-3">Proposed by <span className="font-bold text-slate-600">@{selectedProposal.proposerId}</span></p>
                     </header>
 
                     {/* Pass 3 (PARITY.md §3.3): the informed-consent order —
@@ -226,7 +229,7 @@ function App() {
                            Project Milestones
                         </div>
                         <span className="text-sm font-black text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
-                          {selectedProposal.milestones.filter((m: Milestone) => m.isCompleted).length} / {selectedProposal.milestones.length} Done
+                          {selectedProposal.milestones.filter((m) => m.isCompleted).length} / {selectedProposal.milestones.length} Done
                         </span>
                       </h3>
                       <div className="space-y-4">
@@ -258,6 +261,38 @@ function App() {
                           <div className="text-2xl font-black mb-6 flex items-center gap-2">
                              {selectedProposal.status}
                              <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                          </div>
+                          {/* Parity (PARITY.md §3.3): current sentiment + deadline —
+                              the research's "what's the sentiment / how long is left",
+                              visible BEFORE the vote controls below. */}
+                          <div className="flex gap-6 mb-6 text-sm">
+                            <div>
+                              <p className="text-2xl font-black text-green-400">{selectedProposal.votesFor.toLocaleString()}</p>
+                              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">For</p>
+                            </div>
+                            <div>
+                              <p className="text-2xl font-black text-red-400">{selectedProposal.votesAgainst.toLocaleString()}</p>
+                              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Against</p>
+                            </div>
+                            <div>
+                              <p className="text-2xl font-black text-blue-400">
+                                {selectedProposal.votingEndsAt
+                                  ? (() => {
+                                      const ms = selectedProposal.votingEndsAt - Date.now();
+                                      if (ms <= 0) return 'Ended';
+                                      const d = Math.floor(ms / 86_400_000);
+                                      const h = Math.floor((ms % 86_400_000) / 3_600_000);
+                                      return `${d}d ${h}h`;
+                                    })()
+                                  : '—'}
+                              </p>
+                              <p
+                                className="text-[10px] font-black uppercase tracking-widest text-slate-400"
+                                title={selectedProposal.votingEndsAt ? 'Voting deadline for this proposal.' : 'No voting window is configured for this proposal.'}
+                              >
+                                Time left
+                              </p>
+                            </div>
                           </div>
                           <div className="space-y-3">
                              <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400">

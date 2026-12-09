@@ -9,7 +9,7 @@
 - [x] Parity layout pass 2: Snapshot-style proposal filters — DONE 2026-12-09 (1.1.150): status dropdown + label chips + 300ms debounced search, composing filters, explicit empty state.
 - [ ] Extract useProposalFilters hook (ProposalList cc advisory)
 - [x] Parity layout pass 3: proposal decision screen — DONE 2026-12-09 (1.1.151): effects block (what changes if it passes), specs behind a fold, status+results first, vote controls LAST.
-- [ ] Proposal detail niceties: proposer line + explicit countdown timer (deadline in days/hours)
+- [x] Proposal detail niceties: DONE 2026-12-09 (1.1.152): proposer line + For/Against sentiment + votingEndsAt countdown (7-day default window on creation, honest when unconfigured)
 
 # TODO
 

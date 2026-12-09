@@ -900,3 +900,19 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next
 - Parity gaps: notification bell, compare-delegates, safes map, multi-space merge, whitelabel toggle lock; proposal detail niceties (proposer line + countdown timer).
 - useProposalFilters hook extraction (advisory debt).
+
+---
+
+## Session: Proposal-Page Niceties — v1.1.152 (2026-12-09, cycle 45)
+### Shipped
+- Proposer line ("Proposed by @id") in the proposal header (provenance before decision).
+- For/Against sentiment rows in the status block (votesFor/votesAgainst existed in the model but were invisible).
+- Voting countdown ("Xd Yh left" / "Ended") via NEW `votingEndsAt?: number` on Proposal — set on creation with a documented 7-day default window (overridable); proposals without a window show "—" with an honest tooltip, never an invented deadline.
+
+### Notes
+- pi-lens delta findings on `Milestone`/`votingEndsAt` were stale-coordinate/usage-lag reports: the fixes landed in the same cycle (annotation removed; field wired write+read). Verify by grep + type verdict before chasing.
+- Knip keeps flagging `gracefulShutdown` (server.ts) as unused export — it is the loopback admin shutdown entry; informational.
+
+### Next
+- Notification bell + proposal subscriptions (Tally pattern) — the remaining headline gap.
+- Then: compare-delegates, safes map, multi-space merge, whitelabel toggle lock, useProposalFilters hook.
