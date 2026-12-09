@@ -8,7 +8,8 @@
 - [x] Parity layout pass 1: Tally-pattern Home (stat boxes + recent proposals + Rising Delegates + participation) — DONE 2026-12-09 (1.1.149)
 - [x] Parity layout pass 2: Snapshot-style proposal filters — DONE 2026-12-09 (1.1.150): status dropdown + label chips + 300ms debounced search, composing filters, explicit empty state.
 - [ ] Extract useProposalFilters hook (ProposalList cc advisory)
-- [ ] Parity layout pass 3: proposal page semantics (summary first, effects, countdown vs quorum, vote last)
+- [x] Parity layout pass 3: proposal decision screen — DONE 2026-12-09 (1.1.151): effects block (what changes if it passes), specs behind a fold, status+results first, vote controls LAST.
+- [ ] Proposal detail niceties: proposer line + explicit countdown timer (deadline in days/hours)
 
 # TODO
 

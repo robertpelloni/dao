@@ -1,3 +1,16 @@
+## [1.1.151] - 2026-12-09
+
+### Changed — Parity layout pass 3: the proposal decision screen (PARITY.md §3.3)
+Reordered to the informed-consent pattern the governance-UX research prescribes — **a member reads before they click**:
+1. Title + summary first (already the case), now followed by a new **"What Changes If It Passes"** block — the effects in words (budget released per milestones, managing committee, current funding vs goal);
+2. The raw **specifications moved behind a "Show full specifications" fold** (members shouldn't need to read source text to decide);
+3. **Status + results first** in the side column (status badge, funding vs goal — our quorum analogue);
+4. **Vote controls LAST** — ActionPanel moved below the status block.
+
+Also removed a stale `Milestone` type annotation in App.tsx (redundant against the existing import; LSP had flagged it as a UMD-global reference).
+
+### Verified
+- Full suite **254/254 green (47 suites)**. `vite build` green. Typecheck clean.
 ## [1.1.150] - 2026-12-09
 
 ### Added — Parity layout pass 2: Snapshot-style proposal filters (PARITY.md §3.2)

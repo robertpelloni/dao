@@ -889,3 +889,14 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 ### Next (parity layout passes, TODO.md)
 - Pass 3: proposal page semantics (summary first, effects-if-passed, status + countdown vs quorum, vote controls LAST per informed-consent pattern).
 - Then gaps: notification bell, compare-delegates, safes map, calldata fold-down, multi-space merge.
+
+---
+
+## Session: Parity Layout Pass 3 (Proposal Decision Screen) — v1.1.151 (2026-12-09, cycle 44)
+### Shipped
+- Proposal detail view reordered to the informed-consent pattern (PARITY.md §3.3): title+summary -> NEW "What Changes If It Passes" effects block (budget/milestones/committee/funding-vs-goal in words) -> full specs behind a "Show full specifications" <details> fold -> side column status+results FIRST -> vote controls (ActionPanel) LAST. Member reads before they click.
+- Removed a redundant `Milestone` annotation in App.tsx (LSP had flagged it as a UMD-global ref; the import at L20 was always there — stale analysis).
+
+### Next
+- Parity gaps: notification bell, compare-delegates, safes map, multi-space merge, whitelabel toggle lock; proposal detail niceties (proposer line + countdown timer).
+- useProposalFilters hook extraction (advisory debt).

@@ -195,14 +195,28 @@ function App() {
                        <p className="text-lg md:text-xl text-slate-500 mt-4 leading-relaxed font-medium">{selectedProposal.abstract}</p>
                     </header>
 
+                    {/* Pass 3 (PARITY.md §3.3): the informed-consent order —
+                        FIRST "what changes if it passes" in words, THEN the
+                        raw specifications behind a fold (members shouldn't
+                        need to read source text to make a decision). */}
                     <section className="bg-white border rounded-3xl p-6 md:p-8 shadow-sm">
                       <h3 className="text-lg font-black text-slate-800 mb-4 border-b pb-4 flex items-center gap-2">
                          <FileText className="text-blue-500" size={20} />
-                         Detailed Specifications
+                         What Changes If It Passes
                       </h3>
-                      <div className="prose prose-slate max-w-none text-slate-600 font-medium">
-                        {selectedProposal.detailedSpecs}
-                      </div>
+                      <ul className="space-y-2 text-slate-600 font-medium">
+                        <li>• Budget released: <span className="font-black text-slate-800">${selectedProposal.totalTargetBudget.toLocaleString()} {selectedProposal.tokenSymbol || 'USD'}</span> across {selectedProposal.milestones.length} milestone(s)</li>
+                        <li>• Managed by: <span className="font-black text-slate-800">{selectedProposal.committeeId}</span></li>
+                        <li>• Current funding: <span className="font-black text-slate-800">${selectedProposal.currentFunding.toLocaleString()}</span> ({Math.round((selectedProposal.currentFunding / (selectedProposal.totalTargetBudget || 1)) * 100)}% of goal)</li>
+                      </ul>
+                      <details className="mt-6 group">
+                        <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-blue-600 hover:text-blue-500">
+                          Show full specifications
+                        </summary>
+                        <div className="prose prose-slate max-w-none text-slate-600 font-medium mt-4">
+                          {selectedProposal.detailedSpecs}
+                        </div>
+                      </details>
                     </section>
 
                     <section className="bg-white border rounded-3xl p-6 md:p-8 shadow-sm">
@@ -216,7 +230,7 @@ function App() {
                         </span>
                       </h3>
                       <div className="space-y-4">
-                        {selectedProposal.milestones.map((m: Milestone, idx: number) => (
+                        {selectedProposal.milestones.map((m, idx: number) => (
                           <div key={m.id} className="flex items-center gap-4 p-4 rounded-2xl border bg-gray-50/50">
                             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black ${m.isCompleted ? 'bg-green-500 text-white' : 'bg-white border-2 text-gray-400'}`}>
                               {m.isCompleted ? '✓' : idx + 1}
@@ -235,9 +249,9 @@ function App() {
                   </div>
 
                   <div className="col-span-1">
-                    <ActionPanel proposal={selectedProposal} user={user} isVerified={isVerified} onAction={refresh} />
-
-                    <div className="mt-8 bg-slate-900 text-white rounded-3xl p-8 shadow-2xl relative overflow-hidden group">
+                    {/* Informed consent (PARITY.md §3.3): status + results FIRST,
+                        vote controls LAST — a member reads before they click. */}
+                    <div className="bg-slate-900 text-white rounded-3xl p-8 shadow-2xl relative overflow-hidden group">
                        <Globe className="absolute -right-8 -bottom-8 text-blue-500/10 group-hover:scale-110 transition-transform duration-700" size={200} />
                        <div className="relative z-10">
                           <h4 className="font-black uppercase text-[10px] tracking-[0.2em] text-blue-400 mb-2">Proposal Status</h4>
@@ -261,6 +275,7 @@ function App() {
                           </div>
                        </div>
                     </div>
+                    <ActionPanel proposal={selectedProposal} user={user} isVerified={isVerified} onAction={refresh} />
                   </div>
                 </div>
               </div>
