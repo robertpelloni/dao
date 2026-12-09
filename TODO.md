@@ -5,7 +5,9 @@
 - [ ] Proposal raw-calldata fold-down ("show details")
 - [ ] Multi-space proposal merge + space dropdown (Snapshot pattern)
 - [ ] Whitelabel config: lock Power toggle per deployment
-- [ ] Parity layout pass: Home stat boxes + Rising Delegates (Tally pattern)
+- [x] Parity layout pass 1: Tally-pattern Home (stat boxes + recent proposals + Rising Delegates + participation) — DONE 2026-12-09 (1.1.149)
+- [ ] Parity layout pass 2: Snapshot-style proposal list (status dropdown + label chips + debounced search)
+- [ ] Parity layout pass 3: proposal page semantics (summary first, effects, countdown vs quorum, vote last)
 
 # TODO
 

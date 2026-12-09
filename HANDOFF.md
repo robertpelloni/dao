@@ -864,3 +864,15 @@ Also learned: Windows `process.kill(pid,'SIGTERM')` is unconditional TerminatePr
 
 ### Notes
 - Competitive grounding came from live research (Tally docs + video transcript, Snapshot source, Boardroom blog, DAO-governance UX study) — the four canonical proposal-page questions and the 8 lifecycle states are quoted in PARITY.md §3.3.
+
+---
+
+## Session: Parity Layout Pass 1 (Tally-pattern Home) — v1.1.149 (2026-12-09, cycle 42)
+### Shipped
+- ParityHome.tsx mounted in overview-section (visible in BOTH modes; power telemetry sits below it): Tally's signature home — 3 clickable stat boxes (Treasury/Members/Proposals -> section anchors), recent proposals (8 status-chipped rows + View all), Rising Delegates (top-4 by voiceCredits; rich-get-richer caveat documented per the delegation research), Participation (CycleTrends).
+- Honest labeling: treasury stat = token-unit totals; fiat/oracle valuations stay POWER-only.
+
+### Next (parity layout passes, TODO.md)
+- Pass 2: Snapshot-style proposal list (status dropdown + label chips + debounced search).
+- Pass 3: proposal page semantics (summary first, effects if passed, status+countdown vs quorum, vote controls LAST per the informed-consent pattern).
+- Then gaps: notification bell, compare-delegates, safes map, calldata fold-down.

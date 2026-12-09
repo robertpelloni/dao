@@ -15,6 +15,7 @@ import { BridgePanel } from './components/BridgePanel.js'
 import { JuryPanel } from './components/JuryPanel.js'
 import { PwaStatus } from './components/PwaStatus.js'
 import { PowerOnly, ModeToggle } from './displayMode.js'
+import { ParityHome } from './components/ParityHome.js'
 import { useDashboard } from './hooks/useDashboard.js'
 import { Milestone } from '../../src/models/types.js'
 
@@ -289,6 +290,16 @@ function App() {
                 ) : (
                   <div className="space-y-16">
                      <section id="overview-section" className="scroll-mt-24">
+                       {/* Parity layout pass 1 (PARITY.md §3.1): the Tally-pattern
+                           Home — stat boxes / recent proposals / rising delegates /
+                           participation. Visible in BOTH modes; power mode adds the
+                           ops telemetry below it. */}
+                       <ParityHome
+                         proposals={proposals}
+                         allUsers={allUsers}
+                         treasuryBalances={treasuryBalances}
+                         onSelectProposal={setSelectedProposalId}
+                       />
                        {/* Ops telemetry — POWER-only (competitors show governance stats,
                            not daemon/route diagnostics; PARITY.md §3.1) */}
                        <PowerOnly><HealthDashboard proposals={proposals} committees={committees} allUsers={allUsers} treasuryBalances={treasuryBalances} currentCycle={currentCycle} onAction={refresh} /></PowerOnly>

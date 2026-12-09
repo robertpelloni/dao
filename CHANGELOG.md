@@ -1,3 +1,16 @@
+## [1.1.149] - 2026-12-09
+
+### Added — Parity layout pass 1: Tally-pattern Home (PARITY.md §3.1)
+- **`ParityHome`** component: the competitor-familiar home surface, in Tally's element order —
+  1. **Three clickable stat boxes** (Treasury total, Members, Proposals) that navigate to their sections, exactly the signature Tally pattern;
+  2. **Recent proposals** — 8 status-chipped rows (color-coded lifecycle badges) + "View all";
+  3. **Rising delegates** — top-4 member cards by voting power (with the documented rich-get-richer caveat from the delegation research; activity-sorted alternatives tracked as a parity gap);
+  4. **Participation** — the CycleTrends governance-health chart (all three competitors surface participation on Home).
+- Visible in **both** modes (it is the competitor-equivalent surface); power mode keeps the ops telemetry (HealthDashboard) below it rather than replacing it.
+- Honest stat labeling: the treasury figure is token-unit totals across matching pools — fiat valuation is a POWER surface (oracle-fed) and stays behind the switch.
+
+### Verified
+- Full suite **254/254 green (47 suites)**. `vite build` green. Typecheck clean.
 ## [1.1.148] - 2026-12-09
 
 ### Added — Parity/Power display-mode architecture (PARITY.md directive)
