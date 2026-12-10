@@ -976,3 +976,15 @@ pi-lens's deferred eslint runner cannot complete on this box (10s bound vs npx c
 
 ### Next
 - Linked-Safes map, multi-space merge, whitelabel toggle lock, useProposalFilters extraction, notification event kinds (milestone/jury).
+
+---
+
+## Session: Execution Calldata Fold — v1.1.157 (2026-12-09, cycle 50)
+### Shipped
+- frontend/src/utils/executionPayload.ts (conservative parser: empty/json/raw + calldataSelector that only claims selectors from plausible hex), ExecutionPayloadFold.tsx mounted under the specs fold on the decision screen. executionPayload was stored on every proposal but shown NOWHERE — now voters see what runs if it passes (PARITY.md 3.3). Honest simulation disclosure under the fold. Frontend-only change (src/ untouched). 269/269, root+frontend tsc clean, build green.
+
+### Notes
+- The pi-lens tests/notifications.test.ts prefer-const records remain the settled stale-runner class (marked false-positive x2; "already reported, not new" in every echo). Do not chase.
+
+### Next
+- Linked-Safes map, multi-space merge, whitelabel toggle lock, useProposalFilters extraction, notification event kinds (milestone/jury).

@@ -10,7 +10,7 @@
 - [x] Notification bell + proposal subscriptions (1.1.154)
 - [x] Compare delegates (1.1.156)
 - [ ] Linked safes / custody map on treasury
-- [ ] Proposal raw-calldata fold-down ("show details")
+- [x] Proposal raw-calldata fold (1.1.157)
 - [ ] Multi-space proposal merge + space dropdown (Snapshot pattern)
 - [ ] Whitelabel config: lock Power toggle per deployment
 - [x] Parity layout pass 1: Tally-pattern Home (stat boxes + recent proposals + Rising Delegates + participation) — DONE 2026-12-09 (1.1.149)

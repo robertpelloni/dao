@@ -1,4 +1,12 @@
-## [1.1.156] - 2026-12-09
+## [1.1.157] - 2026-12-09
+
+### Added — execution calldata fold ("show details", PARITY.md §3.3 informed-consent)
+- **`frontend/src/utils/executionPayload.ts`** — conservative parser: `empty` (payload absent/`{}`, says so plainly), `json` (recognized call fields — target/to/value/calldata/signature/selector — read as a transaction breakdown, then every remaining key so nothing is hidden), `raw` (non-JSON payloads shown untouched). `calldataSelector()` extracts the 4-byte function selector only from plausible hex — never guesses.
+- **`frontend/src/components/ExecutionPayloadFold.tsx`** — the fold under "Show full specifications" on the proposal decision screen. Voters can now see exactly what runs if a proposal passes (the stored `executionPayload` — previously stored on every proposal but displayed nowhere). Honest note under the fold: execution is SIMULATED until chain contracts deploy; the payload is the real stored artifact.
+- Empty state is truthful: "No execution payload is attached — passing it moves funds through the treasury milestone workflow only."
+
+### Verified
+- Suite **269/269 (50 suites)**. Root AND frontend `tsc --noEmit` clean. `vite build` green. (Frontend-only change — `src/` untouched.)## [1.1.156] - 2026-12-09
 
 ### Added — delegate comparison (PARITY.md — Tally's "Compare")
 - **`src/core/delegation.ts`**: `compareDelegates()` — side-by-side stats per delegate on a subject: own power (subject-scoped; 0 if they delegated the subject away), delegated power, total, delegator count, reputation spread (activity proxy). `MAX_COMPARE_DELEGATES = 5` enforced server-side so the API cannot fan out unbounded work; unknown ids are reported in `missing`, never silently dropped.

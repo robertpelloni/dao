@@ -17,6 +17,7 @@ import { PwaStatus } from './components/PwaStatus.js'
 import { PowerOnly, ModeToggle } from './displayMode.js'
 import { ParityHome } from './components/ParityHome.js'
 import { NotificationBell } from './components/NotificationBell.js'
+import { ExecutionPayloadFold } from './components/ExecutionPayloadFold.js'
 import { useDashboard } from './hooks/useDashboard.js'
 
 function App() {
@@ -223,6 +224,9 @@ function App() {
                           {selectedProposal.detailedSpecs}
                         </div>
                       </details>
+                      {/* Calldata fold (PARITY.md §3.3): what RUNS if this passes —
+                          its own fold below the prose specs, honest empty state. */}
+                      <ExecutionPayloadFold payload={selectedProposal.executionPayload} />
                     </section>
 
                     <section className="bg-white border rounded-3xl p-6 md:p-8 shadow-sm">
