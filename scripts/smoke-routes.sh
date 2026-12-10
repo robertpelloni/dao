@@ -51,6 +51,9 @@ check GET  '/proposals/vrf-demo-1/milestones/m1/jury-verify' ''     200
 # 5. Notification bell (1.1.154 — proves the subscribe/unseen wire is live)
 check GET  '/notifications/smoke-user'              ''              200
 
+# 6. Delegate comparison (1.1.156 — Tally's "Compare"; auth-guarded like /delegators)
+check GET  '/delegates/compare?ids=alice,bob&subject=dev' ''       200
+
 echo
 if [ "$FAIL" = "0" ]; then
   echo "ALL ROUTES OK against $BASE"

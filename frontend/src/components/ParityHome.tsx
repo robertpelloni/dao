@@ -22,6 +22,7 @@
  */
 import React from 'react';
 import { CycleTrends } from './CycleTrends.js';
+import { CompareDelegates } from './CompareDelegates.js';
 
 interface ParityHomeProps {
   proposals: Array<{ id: string; title: string; abstract?: string; status: string }>;
@@ -133,6 +134,10 @@ export const ParityHome: React.FC<ParityHomeProps> = ({ proposals, allUsers, tre
           </div>
         )}
       </section>
+
+      {/* Delegate comparison (PARITY.md) — Tally's "Compare" side-by-side,
+          placed after rising delegates so the flow is rank → compare → act */}
+      <CompareDelegates allUsers={allUsers} />
 
       {/* Participation over time — the governance-health chart (parity: all
           three competitors surface participation on Home) */}

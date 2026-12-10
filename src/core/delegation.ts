@@ -91,6 +91,76 @@ export function calculateEffectivePower(
 }
 
 /**
+ * Compare delegates side-by-side (PARITY.md — Tally's delegate "Compare").
+ *
+ * WHY: the rising-delegates list ranks by power but gives no way to weigh two
+ * delegates against each other on the dimensions that actually decide a
+ * delegation: concentrated power, breadth of trust (delegators), and
+ * governance activity (reputation subjects).
+ *
+ * HONEST SEMANTICS: `personal` is the subject-specific OWN power — a delegate
+ * who delegated the subject away themselves shows personal=0 on it (liquid
+ * democracy: their own vote follows their own delegate). `reputationTotal`
+ * is a plain sum across subjects; it signals activity breadth, not merit.
+ */
+export interface DelegateComparison {
+  userId: string;
+  name: string;
+  /** Own voice credits on THIS subject (0 if they delegated it away). */
+  personal: number;
+  /** Sum of voice credits delegated TO them on this subject. */
+  delegated: number;
+  /** personal + delegated. */
+  total: number;
+  delegatorCount: number;
+  /** Sum of reputation across all subjects (activity proxy). */
+  reputationTotal: number;
+  reputationSubjects: number;
+}
+
+export interface DelegateComparisonResult {
+  subject: string;
+  delegates: DelegateComparison[];
+  /** Requested ids with no such user — reported honestly, never silently dropped. */
+  missing: string[];
+}
+
+/** UI cap: a comparison wider than this stops being readable. Enforced here,
+ *  not just in the UI, so the API cannot be made to fan out unbounded work. */
+export const MAX_COMPARE_DELEGATES = 5;
+
+export function compareDelegates(
+  store: Store,
+  ids: string[],
+  subject: string
+): DelegateComparisonResult {
+  const delegates: DelegateComparison[] = [];
+  const missing: string[] = [];
+
+  for (const id of ids.slice(0, MAX_COMPARE_DELEGATES)) {
+    const user = store.getUser(id);
+    if (!user) {
+      missing.push(id);
+      continue;
+    }
+    const power = calculateEffectivePower(store, id, subject);
+    const reputationValues = Object.values(user.reputation || {});
+    delegates.push({
+      userId: id,
+      name: user.name,
+      personal: power.personal,
+      delegated: power.delegated,
+      total: power.total,
+      delegatorCount: power.delegators.length,
+      reputationTotal: reputationValues.reduce((a, b) => a + b, 0),
+      reputationSubjects: reputationValues.length
+    });
+  }
+
+  return { subject, delegates, missing };
+}
+
+/**
  * Sets a delegation for a user.
  *
  * @param store The data store

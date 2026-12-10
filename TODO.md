@@ -1,8 +1,9 @@
+- [ ] Linked-Safes map (parity gap)
 - [x] Notification registry persistence — DONE 2026-12-09 (1.1.155): notification_state table, write-through registry, restart-survival proven in tests/notificationsPersistence.test.ts
 - [ ] smoke-routes.sh: verify daemon /version matches VERSION.md (catch stale-build masking automatically)
 ## Parity gaps (PARITY.md directive, 2026-12-09)
 - [x] Notification bell + proposal subscriptions (1.1.154)
-- [ ] Compare-delegates side-by-side view
+- [x] Compare delegates (1.1.156)
 - [ ] Linked safes / custody map on treasury
 - [ ] Proposal raw-calldata fold-down ("show details")
 - [ ] Multi-space proposal merge + space dropdown (Snapshot pattern)

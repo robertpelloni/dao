@@ -961,3 +961,18 @@ pi-lens's deferred eslint runner cannot complete on this box (10s bound vs npx c
 
 ### Next
 - Parity gaps: compare-delegates, safes map, multi-space merge, whitelabel toggle lock, useProposalFilters extraction.
+
+---
+
+## Session: Delegate Comparison — v1.1.156 (2026-12-09, cycle 49)
+### Shipped
+- compareDelegates() in core/delegation.ts (subject-scoped power + trust breadth + activity; MAX_COMPARE_DELEGATES=5 server-enforced; missing ids reported honestly), GET /delegates/compare (auth-guarded like /delegators), CompareDelegates.tsx in ParityHome (rank → compare → flow), smoke section 6, 5 tests. 269/269 (50 suites), tsc clean, ALL ROUTES OK.
+
+### Non-obvious findings
+1. Auth posture (empirical): ALL reads outside the skipPaths list return 401 bare — including /delegators and /delegates/compare. smoke-routes.sh authenticates first (POST /auth/login → Bearer). A bare curl 401 is CORRECT behavior, not a bug.
+2. ts-node cold start can exceed 90s on this box (zp warm-up alone 17s). A smoke 000 right after launch is a boot race — check for the "LiquidGov API server listening" log line before smoking.
+3. Killed a redundant :3000 orphan (pid 12428, no-PORT launch era). Always check BOTH 3000 and 3137 for stray daemons.
+4. pi-lens stale-record class (settled): the tests/notifications.test.ts prefer-const records re-echo despite 2x false-positive marks because every write re-arms an unanswerable eslint check (runner times out on this box). Do NOT chase with writes — marks + evidence are the closure. (Stored as a HyperNexus fact.)
+
+### Next
+- Linked-Safes map, multi-space merge, whitelabel toggle lock, useProposalFilters extraction, notification event kinds (milestone/jury).

@@ -8,7 +8,7 @@ import { globalStore } from '../models/Store';
 import { SecurityEngine } from '../core/security';
 import { globalIdentity } from '../core/identity';
 import { castVote } from '../core/voting';
-import { delegate, revokeDelegation, calculateEffectivePower } from '../core/delegation';
+import { delegate, revokeDelegation, calculateEffectivePower, compareDelegates, MAX_COMPARE_DELEGATES } from '../core/delegation';
 import { globalSignedActions } from '../core/signedActions';
 import { SignedAction, SignedActionAck } from '../contracts/signing';
 import { transitionProposal } from '../core/proposalStateMachine';
@@ -390,6 +390,27 @@ app.get('/power/:userId/:subject', (req: Request, res: Response) => {
 app.get('/delegators/:userId/:subject', (req: Request, res: Response) => {
   const power = calculateEffectivePower(globalStore, s(req.params.userId), s(req.params.subject));
   res.json(power.delegators);
+});
+
+// Compare delegates side-by-side (PARITY.md — Tally's delegate "Compare").
+// Query: ?ids=a,b,c&subject=dev. The core caps at MAX_COMPARE_DELEGATES so the
+// endpoint cannot be made to fan out unbounded work.
+app.get('/delegates/compare', (req: Request, res: Response) => {
+  const idsRaw = req.query.ids;
+  const ids = String(Array.isArray(idsRaw) ? (idsRaw[0] ?? '') : (idsRaw ?? ''))
+    .split(',')
+    .map(x => x.trim())
+    .filter(Boolean);
+  const subject = String(req.query.subject ?? '');
+  if (ids.length === 0) {
+    res.status(400).json({ error: 'ids query param required (comma-separated user ids)', maxIds: MAX_COMPARE_DELEGATES });
+    return;
+  }
+  if (!subject) {
+    res.status(400).json({ error: 'subject query param required' });
+    return;
+  }
+  res.json(compareDelegates(globalStore, ids, subject));
 });
 
 // Revoke a delegation (IdentityView). Core logic: core/delegation.revokeDelegation.

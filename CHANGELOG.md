@@ -1,4 +1,17 @@
-## [1.1.155] - 2026-12-09
+## [1.1.156] - 2026-12-09
+
+### Added — delegate comparison (PARITY.md — Tally's "Compare")
+- **`src/core/delegation.ts`**: `compareDelegates()` — side-by-side stats per delegate on a subject: own power (subject-scoped; 0 if they delegated the subject away), delegated power, total, delegator count, reputation spread (activity proxy). `MAX_COMPARE_DELEGATES = 5` enforced server-side so the API cannot fan out unbounded work; unknown ids are reported in `missing`, never silently dropped.
+- **API**: `GET /delegates/compare?ids=a,b,c&subject=dev` — auth-guarded like its `/delegators/:userId/:subject` sibling (401 bare, verified live).
+- **UI**: `frontend/src/components/CompareDelegates.tsx` — subject picker + up-to-5 member chips + comparison table with per-metric hints (own power semantics spelled out: "a member who delegated that subject away shows 0"). Mounted in ParityHome between Rising Delegates and Participation (flow: rank → compare → act).
+- **Smoke**: `scripts/smoke-routes.sh` probes the compare route with the authenticated flow (section 6).
+- Tests: `tests/delegateCompare.test.ts` (5) — power math, liquid-democracy personal=0 semantics, missing-id honesty, server-side cap, empty-input shape.
+
+### Verified
+- Suite **269/269 (50 suites)** incl. the deferred apiHardening + delegateCompare targets (15/15). Full `tsc --noEmit` clean. `vite build` green. Live daemon: `/delegates/compare` returns real data with a token, 401 without (consistent with siblings). `smoke-routes.sh` → **ALL ROUTES OK**.
+
+### Operational
+- Killed a redundant orphan daemon on :3000 (pid 12428, misconfigured-launch era; kept the :3137 contract daemon). Smoke-vs-boot race documented: the ts-node cold start can exceed 90s on this box — wait for the listening log line before smoking.## [1.1.155] - 2026-12-09
 
 ### Added — notification persistence (bell state survives restart)
 - **`src/models/Store.ts`**: `notification_state` table (JSON blob per user, same shape as `identity_profiles`) + `getNotificationState`/`saveNotificationState`/`getAllNotificationStates`, with corrupt-blob resilience (bad rows degrade to a fresh bucket, never crash the bell).
