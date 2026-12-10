@@ -19,7 +19,7 @@
 - [x] Parity layout pass 3: proposal decision screen — DONE 2026-12-09 (1.1.151): effects block (what changes if it passes), specs behind a fold, status+results first, vote controls LAST.
 - [x] Proposal detail niceties: DONE 2026-12-09 (1.1.152): proposer line + For/Against sentiment + votingEndsAt countdown (7-day default window on creation, honest when unconfigured)
 
-# TODO
+## Historical: human-curated log (pre-2026-12-09)
 
 Short-term, human-curated. Note: the Executive Protocol's governance sync
 (`archive/protocol-bot/src/core/protocol/governance.ts`, archived) could regenerate this file from a TODO/FIXME
