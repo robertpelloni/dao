@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-21 (loop pass, §4 dual-agent E2E QA — no defects, scratch cleaned)
+
+## QA pass (90bcccd tree, scratch stack :3142/:5199, all cleaned up after)
+- **Edge CDP dedicated audit tab** (created/closed by ID, user tabs untouched; listeners attached before navigation): desktop + mobile-375 + `?power=off` passes with **zero console errors and zero failed network requests**. Space dropdown renders `General (General)` / `General (General-Committee)` (fix live); no horizontal overflow either breakpoint; power-off hides the mode toggle (whitelabel holds).
+- **Proposal detail (informed-consent screen)**: clicking a real DRAFT card renders effects block + specs fold + vote controls, zero page errors. First probe clicked non-card elements (user chips/safes) — re-aimed at a status-badge card and verified.
+- **API manifest (~35 routes)**: all authenticated GETs 200; invalid create honestly 400 (`Missing or invalid required fields`); valid `[QA-AUDIT-TEST]` create 201 + GET read-back FOUND; vote/contribute/deposit 200 with balance read-back (51 = 50 seed + 1 QA); bare-token compare correctly 401; socket.io Engine.IO handshake through the Vite proxy 200.
+- **UI sweep (agent-browser Chromium)**: dashboard renders; TREASURY 51 + QA cards visible (write round-trip in UI); space filter narrows correctly; search activates filters (CLEAR FILTERS observed); empty submit blocked by native `required` validation, zero console errors; UI submit creates + renders the card; bell subscribe/unfollow flips honestly; mode toggle parity→power; user switch alice→bob.
+- **Cleanup**: scratch backend+frontend stopped by own PIDs, probe tab closed, `dao.db` SHA256-verified restored byte-identical, harness tmp files deleted, `git status -- dao.db` clean. QA records existed only on the scratch DB.
+- **Muse.ai sweep parked**: only a generic `https://muse.ai/` tab in CDP targets, no dao lane verified — external post needs Robert + 2-model consensus. Finding (not a defect): agent-browser's bundled Chrome 158 trails stable 159 (525 CVEs noted by the tool); run `agent-browser install` to update.
+- No code changes — fix stands as committed in 90bcccd. Still parked for Robert: doctrine ruling, next milestone, Dependabot (39), store creds, Phase 12.2b/12.3d/12.4.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, space-label fix — all gates green, committed)
 
 ## Loop pass (1.1.159 tree + ProposalList duplicate-subject fix, COMMITTED after green gates)
