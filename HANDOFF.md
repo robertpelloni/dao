@@ -1,3 +1,15 @@
+# HANDOFF: 2026-12-21 (loop pass, mobile breakpoint P2 fixed + IDEAS normalized)
+
+## Loop pass (1.1.160 tree + App.tsx header responsive fix, scratch :3139/:5199)
+- **IDEAS.md normalized (TODO closed):** file was Windows-1252 with a single 0x97 byte (em dash, line 22); decoded cp1252 → UTF-8 no-BOM. `git diff` is exactly that one line (2161→2163 bytes, endings preserved), `read_file` parses it now. No content change.
+- **Mobile breakpoint verified live (iPhone 14 emulation, 390px CSS):** dashboard, proposal detail (specs/calldata folds, milestones, status/vote/contribute), zero console errors, zero failed network requests. Pixel-measured the header: content touched x=1169 only at y=228-229 = the intentional full-width bottom border — no clipped controls.
+- **P2 found live + fixed:** header right cluster overflowed at 390px — first the refresh button clipped, then (after hiding it) the identity text + switcher. Fix in `App.tsx` (why-comments at each site): refresh button `hidden md:block` (socket.io + pull-to-refresh cover mobile), identity name/verified text `hidden md:block` (switcher + profile card carry it), brand title `hidden sm:block` (logo mark stays), cluster gap `gap-2 md:gap-4`. No capability removed (all controls present in DOM/at breakpoint); desktop 1920 screenshot pixel-verified unchanged (full header, sidebar, stats, proposals, delegates). No version bump (responsive-only, same precedent as the space-label fix).
+- **Gates on the fixed tree:** frontend `tsc --noEmit` clean; `vite build` green. Root tsc/jest stand on record (src/ untouched — App.tsx only). HMR on the scratch frontend picked up both edits live (vite hot-update log lines).
+- **Cleanup:** scratch backend+frontend stopped by own sessions, audit browser closed, `dao.db` SHA256-verified restored byte-identical, temp dirs deleted. No QA records on the real DB.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot (36), store creds, Phase 12.2b/12.3d/12.4, live-submit re-check.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, §4 E2E QA — full sweep, no defects, scratch cleaned)
 
 ## QA pass (1.1.160 tree, scratch stack :3139/:5199, all cleaned up after)

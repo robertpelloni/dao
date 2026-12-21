@@ -61,17 +61,27 @@ function App() {
           <div className="bg-blue-600 p-1.5 rounded-lg text-white shadow-lg shadow-blue-100">
             <Globe size={20} className="md:w-6 md:h-6" />
           </div>
-          <h1 className="text-lg md:text-xl font-black tracking-tight text-slate-800 uppercase text-shadow-sm">LiquidGov</h1>
+          {/* Brand title is sm-and-up: at 390px the title + pill + switcher
+              jointly exceed the viewport even after the refresh/identity
+              items collapse. The logo mark stays on mobile. */}
+          <h1 className="hidden sm:block text-lg md:text-xl font-black tracking-tight text-slate-800 uppercase text-shadow-sm">LiquidGov</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 md:gap-4">
           <PwaStatus />
           {/* Parity bell (PARITY.md §3.2) — sits beside the mode toggle: always
               reachable, never dominant (GitHub-notification mental model). */}
           <NotificationBell userId={userId} />
           <ModeToggle />
+          {/* Manual refresh is desktop-only: at 390px the right cluster
+              (PWA status, bell, mode toggle, refresh, identity, switcher)
+              overflows and clips this button. Nothing is lost on mobile —
+              the dashboard already re-syncs on socket.io PROPOSAL_UPDATED,
+              and mobile browsers have native pull-to-refresh. */}
           <button
             onClick={() => refresh()}
-            className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-blue-600"
+            className="hidden md:block p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-blue-600"
+            title="Refresh dashboard data"
+            aria-label="Refresh dashboard data"
           >
             <RefreshCw size={20} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -79,7 +89,11 @@ function App() {
             <p className="text-[10px] font-black uppercase text-gray-400 tracking-widest">Current Era</p>
             <p className="text-sm font-black text-blue-600">Epoch {currentCycle?.number || 1}</p>
           </div>
-          <div className="text-right">
+          {/* Identity text is desktop-only (same precedent as the Era block
+              below): at 390px the name + switcher jointly overflow. The
+              switcher stays functional on mobile, and verified status
+              remains visible in the profile card. */}
+          <div className="text-right hidden md:block">
             <p className="text-sm font-bold text-slate-800">{user?.name || 'Guest User'}</p>
             <p className={`text-[10px] font-black uppercase tracking-widest ${isVerified ? 'text-green-600' : 'text-amber-600'}`}>
               {isVerified ? 'Verified' : 'Unverified'}
