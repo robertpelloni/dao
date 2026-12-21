@@ -1,3 +1,14 @@
+# HANDOFF: 2026-12-21 (loop pass, §4 E2E QA — full sweep, no defects, scratch cleaned)
+
+## QA pass (1.1.160 tree, scratch stack :3139/:5199, all cleaned up after)
+- **API manifest (~35 routes):** 16/16 authenticated GETs 200 (users, proposals, committees, treasury balances/pools/safes, governance cycle/cycles/trends, security flagged + metrics + identity-analytics, delegates/compare, oracle/status, bridge/treasury, tasks); invalid create honestly 400; bare-token compare 401; socket.io Engine.IO handshake 200. Backend log corroborates every status, zero exceptions (only the expected body-parser 400 for an intentionally mangled probe body).
+- **Write round-trip ([QA-AUDIT-TEST]):** create 201 + GET read-back FOUND; malformed vote (`vote`/`credits`, no `votes`) 400 with the 1.1.160 guard message and counters untouched; valid vote 200 with counters intact (votesFor 5); contribute + deposit 200; balance read-back 51 = 50 seed + 1 QA. Safes body `ledger:'local'`, Main-first, `local:`-only. Probe note: vote route reads `userId` from the body (not the token) — a bodiless probe 403s honestly; with `userId` it is 200. PowerShell `curl.exe -d` with nested quotes mangles long JSON (server 400s are quoting artifacts) — file-based `--data '@file'` is the remedy per runbook.
+- **UI sweep (agent-browser own session, shared Edge untouched):** dashboard renders with QA write round-trip visible (TREASURY 51, QA card); QA detail opens with effects block + specs/callback folds + vote controls, zero page errors; space filter picks the disambiguated `General (General-Committee)` label and the Active list honestly empties ("No proposals in General (General-Committee) yet."); bell subscribe flips honestly; parity→power toggle reveals power surfaces with honest `simulated` labels; user switch alice→bob; `?power=off` hides the toggle (whitelabel holds). Zero console errors, zero failed network requests throughout.
+- **Cleanup:** scratch backend+frontend stopped by own sessions, audit browser closed, `dao.db` SHA256-verified restored byte-identical, `git status -- dao.db` clean, temp dir deleted. QA records existed only on the scratch DB. Unverified: mobile breakpoint (no viewport command in this agent-browser build); Muse.ai sweep still parked (no dao lane, external send needs Robert + 2-model consensus).
+- No code changes — tree stands as committed in 0ade78f. Still parked for Robert: doctrine ruling, next milestone, Dependabot (36), store creds, Phase 12.2b/12.3d/12.4.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, steady-state — fast gates green, no code change)
 
 ## Loop pass (escalated shell; docs record only)
