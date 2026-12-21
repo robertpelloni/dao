@@ -1,3 +1,14 @@
+# HANDOFF: 2026-12-21 (loop pass, shell-down read-only — no gates, no commit)
+
+## Read-only pass (no shell, no commit, no deploy, no external post)
+- Shell still DOWN: `muse.powershell` returns `windows_elevated setup_required` on every call, so no git/build/jest/smoke/CDP verification ran. Web fetch to `:9222` needs approval in headless runs. User tabs untouched.
+- Context restored via read/search only [verified]: `VERSION.md`=1.1.159, `package.json`=1.1.159, CHANGELOG head=1.1.159 (triple synchronized); VISION addendum (real PoC vs aspirational), ROADMAP Phase 10 (only 12.2b/12.3d/12.4 open), TODO short-term + parity board, DEPLOY runbook, PARITY doctrine, BUILDER-PROMPT v3, prompts.txt morning text, steady-state 2026-12-20 note.
+- Gap extraction [verified from bodies]: doctrine conflict still open — BUILDER-PROMPT FINAL One-UI vs prompts.txt Always-Show vs PARITY.md Power switch — parked for Robert, no doc/code change made. IDEAS.md is not valid UTF-8 (read fails, search shows content through line 21) — needs UTF-8 normalization, parked. Aspirational stays aspirational: bridge ledger `local:`, VRF HMAC mock, execution SIMULATED, IPFS mock, no native mobile.
+- Claims discipline: version triple + closed parity items = verified by direct read; 328/328, smoke ALL ROUTES OK, CDP zero-errors = reported from prior passes, not re-verified; tiers/QA plan = proposed.
+- Still parked for Robert: doctrine ruling, Muse.ai lane + 2-model consensus, next milestone, Dependabot 39, store creds, 12.2b/12.3d/12.4, interactive browser checks.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, §4 dual-agent E2E QA — no defects, scratch cleaned)
 
 ## QA pass (90bcccd tree, scratch stack :3142/:5199, all cleaned up after)
