@@ -51,9 +51,26 @@ export const ProposalList: React.FC<ProposalListProps> = ({ proposals, committee
     statuses, labels, spaces, visible, anyFilterActive
   } = useProposalFilters(proposals, spaceIds);
   // Subject line per space for the dropdown + empty state; falls back to the
-  // raw committee id when the committee list does not carry it.
-  const spaceLabel = (id: string): string =>
+  // raw committee id when the committee list does not carry it. When two
+  // space ids share one subject (e.g. two "General" entries from the
+  // union of live committees + ids seen in data), the bare subject would
+  // render twice with no way to tell them apart — so colliding labels are
+  // disambiguated as "Subject (id)". All spaces stay listed (organizing,
+  // not hiding); only the text disambiguates.
+  const spaceBaseLabel = (id: string): string =>
     committees?.find(c => c.id === id)?.subject ?? id;
+  const spaceLabelCounts = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of spaces) {
+      const base = spaceBaseLabel(s);
+      counts.set(base, (counts.get(base) ?? 0) + 1);
+    }
+    return counts;
+  }, [spaces, committees]);
+  const spaceLabel = (id: string): string => {
+    const base = spaceBaseLabel(id);
+    return (spaceLabelCounts.get(base) ?? 0) > 1 ? `${base} (${id})` : base;
+  };
 
   return (
     <div>

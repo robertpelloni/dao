@@ -1,3 +1,15 @@
+# HANDOFF: 2026-12-21 (loop pass, space-label fix — all gates green, committed)
+
+## Loop pass (1.1.159 tree + ProposalList duplicate-subject fix, COMMITTED after green gates)
+- Fix: `frontend/src/components/ProposalList.tsx` disambiguates colliding space subjects as `Subject (id)` (`spaceBaseLabel` + `spaceLabelCounts`); UNION option list unchanged (no hiding), singletons unchanged. Shared engine `src/shared/proposalFilterLogic.ts` untouched (UNION pinned by tests). `TODO.md` records the follow-up to the 1.1.159 General-twice note. No version bump.
+- Gates verified live via escalated shell: `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **328/328 (54 suites)**, `vite build` green (PWA precache; pre-existing >500kB chunk warning only).
+- Scratch smoke **ALL ROUTES OK** on throwaway :3139 (16 checks + login + version match 1.1.159): safes body read back (`ledger:'local'`, Main-first, `local:`-only), `dao.db` SHA256-verified restored byte-identical, scratch process stopped by own PID, `git status -- dao.db` clean.
+- Edge CDP `:9222` reachable (`/json/version` 200, Edg/159); target list earlier showed unrelated tabs + blanks, no dao Muse.ai thread. User tabs untouched; external debate stays parked for Robert.
+- Secrets hygiene: scratch login token lived only in the smoke process output (never written to repo/memory/chat); no `.env` found; no new private-key material.
+- Still parked for Robert: parity/power-mode doctrine ruling, Muse.ai external post, next milestone, Dependabot triage (39 vulns), store credentials, Phase 12.2b/12.3d/12.4, interactive browser checks (space pick with new labels, lock toggle, transition dropdown, breakpoints/whitelabel).
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, hygiene committed — all gates green)
 
 ## Loop pass (staged hygiene COMMITTED + pushed, full gates green)
