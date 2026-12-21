@@ -2,6 +2,9 @@
 
 ## Short-term tasks
 
+- [x] Shell-down blocker RESOLVED (2026-12-21): default sandbox returns `setup_required`, but per-call `require_escalated` works — full gates ran green this pass (build:backend, root + frontend tsc, jest 328/328, vite build, scratch smoke ALL ROUTES OK with version match + DB restore)
+- [ ] Doctrine conflict parked for Robert (2026-12-21): `BUILDER-PROMPT.md:168` (Dec 18 FINAL One-UI) vs `prompts.txt:49` (Dec 18 morning Always-Show) vs `PARITY.md` blanket Parity/Power switch — no doc or code change until Robert rules
+
 - [x] ProposalForm detailedSpecs fix (P0) — DONE 2026-12-21: `detailedSpecs: specs || abstract` unblocks manual creation (every submit 400'd before; `specs` state was never wired to an input). Verified: frontend tsc clean + API contract 201 with GET read-back FOUND on scratch backend (browser submit re-check pending — clicks stopped dispatching post-reload; contract path proven instead)
 - [x] ProposalForm dedicated specs textarea (distinct from abstract) — DONE in tree 1.1.159 (`ProposalForm.tsx` full-width specs box wired to `specs` + `specs || abstract` backstop; CHANGELOG 1.1.159). Remaining: live-submit re-sweep + breakpoint/whitelabel pass
 

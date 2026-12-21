@@ -1,3 +1,39 @@
+# HANDOFF: 2026-12-21 (loop pass, hygiene committed — all gates green)
+
+## Loop pass (staged hygiene COMMITTED + pushed, full gates green)
+- Committed 2 staged deletions: `git rm --cached .daemon.pid` (re-tracked stale PID, `.gitignore` covers it per 1.1.129) + stray `'{try{console.log(JSON.parse(d).token'` artifact (`{"error":"Invalid token"}`, committed in 1.1.130). Disk files preserved (`.daemon.pid` stays on disk, now ignored). No version bump — deletions + docs only.
+- Gates verified live on the 1.1.159 tree: `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **328/328 (54 suites)** (one suite took 626s; worker force-exit warning only, tests green), `vite build` green (1m17s + PWA precache).
+- Scratch smoke **ALL ROUTES OK** (14 routes + login + version match 1.1.159): safes body read back (`Main`, `local:`), `dao.db` hash-verified restored byte-identical, scratch process stopped, `git status -- dao.db` clean.
+- Shell note: default sandbox still returns `setup_required`; per-call `require_escalated` works for all gates (TODO shell-down item resolved).
+- Edge CDP `:9222` reachable (53 targets): unrelated tabs + blanks only, no dao Muse.ai thread. User tabs untouched; external debate stays parked for Robert.
+- Secrets hygiene: no `.env` files found (bounded search); no new private-key material (only documented TEST-ONLY fixture chain in `tests/attestationX5c.test.ts` per prior pass).
+- Still parked for Robert: parity/power-mode doctrine ruling, Muse.ai external post, next milestone, Dependabot triage (39 vulns: 3 critical/18 high/18 moderate), store credentials, Phase 12.2b/12.3d/12.4, interactive browser checks (space pick, lock toggle, transition dropdown, breakpoints/whitelabel).
+
+---
+
+# HANDOFF: 2026-12-21 (loop pass, shell-down — no gates run, nothing committed)
+
+## Shell-down pass (staged work untouched, NOT pushed)
+- Shell blocked: `muse.powershell` returns `sandbox users are not ready` on every call, so no git/build/test/smoke/tray verification ran this pass. Prior staged hygiene deletions stay staged-uncommitted per the autonomy ladder.
+- Edge CDP `:9222` re-checked read-only via fetch (200 OK, ~59KB target list): visible slice is unrelated tabs + blanks, no dao Muse.ai thread verified. User tabs untouched; Muse.ai/Gemini/ChatGPT debate stays parked for Robert.
+- Gap noted, parked for Robert: `BUILDER-PROMPT.md:168` carries the Dec 18 FINAL One-UI ruling while `prompts.txt:49` still carries the Dec 18 morning Always-Show text, and `PARITY.md` still documents the blanket Parity/Power switch the FINAL ruling forbids. No code or doctrine change made here.
+- Secrets sweep (bounded, shell-free): no `.env` files found; no `BEGIN PRIVATE KEY` matches in the searched tree.
+
+---
+
+# HANDOFF: 2026-12-21 (loop pass, hygiene cleanup staged — vite build unverified)
+
+## Loop pass (staged, NOT pushed — vite build still running at report time)
+- Hygiene fixes staged (2 deletions): `git rm --cached .daemon.pid` (re-tracked since the 1.1.133–135 era with stale PID 20356, no such process; `.gitignore` already covers it per the 1.1.129 rule) + `git rm '{try{console.log(JSON.parse(d).token'` (25-byte `{"error":"Invalid token"}` artifact committed in 1.1.130). Disk files preserved where it matters (`.daemon.pid` stays on disk, now ignored). Untracked relay/report docs + `dao.db` untouched.
+- Gates verified live on the 1.1.159 tree: `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **328/328 (54 suites)**.
+- NOT verified: `vite build` (frontend) — the build job had not finished when the pass ended, so per the autonomy ladder the staged cleanup was NOT committed/pushed. Next pass: confirm `vite build` green, then commit + push.
+- Edge CDP `:9222` reachable: only unrelated tabs (Emperor Musk pages + blank) — no Muse.ai lane, no dao thread. User tabs untouched; external sweep stays parked for Robert.
+- Secrets hygiene: no `.env` files at root; only private-key material in tree is the documented TEST-ONLY fixture chain in `tests/attestationX5c.test.ts` (verified by direct read). No real credentials found.
+- Branches: local `fix-exec-protocol-*`, `jules-voluntary-tax-routing-*`, `main-4377*`, `main-7859*` all sit on the old 8031963-era base — no new work, nothing to merge. Dependabot branches + 39 vulns (3 critical, 18 high, 18 moderate) still need Robert's triage decision; no dependency changes made.
+- Still parked for Robert: Muse.ai external post, parity/power-mode code change, next milestone, store credentials, Phase 12.2b/12.3d/12.4, interactive browser checks (space pick, lock toggle, transition dropdown, breakpoints/whitelabel).
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, post-1.1.159 sync)
 
 ## Loop pass (commit 46cfa14, pushed to origin/main)
