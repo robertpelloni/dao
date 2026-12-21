@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-21 (loop session, v1.1.159 RELEASED)
+
+## Release 1.1.159 (commit 0046ad1, pushed to origin/main)
+- Bump: VERSION.md + package.json + CHANGELOG (1.1.159 entry). Tree delta vs 1.1.158: ProposalForm specs box + fallback, TODO/HANDOFF/CHANGELOG docs. Untracked relay docs left alone; `dao.db` clean.
+- Gates re-run for the release: `build:backend` clean, scratch daemon serves version **1.1.159** (matches tree), smoke **ALL ROUTES OK**, DB restored.
+- Live browser re-sweep (fresh scratch stack): specs box renders, full QA-AUDIT-TEST submit → created + GET read-back FOUND (title, real specs body, milestone). `?power=off` locks the mode toggle away (whitelabel holds). Breakpoint live-resize unavailable (`viewport` unknown in this agent-browser build; responsive `md:` classes verified by read).
+- Dependabot on push: 39 vulns (3 critical, 18 high, 18 moderate) — still untriaged, needs Robert's audit/upgrade decision.
+
+## Still parked for Robert
+Muse.ai external post, parity/power-mode code change, next milestone, store credentials, Phase 12.2b/12.3d/12.4.
+
+---
+
 # HANDOFF: 2026-12-21 (loop session, v1.1.158 + ProposalForm P0 fix)
 
 ## Current State
