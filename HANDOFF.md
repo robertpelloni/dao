@@ -1,3 +1,36 @@
+# HANDOFF: 2026-12-20 (loop session, v1.1.158)
+
+## Current State
+- Version: **1.1.158** (`VERSION.md`, `package.json`, `CHANGELOG.md` synchronized). Commit `a193216` merged with remote docs (`f2847d2`) and pushed to `origin/main`.
+- Jest **54 suites / 328 tests** green. Backend + frontend `tsc` clean, `vite build` green. Scratch-daemon smoke **ALL ROUTES OK** (18/18 incl. version match).
+- Services: user daemon on :3137 was DOWN on arrival (nothing listening; foreign PID owns :3000, untouched). Scratch daemons used for smoke only — all stopped, `dao.db` restored byte-identical.
+
+## What this session did (1.1.158)
+1. **Root-caused the 2 red suites:** `frontend/package.json` `"type": "module"` + root `module: nodenext` emits ESM for anything under `frontend/` while root jest loads CJS (`SyntaxError: Unexpected token 'export'`). React-free placement was not enough.
+2. **Moved pure modules frontend-free** (`src/shared/powerLock.ts`, `src/shared/proposalFilterLogic.ts` — the `proposalTransitions.ts` precedent): `displayMode.tsx` + `useProposalFilters.ts` repointed, old `frontend/src/utils/` copies deleted, tests repointed. Single source of truth each.
+3. **Full gates on the current build:** `build:backend`, root + frontend `tsc`, `npx jest` 328/328, `vite build`, live smoke with body read-back (`/treasury/safes`: `ledger:'local'`, Main-first, `local:`-only).
+4. **Merged remote first:** origin had 6 doc commits (builder-prompt v3, BUILDER-PROMPT.md, prompts.txt) — merged, no conflicts, then pushed.
+5. **Docs:** 1.1.158 CHANGELOG, TODO markers flipped to verified, MEMORY + PARITY notes.
+
+## Non-obvious learnings
+- **Bash curl can't reach loopback in this sandbox** (000 on every route incl. `/health` while the same daemon answers PS `curl.exe` and logs the 200). Mirror the script's checks with working tooling; leave the script untouched.
+- **Scratch-daemon discipline:** port-free check → `dao.db` backup → direct-node boot → version-match poll → checks → kill own process → restore DB → `git status` proves restore. Never restart the user's persistent daemon from an ephemeral session (it would die with the session).
+- **`muse.search` negatives are unreliable here** (empty for strings confirmed by direct read + shell grep). Corroborate with `Select-String` / file reads.
+
+## NOT done / open threads (needs Robert or a capable interactive session)
+1. **Muse.ai sweep + multi-model steering BLOCKED:** no dao/Muse.ai lane in CDP targets (only Borg, HyperNexus, extensions). User tabs untouched. Needs the user to open the lane.
+2. **Interactive browser QA pending:** space-dropdown pick, power-lock toggle, transition dropdown, mobile/desktop breakpoints, whitelabel themes. Suites pin the behavior; a headless pass was skipped because one-shot CDP eval can't credibly exercise clicks (claims discipline — no token greens).
+3. **GitHub Dependabot: 38 vulnerabilities** (3 critical, 18 high, 17 moderate) flagged on push. Not triaged — needs a decision (audit/upgrade pass).
+4. Next milestone still open (deploy hardening vs real contracts vs external audit) + store credentials + Phase 12.3d enterprise validation.
+5. `dao.db` scratch restores verified via `git status` each run; `.daemon.pid` stays ignored/untracked (1.1.129 rule intact).
+
+## Runbook (additions 1.1.158)
+- Shell here needs `require_escalated` per call (default sandbox returns `setup_required`); escalated calls work, `npx`/node/tsc/jest all usable.
+- Scratch smoke template: backup `dao.db` → `node node_modules/ts-node/dist/bin.js src/api/server.ts` with `$env:PORT` → poll `/health` version vs tree → check → kill by own PID → restore DB → `git status -- dao.db` must print nothing.
+- If `bash scripts/smoke-routes.sh` returns all-000 while PS `curl.exe` succeeds, it is the sandbox, not the daemon — mirror the 16 checks in PowerShell.
+
+---
+
 # HANDOFF: 2026-12-08 (session 13, v1.1.129)
 
 ## Current State
