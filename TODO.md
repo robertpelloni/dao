@@ -2,6 +2,8 @@
 
 ## Short-term tasks
 
+- [x] Vote-shape P0 (found live 2026-12-21 Edge CDP QA, FIXED + RELEASED 1.1.160): malformed vote body 200'd and wrote NaN/null into counters, crashing the detail view app-wide — `castVote` now 400s non-zero-integer violations shape-first (shared REST + SignedAction path), `App.tsx` detail numerics guarded with `?? 0`, `tests/voteValidation.test.ts` ADDED (3/3 green, suite 331/331). Detail re-verified live with zero console/page errors; scratch cleaned, DB restored
+
 - [x] Shell-down blocker RESOLVED (2026-12-21): default sandbox returns `setup_required`, but per-call `require_escalated` works — full gates ran green this pass (build:backend, root + frontend tsc, jest 328/328, vite build, scratch smoke ALL ROUTES OK with version match + DB restore)
 - [ ] Doctrine conflict parked for Robert (2026-12-21): `BUILDER-PROMPT.md:168` (Dec 18 FINAL One-UI) vs `prompts.txt:49` (Dec 18 morning Always-Show) vs `PARITY.md` blanket Parity/Power switch — no doc or code change until Robert rules
 - [ ] IDEAS.md encoding parked (2026-12-21, shell-down read-only): direct read fails as non-UTF-8, search shows content through line 21 — needs UTF-8 normalization in a shell-capable pass, no content change until then

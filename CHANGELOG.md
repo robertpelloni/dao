@@ -1,3 +1,14 @@
+## [1.1.160] - 2026-12-21
+
+### Fixed — malformed votes corrupted counters + crashed detail view (P0, found live in Edge CDP E2E QA)
+- **Root cause:** `POST /proposals/:id/vote` read `votes` straight off the body. A body with no `votes` field answered 200 and wrote NaN into the counters (null over JSON), and the dashboard detail view called `.toLocaleString()` on the null — whole-app crash, blank page, no error boundary.
+- **Remedy:** `castVote` (`src/core/voting.ts`) validates shape first — non-zero integer, 400 otherwise — before any store read or mutation, on the ONE shared path both the REST route and the SignedAction dispatcher execute. `App.tsx` detail view guards the four numerics with `?? 0` (the `TreasuryDashboard` precedent) so one corrupt record can never blank the app again.
+- **Tests:** `tests/voteValidation.test.ts` ADDED (3 tests: missing-field 400 with counters untouched, null/0/fractional/string 400 with counters untouched, valid for/against control cases apply).
+
+### Verified
+- Suite **331/331 (55 suites)** — 328 carried + 3 new. Root + frontend `tsc` clean, `build:backend` clean, `vite build` green.
+- Live scratch-daemon smoke on the fixed build: 16/16 authenticated GETs 200, safes `ledger:'local'`-only, invalid create honest 400, QA create 201 + GET read-back FOUND, vote/contribute/deposit 200 with balance read-back (51 = 50 seed + 1 QA), bare-token compare 401, socket.io Engine.IO handshake 200. Dashboard renders with QA write round-trip visible; QA detail opens with zero console errors and zero page errors; `?power=off` hides the mode toggle with zero errors. `dao.db` SHA256-verified restored byte-identical; scratch backend/frontend stopped by own PIDs; audit browser sessions closed.
+
 ## [1.1.159] - 2026-12-21
 
 ### Fixed — manual proposal creation always 400'd (P0, found live in browser audit)

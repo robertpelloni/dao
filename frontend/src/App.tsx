@@ -213,9 +213,9 @@ function App() {
                          What Changes If It Passes
                       </h3>
                       <ul className="space-y-2 text-slate-600 font-medium">
-                        <li>• Budget released: <span className="font-black text-slate-800">${selectedProposal.totalTargetBudget.toLocaleString()} {selectedProposal.tokenSymbol || 'USD'}</span> across {selectedProposal.milestones.length} milestone(s)</li>
+                        <li>• Budget released: <span className="font-black text-slate-800">${(selectedProposal.totalTargetBudget ?? 0).toLocaleString()} {selectedProposal.tokenSymbol || 'USD'}</span> across {selectedProposal.milestones.length} milestone(s)</li>
                         <li>• Managed by: <span className="font-black text-slate-800">{selectedProposal.committeeId}</span></li>
-                        <li>• Current funding: <span className="font-black text-slate-800">${selectedProposal.currentFunding.toLocaleString()}</span> ({Math.round((selectedProposal.currentFunding / (selectedProposal.totalTargetBudget || 1)) * 100)}% of goal)</li>
+                        <li>• Current funding: <span className="font-black text-slate-800">${(selectedProposal.currentFunding ?? 0).toLocaleString()}</span> ({Math.round(((selectedProposal.currentFunding ?? 0) / (selectedProposal.totalTargetBudget || 1)) * 100)}% of goal)</li>
                       </ul>
                       <details className="mt-6 group">
                         <summary className="cursor-pointer text-xs font-black uppercase tracking-widest text-blue-600 hover:text-blue-500">
@@ -275,11 +275,11 @@ function App() {
                               visible BEFORE the vote controls below. */}
                           <div className="flex gap-6 mb-6 text-sm">
                             <div>
-                              <p className="text-2xl font-black text-green-400">{selectedProposal.votesFor.toLocaleString()}</p>
+                              <p className="text-2xl font-black text-green-400">{(selectedProposal.votesFor ?? 0).toLocaleString()}</p>
                               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">For</p>
                             </div>
                             <div>
-                              <p className="text-2xl font-black text-red-400">{selectedProposal.votesAgainst.toLocaleString()}</p>
+                              <p className="text-2xl font-black text-red-400">{(selectedProposal.votesAgainst ?? 0).toLocaleString()}</p>
                               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Against</p>
                             </div>
                             <div>
@@ -305,14 +305,14 @@ function App() {
                           <div className="space-y-3">
                              <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-400">
                                <span>Funding Goal</span>
-                               <span>{Math.round((selectedProposal.currentFunding / (selectedProposal.totalTargetBudget || 1)) * 100)}%</span>
+                               <span>{Math.round(((selectedProposal.currentFunding ?? 0) / (selectedProposal.totalTargetBudget || 1)) * 100)}%</span>
                              </div>
                              <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
-                               <div className="h-full bg-blue-500 transition-all duration-1000 shadow-[0_0_12px_rgba(59,130,246,0.6)]" style={{ width: `${(selectedProposal.currentFunding / (selectedProposal.totalTargetBudget || 1)) * 100}%` }} />
+                               <div className="h-full bg-blue-500 transition-all duration-1000 shadow-[0_0_12px_rgba(59,130,246,0.6)]" style={{ width: `${((selectedProposal.currentFunding ?? 0) / (selectedProposal.totalTargetBudget || 1)) * 100}%` }} />
                              </div>
                              <div className="flex justify-between items-center pt-2">
                                 <p className="text-xs font-bold text-slate-300">
-                                   ${selectedProposal.currentFunding.toLocaleString()} <span className="text-slate-500">/ ${selectedProposal.totalTargetBudget.toLocaleString()}</span>
+                                   ${(selectedProposal.currentFunding ?? 0).toLocaleString()} <span className="text-slate-500">/ ${(selectedProposal.totalTargetBudget ?? 0).toLocaleString()}</span>
                                 </p>
                              </div>
                           </div>

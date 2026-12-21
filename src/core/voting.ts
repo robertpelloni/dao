@@ -29,6 +29,16 @@ export function castVote(params: {
   const { userId, proposalId, votes } = params;
   const subject = params.subject || 'General';
 
+  // Shape-first validation (found live 2026-12-21: a REST body with no
+  // `votes` field answered 200 and wrote NaN into the counters — JSON null
+  // on the next read — which then crashed the dashboard detail view).
+  // Malformed input is malformed regardless of proposal/user state, so this
+  // runs before any store read or mutation on both entry points (REST route
+  // and SignedAction dispatcher share this function).
+  if (typeof votes !== 'number' || !Number.isFinite(votes) || !Number.isInteger(votes) || votes === 0) {
+    return { ok: false, status: 400, error: 'votes must be a non-zero integer (positive = for, negative = against)' };
+  }
+
   const proposal = globalStore.getProposal(proposalId);
   if (!proposal) return { ok: false, status: 404, error: 'Proposal not found' };
 

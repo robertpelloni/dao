@@ -74,6 +74,11 @@
 - **Autonomous Metadata:** Refined APEP to generate clean, actionable TODO lists directly from codebase scanning.
 - **Minimal State:** Implemented Committee Sunsetting to automatically reallocate capital from inactive domains back to the General pool.
 
+## Version 1.1.160: The Vote-Shape Guard (2026-12-21)
+- **A wrong field name can be a data-corruption primitive:** the vote route read `votes` off the body with no check, so a body carrying `vote`/`credits` instead answered 200 and stored NaN (null over JSON). Validate the SHAPE of numeric inputs before any state check, on the shared execution path — one guard then covers every entry point (REST + SignedAction dispatcher).
+- **One null counter blanked the whole app:** the detail view called `.toLocaleString()` on nullable numerics with no error boundary. `?? 0` at render sites (the `TreasuryDashboard` precedent) keeps a single corrupt record from taking down the surface; the server guard keeps new corruption from being written.
+- **Probing discipline:** the malformed QA payload that exposed this was my own wrong-shape body — the server's honest 400 on the invalid-create path is the model; every other write path should fail that loudly.
+
 ## Version 1.1.158: The Module-Format Fix (2026-12-20)
 - **Nearest package.json decides ESM vs CJS under `module: nodenext`:** `frontend/package.json` carries `"type": "module"`, so anything under `frontend/` compiles to ESM while root jest loads CJS (`SyntaxError: Unexpected token 'export'`, 2 suites red). React-free placement is not enough — the fix is frontend-free placement: pure shared modules live in `src/shared/` (the `proposalTransitions.ts` precedent), frontend imports from there, tests import from there.
 - **Bash curl can lie in a sandbox:** all-000 smoke (even `/health`) while the same daemon answers PowerShell `curl.exe` and logs the 200. Mirror the script's checks with working tooling rather than "fixing" the app; leave the script untouched.
