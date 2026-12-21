@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-21 (loop pass, fast gates green — docs record only, pushed)
+
+## Loop pass (escalated shell; no code change, NOTHING committed beyond this record)
+- Shell works via per-call `require_escalated` (default sandbox still `setup_required`); BelowNormal priority set for heavy commands. `git fetch origin` clean, main in sync with origin/main (0/0), no submodules, single remote `origin https://github.com/robertpelloni/dao.git`.
+- Local branches `fix-exec-protocol-*`, `jules-voluntary-tax-routing-*`, `main-4377*`, `main-7859*` all carry ZERO unique commits vs main — nothing to merge, nothing stranded.
+- Fast gates verified live on the 1.1.159 tree: `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean. Full `npx jest` 328/328 + `vite build` + scratch smoke ALL ROUTES OK stand on record for this exact code tree (docs-only delta since) — not re-run this pass per nondestructive-hygiene (no redundant passes).
+- Secrets: no `.env` files at root, no `BEGIN PRIVATE KEY` in root docs. IDEAS.md still rejected by the file reader as non-UTF-8 (bytes readable via shell, content intact through the visible section) — normalization still parked, file untouched.
+- Edge CDP `:9222` reachable (`/json/version` 200, Edg/159); target list shows only the generic `https://muse.ai/` tab, no dao-specific lane — Muse.ai multi-model debate stays parked for Robert (external send needs checks + 2-model consensus + verified lane). User tabs untouched.
+- Doctrine conflict unchanged and parked: BUILDER-PROMPT Always-Show text vs master FINAL One-UI ruling vs PARITY.md blanket switch — no doc/code change made.
+- Still parked for Robert: doctrine ruling, Muse.ai external post, next milestone, Dependabot 39, store creds, Phase 12.2b/12.3d/12.4, interactive browser checks.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, shell-down read-only — no gates, no commit)
 
 ## Read-only pass (no shell, no commit, no deploy, no external post)
