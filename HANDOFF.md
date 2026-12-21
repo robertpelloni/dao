@@ -1,3 +1,13 @@
+# HANDOFF: 2026-12-21 (loop pass, live-submit re-check — VERIFIED, no defects)
+
+## Loop pass (d002bb8 tree, scratch :3139/:5199, all cleaned up after)
+- **Live-submit re-check VERIFIED (closes the last ProposalForm TODO thread):** filled the real form in an isolated browser session (title `[QA-AUDIT-TEST] live submit re-check`, abstract, dedicated specs box, budget 100, milestone `m1 delivery` via ADD MILESTONE) — submit created the card in-list (`Budget: 100 USD`, 1 milestone) with zero page errors, and `GET /proposals` read-back FOUND the record (`prop-1797882085223`: exact title/abstract/specs body, milestone, committee `General-Committee`). Backend log corroborates: `POST /proposals 201` + dashboard refresh round-trip, zero exceptions. Console: vite/React-DevTools noise only; zero failed network requests. Probe note: ADD MILESTONE appends a blank required row that natively blocks submit until removed or filled — correct honest-validation behavior, not a defect.
+- No code changes. Tree stands as committed in d002bb8.
+- **Cleanup:** scratch backend+frontend stopped by own sessions, audit browser closed, `dao.db` SHA256-verified restored byte-identical, `git status -- dao.db` clean, temp dir deleted. QA records lived only on the scratch DB.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot (36), store creds, Phase 12.2b/12.3d/12.4.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, mobile breakpoint P2 fixed + IDEAS normalized)
 
 ## Loop pass (1.1.160 tree + App.tsx header responsive fix, scratch :3139/:5199)
