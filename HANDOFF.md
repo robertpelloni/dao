@@ -1,3 +1,15 @@
+# HANDOFF: 2026-12-21 (loop pass, §4 full-gate re-verify — green, no defects, no code change)
+
+## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB restored)
+- **Gates verified live:** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites)** (known worker force-exit teardown warning only), `vite build` green (1m7s, PWA precache 10 entries; pre-existing >500kB chunk warning unchanged).
+- **Scratch smoke (throwaway :3139/:3141, current build):** version match 1.1.160; 18/18 authenticated GETs 200 (proposals, committees, users, treasury balance/safes, governance cycle/cycles/trends/security-metrics, identity breakdown, tasks, summary, VRF jury-verify, notifications, delegates/compare, oracle/status, bridge/treasury); bare-token compare 401; malformed vote 400 with the 1.1.160 guard message; invalid create honest 400 (probe omitted proposerId/committeeId/totalTargetBudget — my payload, not a defect).
+- **Write round-trip ([QA-AUDIT-TEST], second scratch daemon):** create 201 (server-side id `prop-1797886732459-ygcppt`) + GET read-back FOUND; valid vote 200 with `votesFor: 2` intact on detail re-read. `dao.db` SHA256-verified restored byte-identical both runs, `git status -- dao.db` clean, scratch processes stopped by own PIDs.
+- **Dist preview:** `vite preview` serves `/` 200 + hashed `/assets/index-*.js` 200 (first asset probe 000 was a warm-up transient; verbose re-fetch 200, 645KB, `text/javascript`).
+- **Not verifiable this session:** interactive browser console-error sweep (no browser-automation tool in this session) and Muse.ai internal-browser sweep (Edge `:9222` reachable, only the generic `https://muse.ai/` tab — no dao lane, user tabs untouched, external post stays parked for Robert).
+- No code changes. Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, interactive browser checks.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, live-submit re-check — VERIFIED, no defects)
 
 ## Loop pass (d002bb8 tree, scratch :3139/:5199, all cleaned up after)
