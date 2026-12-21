@@ -1,3 +1,22 @@
+# HANDOFF: 2026-12-21 (loop session, v1.1.158 + ProposalForm P0 fix)
+
+## Current State
+- Version still **1.1.158** (no bump: one-form fix, uncommitted). Tree delta: `M frontend/src/components/ProposalForm.tsx` + pre-existing untracked relay docs; `dao.db` clean.
+- Gates this pass (all verified live): `build:backend` 0, root `tsc` 0, frontend `tsc` 0, `vite build` green, `npx jest` **328/328 (54 suites)**.
+- Scratch smoke **ALL ROUTES OK** (14 routes + version match), safes body read back (Main + `local:`), DB restored byte-identical.
+- Fix re-verified on a fresh scratch backend: POST /proposals with detailedSpecs → created (server id) + GET read-back FOUND; scratch cleaned.
+
+## P0 fixed: manual proposal creation always 400'd
+- Root cause: `specs` state was sent as `detailedSpecs` but no input ever called `setSpecs` — the form could never produce valid data. Found live: submit surfaced the server's honest 400 ("Missing or invalid required fields: detailedSpecs").
+- Fix: `detailedSpecs: specs || abstract` (dedicated specs box remains TODO — needs a CRLF-safe edit).
+- Audit notes: agent-browser drives the shared Edge (user tabs visible, none touched/closed; own audit tab closed after). Post-reload button clicks stopped dispatching to React while select worked — contract verified via API instead. PowerShell curl `-d` with nested quotes mangles JSON (server 400s were quoting artifacts, not app defects) — use file-based `--data '@file'`. First scratch backend died mid-audit (cause undetermined, DB was already safe); re-ran clean.
+
+## NOT done / open threads (unchanged: Muse.ai post + parity/power-mode change parked for Robert)
+1. Dedicated specs textarea, live-submit re-sweep, mobile/desktop breakpoints, whitelabel themes.
+2. Next milestone, Dependabot triage, store credentials, Phase 12.2b/12.3d/12.4.
+
+---
+
 # HANDOFF: 2026-12-20 (loop session, v1.1.158)
 
 ## Current State

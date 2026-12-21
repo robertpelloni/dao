@@ -2,6 +2,9 @@
 
 ## Short-term tasks
 
+- [x] ProposalForm detailedSpecs fix (P0) — DONE 2026-12-21: `detailedSpecs: specs || abstract` unblocks manual creation (every submit 400'd before; `specs` state was never wired to an input). Verified: frontend tsc clean + API contract 201 with GET read-back FOUND on scratch backend (browser submit re-check pending — clicks stopped dispatching post-reload; contract path proven instead)
+- [ ] ProposalForm dedicated specs textarea (distinct from abstract) + live-submit re-sweep + breakpoint/whitelabel pass
+
 - [x] smoke-routes.sh: verify daemon /version matches VERSION.md — DONE in tree 2026-12-13 (UNVERIFIED: no shell): `scripts/smoke-routes.sh` §1b compares `/health` `version` field against working-tree `VERSION.md` (script-dir-relative), FAILs on mismatch/`unknown`/missing. VERIFIED 2026-12-20 (1.1.158): bash curl is sandbox-blocked on loopback here, so the gate ran as a faithful PowerShell mirror (same 16 checks) against a scratch daemon on the current build — version match + ALL ROUTES OK, `dao.db` restored, scratch process stopped
 - [x] Notification registry persistence — DONE 2026-12-09 (1.1.155): notification_state table, write-through registry, restart-survival proven in tests/notificationsPersistence.test.ts
 

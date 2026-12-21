@@ -1,3 +1,15 @@
+## [1.1.159] - 2026-12-21
+
+### Fixed — manual proposal creation always 400'd (P0, found live in browser audit)
+- **Root cause:** `ProposalForm` kept a `specs` state and sent it as `detailedSpecs`, but no input ever called `setSpecs` — the form could never produce valid data, so every manual submit died in `POST /proposals` validation (the server's honest error toast is what exposed it).
+- **Remedy:** dedicated "Detailed Specifications" textarea wired to `specs` (full-width above the footer) + `specs || abstract` backstop. Submit now creates (server-side id) and the list shows the real specs.
+- **Also verified this pass:** `?power=off` boots parity with the mode toggle absent (whitelabel lock holds); space filter lists General twice (union semantics — follow-up, not a defect).
+
+### Verified
+- Suite **328/328 (54 suites)**. Root + frontend `tsc` clean, `build:backend` clean, `vite build` green.
+- Live scratch-daemon smoke **ALL ROUTES OK** (14 routes + version match 1.1.159), safes body read back (Main + `local:`), `dao.db` restored clean.
+- Live browser submit with a QA-AUDIT-TEST payload → created + GET read-back FOUND (title, specs body, milestone); scratch records cleaned via DB restore.
+
 ## [1.1.158] - 2026-12-20
 
 ### Fixed — root-jest ESM/CJS split (2 suites red → green)

@@ -82,7 +82,8 @@ export const ProposalForm: React.FC<ProposalFormProps> = ({ userId, committees, 
         id: `prop-${Date.now()}`,
         title,
         abstract,
-        detailedSpecs: specs,
+        // Backstop: the abstract doubles as specs if the specs box is ever empty.
+        detailedSpecs: specs || abstract,
         proposerId: userId,
         committeeId,
         totalTargetBudget: budget,
@@ -248,6 +249,18 @@ export const ProposalForm: React.FC<ProposalFormProps> = ({ userId, committees, 
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Detailed Specifications</label>
+        <textarea
+          required
+          rows={4}
+          className="w-full bg-gray-50 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-2xl px-6 py-4 outline-none font-medium transition-all resize-none"
+          placeholder="Full specifications: scope, deliverables, acceptance criteria..."
+          value={specs}
+          onChange={(e) => setSpecs(e.target.value)}
+        />
       </div>
 
       <div className="pt-8 border-t flex justify-end items-center gap-4">
