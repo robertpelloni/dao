@@ -1,3 +1,15 @@
+# HANDOFF: 2026-12-21 (loop pass, steady-state — fast gates green, no code change)
+
+## Loop pass (escalated shell; docs record only)
+- Shell works via per-call `require_escalated` (default sandbox still `setup_required`). `git fetch origin` clean, main in sync with origin/main (0/0), no submodules. Four local branches (`fix-exec-protocol-*`, `jules-voluntary-tax-routing-*`, `main-4377*`, `main-7859*`) carry ZERO unique commits vs main — nothing to merge, nothing stranded. Tracked tree clean; untracked relay/report docs left alone.
+- Fast gates verified live on the 1.1.160 tree: `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean. Full `npx jest` 331/331 + `vite build` + scratch smoke ALL ROUTES OK + zero-error browser re-verify stand on record for this exact tree (release pass) — not re-run per nondestructive hygiene (no redundant passes).
+- Edge CDP `:9222` reachable (Edg/159); target list shows only the generic `https://muse.ai/` tab plus unrelated tabs/blanks — no dao-specific lane, so the multi-model debate stays parked for Robert. User tabs untouched.
+- Secrets: no `.env`/`.env.prod` at root; `BEGIN PRIVATE KEY` sweep hits only HANDOFF prose about prior sweeps (no key blocks in root docs; the only key material in tree remains the documented TEST-ONLY fixture chain in `tests/attestationX5c.test.ts` per prior passes). Nothing copied anywhere.
+- Gap extraction: no new gaps. Open TODO items are all parked/pre-existing (doctrine ruling, IDEAS.md UTF-8 normalization, tray-icon consideration, external-channel confirmation, next milestone, Phase 12.2b/12.3d/12.4, Dependabot triage, store creds). Tier 1 (dao core) steady-state at 1.1.160; scope gate holds (dao only).
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot 39, store creds, Phase 12.2b/12.3d/12.4, interactive browser checks.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, §4 E2E QA — P0 vote-NaN found live, fixed, RELEASED 1.1.160)
 
 ## Release 1.1.160 (commit d2dc8f3, pushed to origin/main — all gates green below)
