@@ -1,3 +1,25 @@
+## [1.1.158] - 2026-12-20
+
+### Fixed — root-jest ESM/CJS split (2 suites red → green)
+- **Root cause:** `frontend/package.json` carries `"type": "module"`, and the root tsconfig uses `module: nodenext`, so per-file format detection emits ESM for anything under `frontend/` while root jest loads CJS — `tests/powerLock.test.ts` and `tests/proposalFilterLogic.test.ts` died with `SyntaxError: Unexpected token 'export'`. React-free placement under `frontend/src/utils/` was not enough (predicted 2026-12-16, confirmed live 2026-12-20).
+- **Remedy (the `proposalTransitions.ts` precedent):** pure modules live in frontend-free `src/shared/` — new `src/shared/powerLock.ts` and `src/shared/proposalFilterLogic.ts` (single source of truth, no duplication); `frontend/src/displayMode.tsx` and `frontend/src/hooks/useProposalFilters.ts` import from the shared paths; the old `frontend/src/utils/` copies are deleted; both test files repointed to `../src/shared/`. Frontend `tsc` + `vite build` confirm the app bundles the shared modules fine (same as the transitions map).
+
+### Added — pending parity bundle now shipped (all DONE-in-tree, verified this release)
+- `useProposalFilters` hook extraction (status+label+space+debounced-search engine, Snapshot semantics) + 20-case logic tests.
+- Whitelabel power-lock gate (`isPowerLocked`: `?power=off/0/locked` or `window.__LIQUIDGOV_POWER_LOCKED__`) + 12-case lock matrix; provider boots parity, toggle renders null when locked.
+- Smoke §1b version match (`/health` version vs tree `VERSION.md`, the 1.1.153 P1 guard) + `/treasury/safes`, `/delegates/compare`, `/notifications` probes.
+- Linked-safes custody-as-view (`buildCustodyView`: Main-first, per-chain `local:` labels, explicit empty flags, `ledger:'local'`) + `GET /treasury/safes` + `LinkedSafes` card + route-shape tests.
+- Multi-space proposal merge (committees-as-spaces, union option semantics, space dropdown) + `VALID_TRANSITIONS` dedup to types-only `src/shared/proposalTransitions.ts` (server enforces, UI derives).
+
+### Verified
+- Suite **328/328 (54 suites)** — was 296/296 with 2 suites failing to compile. Root `tsc --noEmit` clean, `build:backend` clean, frontend `tsc --noEmit` clean, `vite build` green (pre-existing >500kB chunk warning unchanged).
+- Live scratch-daemon smoke (fresh `dist` build, throwaway port-3137 process, `dao.db` backed up and restored byte-identical): **ALL ROUTES OK** — version match 1.1.157-tree, login, and 14/14 routes incl. `/treasury/safes` (body shape read back: `ledger:'local'`, Main Treasury first, `local:`-only addresses), `/delegates/compare`, `/notifications/smoke-user`, VRF jury-verify.
+- Interactive UI checks (space dropdown pick, lock-toggle behavior, transition dropdown) remain for a browser pass — behavior behind them is pinned by the suites above.
+
+### Environment notes (this box, 2026-12-20)
+- Bash `curl` in this sandbox cannot reach loopback (000 on every route incl. `/health` while the same daemon answers PowerShell `curl.exe` and logs the 200), so the smoke gate was executed as a faithful PowerShell mirror of `scripts/smoke-routes.sh` (same 16 checks + version match); the script itself is untouched.
+- `muse.search` returned empty even for strings confirmed present by direct read — treat search-scoped negatives as unreliable until a shell `grep` corroborates.
+
 ## [1.1.157] - 2026-12-09
 
 ### Added — execution calldata fold ("show details", PARITY.md §3.3 informed-consent)

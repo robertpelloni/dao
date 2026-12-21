@@ -32,6 +32,10 @@ deploy-artifacts/
 playwright-report/
 test-results/
 
+# Runtime daemon state — never track (1.1.129 P1: a tracked .daemon.pid
+# restored stale PIDs on release and caused orphan/EADDRINUSE incidents)
+.daemon.pid
+
 # Agent session transcripts and generated test reports (added 2026-11-19)
 .jules/
 frontend/playwright-report/

@@ -1,5 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { TreasuryManager } from '../../core/treasury';
+import { globalChainLedger } from '../../chains/ledger';
+import { buildCustodyView } from '../../core/custody';
 
 export function createTreasuryRouter(treasuryManager: TreasuryManager): Router {
   const router = Router();
@@ -76,6 +78,26 @@ export function createTreasuryRouter(treasuryManager: TreasuryManager): Router {
         poolBalance: treasuryManager.getPoolBalance(token),
         remainingTreasuryBalance: treasuryManager.getTreasuryBalance(token)
       });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  /**
+   * GET /treasury/safes — linked safes / custody map (PARITY gap).
+   * Custody AS A VIEW: one safe per known chain (local-ledger balances) plus
+   * the Main treasury. Addresses are `local:` labels, never on-chain
+   * addresses; the envelope stamps `ledger: 'local'`. Empty safes are listed
+   * explicitly (empty: true), never silently dropped.
+   * SCOPE: chain safes project onto ETH/BTC/DAI/USDC/UNI via breakdown()'s
+   * default universe — off-list chain deposits are stored but not shown;
+   * Main passes treasury balances through verbatim (see CUSTODY_NOTE).
+   */
+  router.get('/safes', (_req: Request, res: Response) => {
+    try {
+      const chains = globalChainLedger.breakdown();
+      const main = treasuryManager.getAllTreasuryBalances();
+      res.json(buildCustodyView(chains, main));
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

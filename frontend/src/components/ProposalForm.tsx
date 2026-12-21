@@ -1,20 +1,43 @@
-import React, { useState } from 'react';
-import { Proposal, Milestone } from '../../../src/models/types.js';
+import React, { useState, useEffect } from 'react';
+import { Proposal, Committee, Milestone } from '../../../src/models/types.js';
 import { Send, Plus, X, Award, BrainCircuit, AlertTriangle } from 'lucide-react';
 import api from '../api/client.js';
 import { notify } from '../utils/notify.js';
 
+/** Committees the form was seeded with before the live feed existed. Used only
+    when the `committees` prop is missing or empty (e.g. the feed failed). */
+const FALLBACK_COMMITTEES: Pick<Committee, 'id' | 'subject'>[] = [
+  { id: 'Infrastructure-Committee', subject: 'Infrastructure' },
+  { id: 'Education-Committee', subject: 'Education' },
+  { id: 'Healthcare-Committee', subject: 'Healthcare' }
+];
+
 interface ProposalFormProps {
   userId: string;
+  /** Live committees (GET /committees) — the space picker options. Falls back
+      to the three seeded committees above when missing or empty. */
+  committees?: Pick<Committee, 'id' | 'subject'>[];
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-export const ProposalForm: React.FC<ProposalFormProps> = ({ userId, onSuccess, onCancel }) => {
+export const ProposalForm: React.FC<ProposalFormProps> = ({ userId, committees, onSuccess, onCancel }) => {
   const [title, setTitle] = useState('');
   const [abstract, setAbstract] = useState('');
   const [specs, setSpecs] = useState('');
   const [committeeId, setCommitteeId] = useState('Infrastructure-Committee');
+  // Space picker options: live committees when the feed delivered any,
+  // otherwise the three seeded committees (labeled by exactly the names
+  // the form always showed — no invented entries).
+  const committeeOptions = committees && committees.length > 0 ? committees : FALLBACK_COMMITTEES;
+  // Keep the selection valid once the live feed arrives: adopt the first
+  // live space only when the current pick is not among them.
+  useEffect(() => {
+    const first = committeeOptions[0];
+    if (first && !committeeOptions.some(c => c.id === committeeId)) {
+      setCommitteeId(first.id);
+    }
+  });
   const [milestones, setMilestones] = useState<Partial<Milestone>[]>([
     { description: '', targetBudget: 0, isCompleted: false }
   ]);
@@ -141,9 +164,9 @@ export const ProposalForm: React.FC<ProposalFormProps> = ({ userId, onSuccess, o
               value={committeeId}
               onChange={(e) => setCommitteeId(e.target.value)}
             >
-              <option value="Infrastructure-Committee">Infrastructure</option>
-              <option value="Education-Committee">Education</option>
-              <option value="Healthcare-Committee">Healthcare</option>
+              {committeeOptions.map(c => <option key={c.id} value={c.id}>{c.subject}</option>)}
+
+
             </select>
           </div>
 

@@ -63,7 +63,8 @@ more than that.
   - [x] 12.1 Shared mobile signing API contract + reference TS client SDK — **shipped 1.1.141**: src/contracts/signing.ts (v1.0 wire shapes + SignedAction canonicalization) + src/sdk/mobileSigningClient.ts (fetch-injectable client with ceremony helpers), 10 tests against the real app.
   - [x] 12.2 Server-side SignedAction verification + submission — **shipped 1.1.142**: Ed25519 identity keys, single-use nonces, freshness/dialect checks, shared castVote execution path, 11-test attack battery (237/237 total).
   - [ ] 12.2b React Native shell prototype (same TS, expo-local-authentication bridge to the WebAuthn-equivalent ceremony).
-  - [ ] 12.3 Attestation trust upgrades (packed/tpm fmt verification, UV enforcement where the platform supports it, device attestation for enterprise mode).
+  - [x] 12.3 Attestation trust upgrades — **shipped 1.1.144–1.1.147**: trust transparency + UV option (1.1.144), cert pinning + x5c transparency (1.1.146), signed packed-x5c ceremony through strict mode (1.1.147).
+  - [ ] 12.3d (optional, enterprise tier): real chain-to-root-store validation (path building + revocation) — per TODO parity board.
   - [ ] 12.4 Store readiness: signing, CI builds for iOS/Android, TestFlight/Play internal tracks (needs user-supplied developer credentials).
 - [x] Cross-chain Treasury Routing (Bridge Integration) — **shipped 2026-12-08 (1.1.126)**: `src/chains/ledger.ts` `ChainLedger` (local-ledger routing with conservation + validation), `GET /bridge/treasury` (per-chain breakdown + oracle USD equivalents), `POST /bridge/route`, `TreasuryRouting` card, 8 tests.
 - [x] Automated Jury Selection via On-chain VRF — **shipped 2026-12-08 (1.1.121)**: `src/core/vrf.ts` (HMAC-transcript mock VRF, deterministic + publicly verifiable), API draw/verify routes, `JuryPanel` UI with PASS/FAIL audit, 9 tests. Production upgrade path (Chainlink VRF / RANDAO) is localized to `generateJurySeed`/`selectJury`.

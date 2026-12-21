@@ -4,7 +4,8 @@
  * WHY: our default surface must look like what competing governance products
  * show (parity), while everything we do BETTER stays built, tested, and one
  * switch away (power). The mode is user-level and persisted; whitelabeled
- * deployments can lock it in a later slice (TODO in PARITY.md §7).
+ * deployments lock it via `isPowerLocked()` (`?power=off` or the
+ * `window.__LIQUIDGOV_POWER_LOCKED__` deployment flag).
  *
  * Semantics:
  *  - 'parity' (DEFAULT): only competitor-equivalent elements render. Power
@@ -12,8 +13,19 @@
  *    is exactly the familiar governance layout.
  *  - 'power': everything renders — parity elements PLUS the unique stack
  *    (juries, oracles, cross-chain, device signing, telemetry).
+ *  - 'locked' (whitelabel): a deployment forces parity and hides the toggle.
+ *    Lock sources (either suffices): the `?power=off` query param (also
+ *    accepts `?power=0` / `?power=locked`), or the deployment flag
+ *    `window.__LIQUIDGOV_POWER_LOCKED__ = true` set before the app boots
+ *    (e.g. via an inline script in a branded `index.html`).
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { isPowerLocked } from '../../src/shared/powerLock.js';
+
+// Re-exported so existing importers keep working; the canonical home is
+// `src/shared/powerLock.ts` (frontend-free, so root jest loads the gate as
+// CJS like every other src module — see tests/powerLock.test.ts).
+export { isPowerLocked };
 
 export type DisplayMode = 'parity' | 'power';
 
@@ -35,6 +47,8 @@ const DisplayModeContext = createContext<DisplayModeValue>({
 
 export const DisplayModeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [mode, setModeState] = useState<DisplayMode>(() => {
+    // A locked deployment always boots parity, ignoring a stored 'power'.
+    if (isPowerLocked()) return 'parity';
     try {
       return localStorage.getItem(STORAGE_KEY) === 'power' ? 'power' : 'parity';
     } catch {
@@ -43,6 +57,12 @@ export const DisplayModeProvider: React.FC<{ children: ReactNode }> = ({ childre
   });
 
   const setMode = useCallback((m: DisplayMode) => {
+    // Locked deployments ignore mode changes (the toggle is hidden, but a
+    // programmatic call must also be a no-op so parity cannot leak).
+    if (isPowerLocked()) {
+      setModeState('parity');
+      return;
+    }
     setModeState(m);
     try {
       localStorage.setItem(STORAGE_KEY, m);
@@ -73,6 +93,10 @@ export const PowerOnly: React.FC<{ children: ReactNode; fallback?: ReactNode }> 
  */
 export const ModeToggle: React.FC = () => {
   const { mode, setMode } = useDisplayMode();
+  // Whitelabeled deployments hide the toggle entirely (absent, not dimmed —
+  // same doctrine as power surfaces in parity mode). The hook stays above
+  // the early return so hook order is stable across renders.
+  if (isPowerLocked()) return null;
   const power = mode === 'power';
   return (
     <button

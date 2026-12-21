@@ -19,6 +19,23 @@ fail() { echo "FAIL  $1 — $2"; FAIL=1; }
 HEALTH=$(curl -s -m 5 "$BASE/health")
 echo "$HEALTH" | grep -q '"status":"OK"' && pass "GET /health ($HEALTH)" || fail "GET /health" "no OK response"
 
+# 1b. Version match (catches stale-build masking: a healthy old daemon
+# serving pre-release code while /health says OK — the 1.1.153 P1 class).
+# /health returns {"status":"OK","version":"<VERSION.md>"} from the RUNNING
+# build, so compare it against the working-tree VERSION.md.
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+EXPECTED_VERSION="$(tr -d ' \r\n\t' < "$SCRIPT_DIR/../VERSION.md" 2>/dev/null)"
+LIVE_VERSION="$(echo "$HEALTH" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
+if [ -z "$EXPECTED_VERSION" ]; then
+  fail "version check" "cannot read VERSION.md next to the script"
+elif [ -z "$LIVE_VERSION" ]; then
+  fail "version check" "daemon /health reported no version ($HEALTH)"
+elif [ "$LIVE_VERSION" = "$EXPECTED_VERSION" ]; then
+  pass "version match ($LIVE_VERSION)"
+else
+  fail "version check" "daemon serves $LIVE_VERSION but tree is $EXPECTED_VERSION — stale build?"
+fi
+
 # 2. Auth (issues the token every protected route needs)
 TOKEN=$(curl -s -m 5 -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
   -d '{"userId":"alice"}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
@@ -38,6 +55,7 @@ check GET  '/proposals'                       ''                    200
 check GET  '/committees'                      ''                    200
 check GET  '/users'                           ''                    200
 check GET  '/treasury/balance'                ''                    200
+check GET  '/treasury/safes'                  ''                    200
 check GET  '/governance/cycle'                ''                    200
 check GET  '/governance/security-metrics'     ''                    200
 check GET  '/identity/alice/breakdown'        ''                    200

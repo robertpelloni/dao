@@ -47,7 +47,7 @@
 | Linked safes / treasury detail | "Where the money lives" | Gnosis Safe rows → detail pages | TreasuryDashboard | **Parity** |
 | Governance health / participation | "Is this DAO alive?" | Charts of participation over time | CycleTrends | **Parity** |
 | Admins + contract parameters | "Who runs it, under what rules" | Admin list, contract addresses, params | Settings/params section | **Parity** |
-| Notifications | "Don't miss a vote" | Bell + subscription toggle | — | **Gap** |
+| Notifications | "Don't miss a vote" | Bell + subscription toggle | NotificationBell | **Parity** (1.1.154; persistence 1.1.155) |
 | Governance health telemetry (ops-level) | Operator diagnostics | Route health, latency, daemon status | HealthDashboard, TaskMonitor, PwaStatus | **Power** |
 
 ### 3.2 Proposals list (Tally Proposals; Snapshot Space/Proposals)
@@ -82,7 +82,7 @@ deadline · current sentiment · how much my vote counts · what happens if it p
 | Delegate list | Choose who holds your power | Ranked list (⚠ default-sort is a design decision: biggest-first reinforces rich-get-richer — offer activity sorts too) | Delegate list | **Parity** |
 | Delegate profile | Trust judgment | Statement, recent votes, reply rate | Delegate cards | **Parity** |
 | Delegated-to view | "Who has my power" | Plain-language current delegation + one-click undo | DelegationGraph + delegate action | **Parity** |
-| Compare delegates | Decision support | Side-by-side two-delegate compare | — | **Gap** |
+| Compare delegates | Decision support | Side-by-side two-delegate compare | CompareDelegates | **Parity** (1.1.156) |
 | Per-space delegation rules | Nuanced control | "All to Ana except Treasury votes → Sam" | Subject-scoped delegation (we have this!) | **Parity** (already ahead) |
 
 ### 3.5 Treasury (Tally Treasury; Boardroom Treasury; Snapshot treasury)
@@ -123,8 +123,15 @@ deadline · current sentiment · how much my vote counts · what happens if it p
 - `<PowerOnly>` wraps every power surface; parity is what renders otherwise.
 - The mode toggle lives in the app header, labeled plainly:
   **Parity view** (what everyone else shows) ↔ **Power view** (everything we've got).
-- Whitelabeled deployments: default parity; the toggle can be disabled via
-  `?power=off`/config in a future slice (TODO below).
+- Whitelabeled deployments: default parity; the toggle is locked off via
+  `isPowerLocked()` (`frontend/src/displayMode.tsx`) — either the `?power=off`
+  query param (also `?power=0` / `?power=locked`) or the
+  `window.__LIQUIDGOV_POWER_LOCKED__ = true` deployment flag (inline script in
+  a branded `index.html`). Locked deployments boot parity (stored 'power'
+  ignored), `setMode` is a parity-forcing no-op, and the toggle renders
+  nothing. Pure frontend slice — no backend change; verified 1.1.158
+  (`tsc` root + frontend, `vite build`, 12/12 unit tests green; interactive
+  `?power=off` check pending a browser pass).
 
 ## 6. Interface laboratory (how variants evolve)
 
@@ -139,9 +146,9 @@ deadline · current sentiment · how much my vote counts · what happens if it p
 
 ## 7. Parity gaps to close (tracked in TODO.md)
 
-- Notification bell + proposal subscriptions (Tally).
-- Compare-delegates view (design-study pattern).
-- Linked safes / custody map on treasury.
-- Proposal "show details" raw calldata fold-down.
-- Multi-space proposal merge + space dropdown (Snapshot multi-governor pattern).
-- Whitelabel config: disable the Power toggle per deployment.
+- [x] Notification bell + proposal subscriptions (Tally) — DONE 1.1.154 (persistence 1.1.155).
+- [x] Compare-delegates view (design-study pattern) — DONE 1.1.156.
+- [ ] Linked safes / custody map on treasury.
+- [x] Proposal "show details" raw calldata fold-down — DONE 1.1.157.
+- [ ] Multi-space proposal merge + space dropdown (Snapshot multi-governor pattern).
+- [x] Whitelabel config: disable the Power toggle per deployment — DONE in tree 2026-12-13 (UNVERIFIED live; 1.1.158 entry pending).

@@ -8,6 +8,9 @@
  * A member of any DAO arriving here recognizes the controls instantly.
  *
  * Controls added (mirroring Snapshot's code where it matters):
+ *  - Space dropdown: "All spaces" + one entry per committee (committees ARE
+ *    the spaces — Snapshot's multi-governor pattern; options live from
+ *    GET /committees via props, never hardcoded).
  *  - Status dropdown: "Any status" + the distinct statuses present in data
  *    (Snapshot filters pending/active/closed; ours filters our lifecycle
  *    enum values — same control, our semantics).
@@ -17,60 +20,55 @@
  *  - Search: debounced 300ms (exactly Snapshot's debounce) over title +
  *    abstract — instant typing, no request-storm behavior.
  *
- * The filters COMPOSE (status AND label AND search), like Snapshot's.
+ * All four COMPOSE (space AND status AND label AND search), like Snapshot's.
  * Card rendering is unchanged — the proposal-page semantics pass (pass 3)
- * owns the detail view.
+ * owns the detail view. Filter state + logic lives in
+ * hooks/useProposalFilters.ts — this component is a pure renderer.
  */
-import React, { useEffect, useMemo, useState } from 'react';
-import { Proposal } from '../../../src/models/types.js';
+import React from 'react';
+import { useProposalFilters } from '../hooks/useProposalFilters.js';
+import { Proposal, Committee } from '../../../src/models/types.js';
 import { BarChart3, Clock, DollarSign, Search } from 'lucide-react';
 
 interface ProposalListProps {
   proposals: Proposal[];
+  /** Live committees (GET /committees) — the space options. Omit only when
+      the feed is unavailable; the dropdown then falls back to spaces seen
+      in the proposal data. */
+  committees?: Pick<Committee, 'id' | 'subject'>[];
   onSelect: (id: string) => void;
 }
 
-/** Label text: committeeId 'Roads-Committee' -> 'Roads' (the governance subject). */
-const labelOf = (p: Proposal): string => (p.committeeId ?? '').replace(/-Committee$/, '') || 'General';
-
-export const ProposalList: React.FC<ProposalListProps> = ({ proposals, onSelect }) => {
-  const [statusFilter, setStatusFilter] = useState<string>('any');
-  const [labelFilter, setLabelFilter] = useState<string>('any');
-  const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-
-  // Snapshot's 300ms debounce: typing stays instant, filtering settles
-  // without re-filtering on every keystroke.
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchInput), 300);
-    return () => clearTimeout(t);
-  }, [searchInput]);
-
-  const statuses = useMemo(
-    () => Array.from(new Set(proposals.map(p => String(p.status)))).sort(),
-    [proposals]
-  );
-  const labels = useMemo(
-    () => Array.from(new Set(proposals.map(labelOf))).sort(),
-    [proposals]
-  );
-
-  const visible = useMemo(() => {
-    const q = debouncedSearch.trim().toLowerCase();
-    return proposals.filter(p => {
-      if (statusFilter !== 'any' && String(p.status) !== statusFilter) return false;
-      if (labelFilter !== 'any' && labelOf(p) !== labelFilter) return false;
-      if (q && !(p.title.toLowerCase().includes(q) || (p.abstract ?? '').toLowerCase().includes(q))) return false;
-      return true;
-    });
-  }, [proposals, statusFilter, labelFilter, debouncedSearch]);
-
-  const anyFilterActive = statusFilter !== 'any' || labelFilter !== 'any' || debouncedSearch.trim() !== '';
+export const ProposalList: React.FC<ProposalListProps> = ({ proposals, committees, onSelect }) => {
+  // Space ids for the hook: memoized so the hook's derivation only recomputes
+  // when the committee list actually changes.
+  const spaceIds = React.useMemo(() => committees?.map(c => c.id), [committees]);
+  // All filter state + derived lists live in the hook —
+  // see hooks/useProposalFilters.ts for the full semantics.
+  const {
+    statusFilter, setStatusFilter, labelFilter, setLabelFilter,
+    spaceFilter, setSpaceFilter, searchInput, setSearchInput,
+    statuses, labels, spaces, visible, anyFilterActive
+  } = useProposalFilters(proposals, spaceIds);
+  // Subject line per space for the dropdown + empty state; falls back to the
+  // raw committee id when the committee list does not carry it.
+  const spaceLabel = (id: string): string =>
+    committees?.find(c => c.id === id)?.subject ?? id;
 
   return (
     <div>
-      {/* Snapshot-style filter bar: status dropdown + label chips + search */}
+      {/* Snapshot-style filter bar: space + status dropdowns + label chips + search */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
+        <select
+          value={spaceFilter}
+          onChange={e => setSpaceFilter(e.target.value)}
+          title="Filter proposals by governance space (committee) — Snapshot's multi-space pattern"
+          className="px-3 py-2 rounded-xl border bg-white text-sm font-semibold text-slate-700"
+        >
+          <option value="any">All spaces</option>
+          {spaces.map(s => <option key={s} value={s}>{spaceLabel(s)}</option>)}
+        </select>
+
         <select
           value={statusFilter}
           onChange={e => setStatusFilter(e.target.value)}
@@ -119,10 +117,14 @@ export const ProposalList: React.FC<ProposalListProps> = ({ proposals, onSelect 
           bug; this says what happened and how to undo it. */}
       {visible.length === 0 ? (
         <div className="bg-white border rounded-xl p-8 text-center">
-          <p className="text-slate-500 font-semibold">No proposals match these filters.</p>
+          <p className="text-slate-500 font-semibold">{
+            spaceFilter !== 'any'
+              ? `No proposals in ${spaceLabel(spaceFilter)} yet.`
+              : 'No proposals match these filters.'
+          }</p>
           {anyFilterActive && (
             <button
-              onClick={() => { setStatusFilter('any'); setLabelFilter('any'); setSearchInput(''); }}
+              onClick={() => { setSpaceFilter('any'); setStatusFilter('any'); setLabelFilter('any'); setSearchInput(''); }}
               className="mt-3 px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-black uppercase tracking-widest"
             >
               Clear filters

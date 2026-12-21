@@ -55,4 +55,36 @@ describe('Treasury API', () => {
     expect(res.body['USD']).toBe(100);
     expect(res.body['ETH']).toBe(50);
   });
+
+  test('GET /api/treasury/safes returns the custody view (Main first, local: labels)', async () => {
+    const res = await request(app).get('/api/treasury/safes');
+    expect(res.status).toBe(200);
+    expect(res.body.ledger).toBe('local');
+    expect(typeof res.body.note).toBe('string');
+    expect(Array.isArray(res.body.safes)).toBe(true);
+    expect(res.body.safes.length).toBeGreaterThanOrEqual(1);
+    // Main treasury is always first.
+    expect(res.body.safes[0]).toMatchObject({
+      id: 'safe-main',
+      chainId: null,
+      address: 'local:main-safe'
+    });
+    // Custody honesty: every address is a local: label, never an on-chain address.
+    for (const safe of res.body.safes) {
+      expect(typeof safe.address).toBe('string');
+      expect(safe.address.startsWith('local:')).toBe(true);
+      expect(typeof safe.balances).toBe('object');
+      expect(typeof safe.empty).toBe('boolean');
+    }
+  });
+
+  test('GET /api/treasury/safes reflects treasury intake in the Main safe', async () => {
+    treasuryManager.intakeFunds(750, 'USD');
+    const res = await request(app).get('/api/treasury/safes');
+    expect(res.status).toBe(200);
+    const main = res.body.safes[0];
+    expect(main.id).toBe('safe-main');
+    expect(main.balances['USD']).toBe(750);
+    expect(main.empty).toBe(false);
+  });
 });

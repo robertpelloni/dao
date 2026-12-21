@@ -3,22 +3,12 @@ import { Proposal, ProposalStatus, User } from '../../../src/models/types.js';
 import { ThumbsUp, ThumbsDown, DollarSign, CheckCircle2, UserPlus, Info, GitBranch, Banknote } from 'lucide-react';
 import api from '../api/client.js';
 import { notify } from '../utils/notify.js';
+import { PROPOSAL_TRANSITIONS as VALID_TRANSITIONS_UI } from '../../../src/shared/proposalTransitions.js';
 
-// Mirror of VALID_TRANSITIONS in src/core/proposalStateMachine.ts. That module
-// imports the sqlite-backed globalStore, so it cannot be bundled into the
-// frontend; the server remains the enforcement authority and rejects illegal
-// transitions with 400 regardless of what this map says.
-const VALID_TRANSITIONS_UI: Record<ProposalStatus, ProposalStatus[]> = {
-  'DRAFT': ['SPONSORED', 'EMERGENCY'],
-  'EMERGENCY': ['ACTIVE_VOTING', 'FAST_TRACKED', 'REJECTED'],
-  'FAST_TRACKED': ['FUNDED', 'REJECTED'],
-  'SPONSORED': ['ACTIVE_VOTING', 'REJECTED'],
-  'ACTIVE_VOTING': ['FUNDED', 'REJECTED'],
-  'FUNDED': ['IN_PROGRESS', 'REJECTED'],
-  'REJECTED': [],
-  'IN_PROGRESS': ['COMPLETED', 'REJECTED'],
-  'COMPLETED': []
-};
+// Canonical lifecycle map: single source is src/shared/proposalTransitions.ts
+// (sqlite-free so the frontend can bundle it). The server remains the
+// enforcement authority and rejects illegal transitions with 400 regardless
+// of what this map says — imported above as VALID_TRANSITIONS_UI.
 
 interface ActionPanelProps {
   proposal: Proposal;

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../api/client';
 import { Shield, ArrowRightCircle, Layers, PlusCircle, SendToBack } from 'lucide-react';
 import { notify } from '../utils/notify.js';
+import { LinkedSafes } from './LinkedSafes';
 
 export const TreasuryDashboard: React.FC = () => {
   const [balances, setBalances] = useState<Record<string, number>>({});
@@ -280,6 +281,12 @@ export const TreasuryDashboard: React.FC = () => {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Linked safes / custody map (PARITY gap): custody-as-view over the
+          local ledger — one safe per known chain plus the Main treasury. */}
+      <div className="mt-8 pt-8 border-t">
+        <LinkedSafes />
       </div>
     </div>
   );

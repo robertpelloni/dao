@@ -177,6 +177,7 @@ function App() {
             {showForm ? (
               <ProposalForm
                 userId={user?.id || 'alice'}
+                committees={committees}
                 onSuccess={() => { setShowForm(false); refresh(); }}
                 onCancel={() => setShowForm(false)}
               />
@@ -406,7 +407,7 @@ function App() {
                             </div>
                          </h3>
                        </div>
-                       <ProposalList proposals={proposals} onSelect={setSelectedProposalId} />
+                       <ProposalList proposals={proposals} committees={committees} onSelect={setSelectedProposalId} />
                      </section>
 
                      <section id="committees-section" className="scroll-mt-24">
