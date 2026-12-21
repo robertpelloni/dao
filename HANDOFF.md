@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-21 (loop pass, §4 browser QA via private headless Edge — VERIFIED, no defects)
+
+## Loop pass (1.1.160 tree, escalated shell; browser sweep on isolated headless Edge :9333)
+- **Shared-Edge CDP (:9222) is wedged for new debugger sessions this pass:** WS handshake completes but no protocol handshake completes (page- and browser-target, blank and app targets, ±Network domain, ±navigate, load-then-attach — 8 attempts; an idle blank-target session held 120s, so the endpoint accepts then stalls). Evidence preserved in-session. **Workaround that held:** private headless Edge (`--remote-debugging-port=9333`, fresh profile) + Playwright `connectOverCDP` — full crawl green, socket stable throughout.
+- **Browser crawl (private Edge, scratch :3139/:5199, zero console/page errors):** all 7 nav views clicked (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge) with zero new errors per tab; proposal detail opens with effects block + native `<details>` specs fold (EXPANDED verified, `details[open]=true`) + calldata fold + vote controls; debounced search filters + CLEAR FILTERS; bell "Follow new proposals" flip round-trip ("✓ Following" and back); user switcher alice|bob|charlie|dave round-trip; in-page authenticated API 17/17 at 200; resources 232 loaded / 0 failed; `?power=off` hides the Power toggle (whitelabel holds); mobile 390px scrollW=innerW (no overflow).
+- **Screenshots viewed:** desktop dashboard (Treasury 50, Members 4, Proposals 3, honest Participation empty state), detail screen (effects + folds + vote/impact/crowdfunding), expanded specs, mobile, proposals, bell — all render correctly.
+- **401 console lines explained (probe exhaust, not a defect):** unauthenticated in-page `fetch` probes 401 on guarded routes while the app's own token-carrying calls succeed (panels render real data). No app-thrown errors.
+- **Not done:** Muse.ai internal-browser sweep (only the generic `https://muse.ai/` tab on :9222 — no dao lane; external post needs Robert + 2-model consensus). Armed/destructive controls (vote/contribute/release/finalize/task-execute) never triggered from the browser (covered via API smoke with read-back instead).
+- **BLOCKED — needs Robert (approval gate, headless run): `dao.db` restore.** Browser QA wrote bell-toggle rows to the working `dao.db` (`M dao.db`, live `AF5A51EC…` vs pristine `0CB29176…`). Pristine backup kept at `.sqbak` (hash-verified `0CB29176…`, the all-day baseline). Restore after review: `Copy-Item .sqbak dao.db -Force` then `git status -- dao.db` must print nothing. `.sqbak` + `.cdp-tmp/` (crawl scripts + screenshots) left in tree UNTIL the restore lands — do not delete the backup first.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot (36), store creds, Phase 12.2b/12.3d/12.4.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, §4 full-gate re-verify — green, no defects, no code change)
 
 ## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB restored)
