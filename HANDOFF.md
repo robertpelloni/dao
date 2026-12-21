@@ -1,6 +1,6 @@
 # HANDOFF: 2026-12-21 (loop pass, §4 E2E QA — P0 vote-NaN found live, fixed, RELEASED 1.1.160)
 
-## Release 1.1.160 (commit pending, ready to push after gates — all green below)
+## Release 1.1.160 (commit d2dc8f3, pushed to origin/main — all gates green below)
 - **P0 found live:** malformed vote body (`vote`/`credits`, no `votes`) → 200 + NaN written to counters (null over JSON) → opening the proposal crashed the whole dashboard (`toLocaleString` of null at App render, no error boundary, blank page).
 - **Fix:** `src/core/voting.ts` castVote shape-first guard (non-zero integer, else 400) — covers REST + SignedAction dispatcher (one shared path); `frontend/src/App.tsx` detail numerics `?? 0` (TreasuryDashboard precedent). `tests/voteValidation.test.ts` ADDED — failing-first observed (200 instead of 400), now 3/3 green.
 - **Gates on the fixed tree:** `build:backend` clean, root + frontend `tsc` clean, `npx jest` **331/331 (55 suites)**, `vite build` green. Known pre-existing note only: zkp worker force-exit warning (documented teardown flake class).
