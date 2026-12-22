@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-22 (loop pass, steady-state — fast gates green, CDP reachable, no dao lane, no code delta)
+
+## Loop pass (1.1.160 tree, escalated shell; no commit beyond this record until push)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main`; all local branches carry ZERO unique commits vs `main` (incl. 2 Dependabot) — nothing to merge, nothing stranded. Zero submodules. Tracked tree: `M dao.db` only (preservation, not residue); untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` left untouched (user property).
+- **Version triple VERIFIED by direct read:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. No code delta since the 1.1.160 release — full `npx jest` 331/331 + `vite build` + scratch smoke + 7/7-tab Edge CDP crawl stand on record from the 2026-12-22 passes, not re-run per nondestructive hygiene.
+- **Fast gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean (exit True, zero errors).
+- **Edge CDP `:9222` VERIFIED reachable (Edg/159, read-only list):** 31 targets; Muse tab is generic `https://muse.ai/` — no dao-specific lane, thread context unverified. Multi-model debate + external post stay parked for Robert (needs verified lane + 2-model unanimous consensus + checks). User tabs untouched; no navigation or tab closes.
+- **Secrets:** no `.env*` at root; `BEGIN PRIVATE KEY` hits only HANDOFF prose about prior sweeps (no key blocks). Nothing copied anywhere.
+- **Tiers:** Tier 1 = dao core (steady-state 1.1.160, sole CWD project); Tier 2/3 = none inside CWD — no baseline spend warranted this pass. Scope gate holds (no staging repos).
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot (2 branches, zero unique commits), store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, gates + smoke green — Edge CDP probe denied, no code delta, cleaned)
 
 ## Loop pass (1.1.160 tree, escalated shell; scratch :3161, cleaned, DB preserved)
