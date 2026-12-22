@@ -1,3 +1,15 @@
+# HANDOFF: 2026-12-22 (loop pass, full gates + smoke + round-trip green — no defects, no code change)
+
+## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB dirty-state preserved)
+- **Gates verified live:** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites)** (known worker force-exit warning only), `vite build` green (pre-existing >500kB chunk warning only).
+- **Scratch smoke (throwaway :3150, current build):** version match 1.1.160; 14/14 authenticated GETs 200 (proposals, committees, users, treasury balance/safes, governance cycle/security-metrics, identity breakdown, tasks, summary, notifications, delegates/compare, bridge/treasury, oracle/status); login token ok.
+- **Write round-trip VERIFIED (throwaway :3146):** create 201 (server-side id) + GET read-back FOUND (exact specs body) + valid vote 200 (`votesFor: 2`); malformed vote-shape body honestly 400; seeded-proposal vote 200. One earlier probe failure was my own wrong field name (`description` instead of `abstract` → honest 400) plus a file-based `--data` quoting artifact — probe bugs, not app defects.
+- **Dist preview (throwaway :5198):** `/` 200 `text/html` + hashed `assets/index-*.js` 200. Shared Edge CDP `:9222` reachable (Edg/159); target list shows a `(4) Chat — Bobbi` tab at `https://muse.ai/` (generic, no dao lane verified) plus a stale `LiquidGov Dashboard` entry at `:5199` (no listener — leftover tab, backend gone). User tabs untouched; Muse.ai external post stays parked for Robert + 2-model consensus. Interactive console-error sweep unverified (no browser-automation tool in this session); API + preview checks above stand in.
+- **Cleanup:** scratch backend/preview stopped by own PIDs, `dao.db` restored to the parked dirty state (`AF5A51EC…`, `git status -- dao.db` still `M`), temp files deleted. No QA records on the real DB.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, gates+smoke+crawl green — no defects, restore still parked)
 
 ## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB dirty-state preserved)
