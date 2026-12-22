@@ -1,3 +1,15 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL E2E GREEN — isolated Edge 7/7 + detail pixel-verified, zero console/page/network errors, scratch cleaned, DB preserved, pushed)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs records only)
+- **Edge CDP E2E VERIFIED (isolated headless Edge, Playwright-over-CDP, listeners before navigation; scratch API :3141 + vite dev :5191):** **7/7 nav anchors CLICKED** (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge); dashboard title `LiquidGov Dashboard`; search narrows on "Bridge"; bell panel opens; **zero console errors, zero page errors, zero failed requests, zero bad-status**. Mobile 390px `scrollW=innerW` (no overflow); `?power=off` hides the mode toggle (whitelabel holds). Auth-guarded routes re-tested with a token via in-page fetch: **3/3 200** (`/treasury/balances`, `/oracle/status`, `/bridge/treasury`) — no 401s even unauthenticated this pass.
+- **Detail view VERIFIED pixel-true (screenshot read):** `QA Bridge Verification Proposal` shows What Changes If It Passes effects block (budget/committee/funding), SHOW FULL SPECIFICATIONS + SHOW EXECUTION DETAILS (CALLDATA) folds, Support/Oppose, Project Milestones, DRAFT status + funding goal, lifecycle transition. (Probe note: my first detail check clicked `VIEW ALL →` — its href `#proposals-section` falsely matched `a[href*="roposal"]` — and my text matchers wrongly assumed CSS-uppercased labels; both were probe bugs, fixed by clicking the `div.cursor-pointer` card and reading the screenshot.)
+- **Gates + smoke (earlier this pass, same tree):** `build:backend` clean, root `tsc` clean, jest **331/331 (55 suites)**, `vite build` green; scratch smoke version match + QA create/read-back + valid vote 200 (`votesFor: 2` re-read) + malformed 400.
+- **Cleanup VERIFIED:** scratch API/frontend PIDs killed (identity-checked; :3141/:5191/:9331 all CLOSED), edge profiles + TEMP smoke dirs removed, crawl scripts + detail screenshot deleted, `dao.db` restored to parked dirty state (`M dao.db` preservation). Untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Muse.ai sweep parked:** no dao-specific lane — external post needs Robert + 2-model unanimous consensus. User tabs untouched throughout (isolated Edge carried the crawl).
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot (36 per GitHub push receipt), store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN except live Edge crawl — jest 331/331 + vite + smoke verified, DB restored, pushed)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs records only)
