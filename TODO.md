@@ -2,6 +2,8 @@
 
 ## Short-term tasks
 
+- [x] Shell blocker RESOLVED (2026-12-22 full-green pass): default sandbox still returns `setup_required`, but per-call `require_escalated` carries the whole leg — fetch/sanitization, build:backend, root + frontend tsc, jest 331/331, vite build, scratch smoke with read-back + DB restore, isolated-Edge 7/7 crawl. No environment fix needed; keep using escalated calls.
+
 - [x] Vote-shape P0 (found live 2026-12-21 Edge CDP QA, FIXED + RELEASED 1.1.160): malformed vote body 200'd and wrote NaN/null into counters, crashing the detail view app-wide — `castVote` now 400s non-zero-integer violations shape-first (shared REST + SignedAction path), `App.tsx` detail numerics guarded with `?? 0`, `tests/voteValidation.test.ts` ADDED (3/3 green, suite 331/331). Detail re-verified live with zero console/page errors; scratch cleaned, DB restored
 
 - [x] Shell-down blocker RESOLVED (2026-12-21): default sandbox returns `setup_required`, but per-call `require_escalated` works — full gates ran green this pass (build:backend, root + frontend tsc, jest 328/328, vite build, scratch smoke ALL ROUTES OK with version match + DB restore)
