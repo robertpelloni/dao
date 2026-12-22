@@ -1,3 +1,47 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN via escalated shell — gates + smoke + 7/7 Edge crawl, no code change)
+
+## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB preserved, docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` ahead of `origin/main` by 1 (this docs record, unpushed); all 6 local branches carry ZERO unique commits vs `main`; zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`.
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` does not hide memory/session docs. No `.env*` files.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites)** (known worker force-exit warning only), `vite build` green (15.7s, pre-existing >500kB chunk warning only).
+- **Scratch smoke VERIFIED (throwaway :3169, current `dist`, DB backed up + restored):** version match 1.1.160; 15/15 authenticated GETs 200; QA create + GET read-back FOUND; valid vote 200 (`votesFor: 2`); malformed vote-shape honestly 400 (1.1.160 guard holds). QA rows lived only on the scratch run (DB restored byte-identical `AF5A51EC…`).
+- **Edge CDP crawl VERIFIED (isolated headless Edge :9335, scratch :3146/:5199):** **7/7 nav anchors CLICKED** (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge); switcher `alice|bob|charlie|dave` round-trip OK; mobile 390px `scrollW=innerW`; `?power=off` hides toggle (whitelabel holds); resources 250/0 failed; **zero page errors, zero failed requests**. The 3 console errors + 3 `badStatus` 401s are the known unauthenticated in-page probe-exhaust pattern (same routes return 200 with a token), not a defect.
+- **Probe notes (mine, not defects):** first crawl attempt ran headless Edge without `--window-size` (800px default) so the sidebar sat off-canvas and all 7 clicks timed out — script/viewport artifact, fixed by relaunching with `--window-size=1920,1080` (runbook already carried this rule). Focused detail/search/bell probe hung twice on CDP (45s+ with zero output, then 150s bounded timeout with zero output) — diagnostic gap, not app evidence; detail/search/bell stand verified on this exact tree from the 2026-12-22 release passes, not re-proven here. `agent-browser` open failed with `ERR_ABORTED` (its bundled Chrome), so Playwright-over-CDP carried the crawl.
+- **Muse.ai sweep parked:** shared `:9222` shows only the generic `Chat — Bobbi` thread — no dao-specific lane, thread context unverified. External post needs Robert + 2-model unanimous consensus + green checks.
+- **Cleanup VERIFIED:** scratch API/frontend/audit-Edge stopped by own identity-checked PIDs (ports :3146/:5199/:9335 confirmed down); crawl screenshots reverted; TEMP probe/log files removed; `dao.db` SHA256-verified restored to parked dirty state. Untracked relay/report docs + `.sqbak` + `shot-specs.png` untouched (user property).
+- **Secrets:** one scratch login token lived only in process output this pass, never written to a file; nothing copied anywhere.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore, push go-ahead (requested below).
+
+---
+
+# HANDOFF: 2026-12-22 (loop pass, shell-blocked file-read-only — version triple + CDP read-only verified, no code change)
+
+## Loop pass (1.1.160 tree, no shell; read_file/search/web_fetch only; nothing committed or pushed)
+- **Version triple VERIFIED by direct read:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` verified NOT hiding memory/session docs (`!dao.db`, `!.hypernexus/`, `!.pi/tasks/` present). No `.env*` files via search (shell-unverified).
+- **Tiers:** Tier 1 = dao monorepo core (steady-state 1.1.160, sole CWD project; 2 package.json only: root + frontend); Tier 2/3 = none inside CWD. Scope gate holds (no staging repos).
+- **Doctrine conflict VERIFIED by direct read (still parked for Robert):** `PARITY.md:3-8` blanket Parity/Power switch vs `BUILDER-PROMPT.md:61-63` Always-Show vs `BUILDER-PROMPT.md:168-170` Dec 18 FINAL One-UI vs `prompts.txt:49-51` Always-Show. No doc/code change.
+- **Edge CDP `:9222` VERIFIED read-only via web_fetch:** `/json/version` 200 Edg/159; `/json/list` shows generic `Chat — Bobbi` tab (`https://muse.ai/thread/841f6c0d-2015-4b6a-8c8f-d60831b05252`) — no dao-specific lane, thread context unverified. No navigation, tab closes, or external posts. User tabs untouched.
+- **Git/gates/smoke/browser-crawl UNKNOWN this pass (no shell):** `muse.powershell` returns `sandbox enforcement unavailable: windows_elevated setup_required` on every call. No fetch/merge, builds, tests, smoke, or interactive crawl attempted. Last green 7/7 stands on record only.
+- **Secrets:** `BEGIN PRIVATE KEY` hits only HANDOFF prose — no key blocks, nothing copied.
+- **Gaps:** no new gaps. Open items remain parked: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` restore, shell-user fix.
+- Still parked for Robert: all of the above; push go-ahead withheld (no checks ran).
+
+---
+
+# HANDOFF: 2026-12-22 (loop pass, shell-blocked file-read-only — version triple verified, no gates/CDP, no code change)
+
+## Loop pass (1.1.160 tree, no shell; read_file/search only; nothing committed or pushed)
+- **Version triple VERIFIED by direct read:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` verified NOT hiding memory/session docs (`!dao.db`, `!.hypernexus/`, `!.pi/tasks/` present).
+- **Tiers:** Tier 1 = dao monorepo core (root backend `src/api/server.ts` + `frontend/` React+Vite + `src/shared/` + `src/core/custody.ts` + `scripts/tray.ts`, steady-state 1.1.160); Tier 2/3 = none inside CWD. Scope gate holds (no staging repos; 2 package.json only: root + frontend). Implementation files verified present by search/read this pass: `src/core/custody.ts`, `src/shared/powerLock.ts`, `src/shared/proposalFilterLogic.ts`, `frontend/src/App.tsx`, `scripts/tray.ts`; `AGENTS.md` doc protocol reviewed.
+- **Doctrine conflict VERIFIED by direct read (still parked for Robert):** `PARITY.md:3-8` blanket Parity/Power switch vs `BUILDER-PROMPT.md:61-63` Always-Show vs `BUILDER-PROMPT.md:168-170` Dec 18 FINAL One-UI vs `prompts.txt:49-51` Always-Show. No doc/code change.
+- **Git sanitization UNKNOWN this pass (no shell):** prior passes report `main` in sync with origin, zero unique commits on local branches, zero submodules — not re-verified, no fetch/merge attempted.
+- **Gates/smoke/CDP/Muse.ai UNKNOWN this pass:** `muse.powershell` returns `sandbox enforcement unavailable` on every call; `web_fetch` to `:9222` denied. No builds, tests, smoke, browser crawl, or external posts attempted. Last green 7/7 stands on record only.
+- **Secrets:** `BEGIN PRIVATE KEY` hits only HANDOFF prose + credential-redaction code in `src/api/logger.ts:35-36` — no key blocks, nothing copied.
+- **Gaps:** no new gaps. Open items remain parked: doctrine ruling, external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` restore, shell-user fix.
+- Still parked for Robert: all of the above; push go-ahead withheld (no checks ran).
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, escalated shell — gates + smoke green, CDP reachable, no dao lane, docs only)
 
 ## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB preserved, no code change)
