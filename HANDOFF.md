@@ -1,3 +1,17 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — build+tsc+jest 331/331+vite+smoke round-trip+7/7 Edge crawl+mobile+power-lock, scratch cleaned, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main`; all 7 local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`. Tracked: `M dao.db` (parked preservation, SHA256 `AF5A51EC…` byte-identical before/after) only; untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` does not hide memory/session docs. No `.env` values written anywhere.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, 126s)** (known worker force-exit warning only), `vite build` green (24s, pre-existing >500kB chunk warning only, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway :3181, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create 201 (`prop-…`, exact `detailedSpecs` body) + GET read-back FOUND; valid vote 200 with `votesFor: 2` in body; malformed vote-shape honestly 400 (`votes must be a non-zero integer`, 1.1.160 guard holds). First probe used `specs` instead of `detailedSpecs` and got an honest 400 (probe bug, not a defect — corrected retry above is the verified leg). QA rows lived only on scratch DB. `dao.db` SHA256-verified restored. Scratch PID stopped by own PID.
+- **Edge CDP E2E VERIFIED (isolated headless Edge via Playwright, 1920x1080, scratch API + vite dev):** **7/7 nav anchors CLICKED**, dashboard title `LiquidGov Dashboard`; **zero console errors, zero page errors, zero failed requests, zero bad-status**. Mobile 390px `overflow=0` (no overflow), zero page errors; `?power=off` `toggleCount=0` + zero `Power view` surfaces + zero page errors (whitelabel holds; one intermediate `/power/i` hit of 1 was probe over-match on `Identity & Power` text, corrected with `data-testid` check). Scratch API/web stopped by own identity-checked PIDs; ports confirmed DOWN; `dao.db` restored; crawl scripts deleted.
+- **Shared `:9222` + Muse.ai sweep parked:** `/json/version` 200 Edg/159 (read-only fetch); `/json/list` shows only `about:blank`/Copilot/sync + service workers — no dao-specific Muse.ai lane, thread context unverified. No navigation, tab closes, or external posts (user tabs untouched; external post needs Robert + 2-model unanimous consensus).
+- **Secrets:** `BEGIN PRIVATE KEY` hits only HANDOFF prose — no key blocks, nothing copied.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — gates 331/331 + smoke read-backs + 7/7 isolated Edge crawl with mobile/whitelabel, scratch cleaned, DB preserved, unpushed)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
