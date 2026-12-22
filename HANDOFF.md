@@ -1,3 +1,17 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — gates + smoke round-trip + 7/7 Edge crawl on isolated :9337, scratch cleaned, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main`; all 6 local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`. Tracked: `M dao.db` (parked preservation) only; untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` does not hide memory/session docs. No `.env` values written anywhere.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, 93.6s)** (known worker force-exit warning only), `vite build` green (pre-existing >500kB chunk warning only, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway :3183, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create 201 (server-side id `prop-…`) + GET read-back FOUND; valid vote 200 with `votesFor: 2` in body; malformed vote-shape honestly 400 (1.1.160 guard holds). QA rows lived only on the scratch DB. `dao.db` restored byte-identical `AF5A51EC…`. Scratch daemon stopped by own PID. (Probe note: one attempt failed on PS quoting + a stuck scratch PID holding the DB lock — cleaned by identity-checked kill; the green retry used a script file with regex token extraction.)
+- **Edge CDP E2E VERIFIED (isolated headless Edge :9337, Edg/159, scratch API :3149 + vite dev :5199):** **7/7 nav anchors CLICKED** (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge); dashboard title `LiquidGov Dashboard`. Idle 10s probe: **zero console errors, zero page errors, zero failed requests, zero bad-status**. (The wide click-through logged aborted in-flight `/api/*` + socket.io polling requests on navigation — idle re-probe came back fully clean, so noise, not defect.) Detail re-probe on `QA Bridge Verification Proposal`: effects + specs + vote + milestone + funding all true; bell opens; switcher round-trip ok; search narrows on "Bridge". Mobile 390px `scrollW=innerW` (no overflow); `?power=off` renders zero Power buttons (whitelabel holds).
+- **Cleanup VERIFIED:** scratch API/frontend/audit-Edge stopped by identity-checked PIDs (main-first for the Edge family; :3149/:5199/:9337 all confirmed down, TEMP profile removed); crawl/probe scripts deleted; `dao.db` SHA256-verified restored to parked dirty state. Untracked relay/report docs + `.sqbak` + `shot-specs.png` untouched (user property).
+- **Muse.ai sweep parked:** shared `:9222` untouched all pass (isolated Edge carried the crawl); no dao-specific lane — external post needs Robert + 2-model unanimous consensus.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL E2E GREEN — isolated Edge 7/7 + detail pixel-verified, zero console/page/network errors, scratch cleaned, DB preserved, pushed)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs records only)
