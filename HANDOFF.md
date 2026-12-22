@@ -1,3 +1,17 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — gates+smoke+7/7 Edge with proxy-login 200, zero errors, scratch cleaned, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main` (0/0); all 6 local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`. Tracked: `M dao.db` (parked preservation) only; untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. No `.env` values written anywhere.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, 466s, known worker force-exit warning only)**, `vite build` green (54s, pre-existing >500kB chunk warning only, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway ports, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create 201 with SINGLE GET read-back TRUE + list before/after 3→4 containing the new id; valid vote `votesFor: 2` with single re-read `2`; malformed vote-shape honestly 400 (1.1.160 guard holds); `/treasury/safes` top-level `ledger:'local'`. Own scratch PIDs stopped by own IDs; `dao.db` restored. Probe notes (mine, not defects): one pass set `$env:PORT` after `Start-Process` (child missed it, orphan on :3000, stopped by identity-checked PID + DB restored); `LIST_FOUND=False` twice was my shape compare, before/after row dump proves inclusion; `$comms.committees[0]` 400'd because the route returns a bare array.
+- **Edge CDP E2E VERIFIED (isolated headless Edge, Playwright-over-CDP, listeners before navigation; scratch API + vite dev):** **7/7 sections CLICKED** (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge); proxied `/api/auth/login` **200 with token**; **zero console errors, zero page errors, zero failed requests**. Mobile 390px `381/390` (no overflow); `?power=off` renders zero `Power view` hits (whitelabel holds). Pass-2 502s on `/api/auth/login` were my harness missing `LIQUIDGOV_API_URL` (vite defaulted proxy to :3000, held by an unrelated Rust service) — pass 3 with the correct target is fully clean, so not an app defect. Scratch API/web/audit-Edge stopped by own PIDs; profile + TEMP dirs removed; `dao.db` restored.
+- **Shared `:9222` + Muse.ai sweep parked:** `/json/version` 200 Edg/159 (read-only); `/json/list` shows only Copilot/`about:blank`/sync dialog/extension worker — no dao-specific lane, thread context unverified. No navigation, tab closes, or external posts (user tabs untouched; external post needs Robert + 2-model unanimous consensus).
+- **Secrets:** no key blocks, nothing copied; one scratch login token lived only in process output, never written to a file.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — build+tsc+jest 331/331+vite+smoke round-trip+7/7 Edge crawl+mobile+power-lock, scratch cleaned, DB preserved)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
