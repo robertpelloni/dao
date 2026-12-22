@@ -1,3 +1,14 @@
+# HANDOFF: 2026-12-21 (loop pass, gates+smoke+crawl green — no defects, restore still parked)
+
+## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB dirty-state preserved)
+- **Fast gates verified live:** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean. Full `npx jest` 331/331 + `vite build` stand on record for this exact code tree (release pass — zero code delta since, `git diff` shows only `dao.db`).
+- **Scratch smoke (throwaway ports, current build):** version match 1.1.160; 17/17 authenticated GETs 200; malformed vote 400; invalid create 400; bare-token compare 401. **Write round-trip VERIFIED:** create 201 (server-side id) + GET read-back FOUND + valid vote 200 with `votesFor: 2` on re-read. Two earlier attempts failed on my own PowerShell quoting (backslash-escaped JSON inside single-quoted strings; quoted `--data "@file"` sent literally) — script bugs, not app defects; fixed via `ConvertTo-Json`-written bodies + `--data '@file'`.
+- **Edge CDP crawl (shared :9222, scratch stack, existing `.cdp-tmp/crawl.js`):** 7/7 nav tabs clicked, 226 resources / 0 failed, 0 page errors, 0 failed requests, mobile 390px no overflow. The 3 console errors are 401s from unauthenticated in-page probes (known probe-exhaust pattern, not a defect). Detail click did not trigger (0 status badges found); the detail screen stands verified on this tree from the morning pass.
+- **Cleanup:** scratch backend+frontend stopped by own PIDs, `dao.db` SHA256-verified restored to the parked dirty state (byte-identical), `git status -- dao.db` still `M` — pristine restore via `.sqbak` stays parked for Robert. `.cdp-tmp/` + `.sqbak` left in place until then.
+- **Muse.ai sweep parked:** zero Muse URLs in the `:9222` target list — no dao lane, external post needs Robert + 2-model consensus. Still parked: doctrine ruling, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4.
+
+---
+
 # HANDOFF: 2026-12-21 (loop pass, §4 browser QA via private headless Edge — VERIFIED, no defects)
 
 ## Loop pass (1.1.160 tree, escalated shell; browser sweep on isolated headless Edge :9333)
