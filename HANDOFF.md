@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN except live Edge crawl — jest 331/331 + vite + smoke verified, DB restored, pushed)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs records only)
+- **Gates VERIFIED live:** `build:backend` clean, root `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, 360s, known worker force-exit warning only)**, `vite build` green (34s, PWA 10 entries). No code delta since the 1.1.160 release.
+- **Scratch smoke VERIFIED (throwaway :3171/:3172, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; Endorsement verify-human; QA create 201 (server-side id) + GET read-back FOUND (exact specs body); valid vote **200 with `votesFor: 2` in body and `votesFor=2` on re-read**; malformed vote-shape honestly **400**. QA rows lived only on the scratch DBs. `dao.db` restored both runs (parked `M dao.db` preservation, not residue). Scratch daemons stopped by own PIDs.
+- **Git:** `fetch origin --prune` clean, `main` in sync with `origin/main`; all 7 local branches ZERO unique commits vs `main`; zero submodules. Version triple 1.1.160 (`VERSION.md` + `package.json` + CHANGELOG head). No `.env*`; no secrets written.
+- **Edge CDP E2E NOT re-run (budget):** shared `:9222` unreachable from this session (loopback probe failed); msedge binary not on PATH and a full isolated-Edge + dev-frontend crawl exceeds the remaining loop budget. Interactive 7/7 console-error sweep stands on record from the 1.1.160 green passes for this exact tree, not re-proven. User tabs untouched; no navigation attempted.
+- **Muse.ai sweep parked:** no dao-specific lane verified — external post needs Robert + 2-model unanimous consensus.
+- **Time:** measured legs this pass — jest 360s, vite 34s, smokes ~60s total; wall 11:13→11:33+ ET, at/over the 29m loop budget, so the crawl stays on record.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, file-read + escalated shell — fetch clean, fast gates green, CDP :9222 unreachable, no code change, unpushed)
 
 ## Loop pass (1.1.160 tree, escalated shell where needed; docs record only)
