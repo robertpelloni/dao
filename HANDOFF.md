@@ -1,3 +1,17 @@
+# HANDOFF: 2026-12-22 (loop pass, escalated shell — gates + smoke green, CDP reachable, no dao lane, docs only)
+
+## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB preserved, no code change)
+- **Tiers:** Tier 1 = dao core (steady-state 1.1.160, sole CWD project); Tier 2/3 = none inside CWD — no baseline spend warranted. Scope gate holds (no staging repos).
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main` (0/0); all local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules. Tracked deltas: `M HANDOFF.md` (this record) + `M dao.db` (parked preservation).
+- **Version triple VERIFIED by direct read:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` does not hide memory/session docs.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites)** (known worker force-exit warning only), `vite build` green (19s, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway :3167, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create + GET read-back FOUND; malformed vote-shape honestly 400 (1.1.160 guard holds). QA rows lived only on the scratch DB. Preview serve unverified this pass (npx wrapper exited before probe; no orphan left, port confirmed down).
+- **Edge CDP `:9222` VERIFIED reachable via fetch:** `/json/version` 200 Edg/159; `/json/list` shows generic `https://muse.ai/` Muse tab — no dao-specific lane, thread context unverified. No navigation, tab closes, or external posts. Interactive 7/7 console-error crawl unverified this pass (no browser-automation tool in session); last green 7/7 stands on record for this exact tree. Multi-model debate stays parked for Robert.
+- **Secrets:** `BEGIN PRIVATE KEY` hits only HANDOFF prose about prior sweeps — no key blocks, nothing copied anywhere.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore, push go-ahead.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, steady-state — fast gates green, CDP reachable, no dao lane, no code delta)
 
 ## Loop pass (1.1.160 tree, escalated shell; no commit beyond this record until push)
