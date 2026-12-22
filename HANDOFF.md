@@ -1,3 +1,17 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — gates + smoke round-trip + 7/7 Edge crawl on isolated :9337, scratch cleaned, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main`; all 6 local branches carry ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`.
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` does not hide memory/session docs. No `.env` values written anywhere.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, 158.8s, known worker force-exit warning only)**, `vite build` green (pre-existing >500kB chunk warning only).
+- **Scratch smoke VERIFIED (throwaway :3173, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; committee `General-Committee`; QA create 201 + GET read-back FOUND; valid vote 200 with `votesFor: 2` in body; malformed vote-shape honestly 400 (`votes must be a non-zero integer`, 1.1.160 guard holds); `/treasury/safes` 200. DB SHA256-verified restored (`AF5A51EC…`, `M dao.db` is parked preservation). Probe bugs of mine (not defects): vote route takes `userId` from the BODY (token alone 403s); create requires `proposerId`+`committeeId`+`totalTargetBudget`; PS 5.1 quoting needs file-based `--data` with real absolute paths; vite binary lives in `frontend/node_modules` (root path is MODULE_NOT_FOUND).
+- **Edge CDP E2E VERIFIED (isolated headless Edge :9337, Edg/159, scratch API :3174 + vite dev :5199):** **7/7 nav anchors CLICKED with sections found** (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge); switcher present; search narrows on "Bridge"; bell present; detail card shows effects + vote + specs; mobile 390px no-overflow; `?power=off` holds parity lock; **zero console errors, zero page errors, zero failed requests, zero bad-status**. Probe notes (mine, not defects): `networkidle`/`load` never fire under vite dev HMR — `commit` + fixed waits is the remedy; `--headless=new` with an `about:blank` target errors "Multiple targets are not supported in headless mode" — launch with no URL target; audit Edge's launcher PID exits while the browser family (profile-matched) keeps the port — kill the `--type`-less main by profile path.
+- **Cleanup VERIFIED:** scratch API/dev/audit-Edge stopped by own identity-checked PIDs (ports :3174/:5199/:9337 confirmed down); TEMP probe/profile dirs removed; crawl script deleted; `dao.db` SHA256-verified restored to parked dirty state. Untracked relay/report docs + `.sqbak` + `shot-specs.png` untouched (user property).
+- **Muse.ai sweep parked:** generic `Chat — Bobbi` thread only, no dao-specific lane verified — external post needs Robert + 2-model unanimous consensus. User tabs untouched throughout (only shared `:9222` list reads).
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — gates + smoke + 7/7 Edge crawl, scratch cleaned, DB preserved)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
