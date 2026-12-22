@@ -1,3 +1,14 @@
+# HANDOFF: 2026-12-22 (loop pass, gates + smoke green — Edge CDP probe denied, no code delta, cleaned)
+
+## Loop pass (1.1.160 tree, escalated shell; scratch :3161, cleaned, DB preserved)
+- **Gates VERIFIED live:** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites)** (known worker force-exit warning only), `vite build` green (pre-existing >500kB chunk warning only).
+- **Scratch smoke VERIFIED (throwaway :3161, current `dist`, DB backed up):** version match 1.1.160; 18/19 authenticated GETs 200 — `/delegates/compare` bare 400 is honest param validation (`?ids=&subject=` required, verified 200 with params); write round-trip `[QA-AUDIT-TEST]` create + GET read-back FOUND + valid vote 200 (`votesFor: 2`); malformed vote-shape honestly 400 (1.1.160 guard holds). Probe notes (mine, not defects): file-based `--data` needs absolute paths; single-quoted PS strings must not carry backslash-escaped quotes.
+- **Edge CDP sweep BLOCKED:** loopback probe to `127.0.0.1:9222` denied by approval policy in this headless run (no approver available). User tabs untouched; no navigation attempted. Interactive browser console-error sweep unverified this pass.
+- **Cleanup VERIFIED:** scratch daemon stopped by own PID, `dao.db` restored from backup to parked dirty state (`M dao.db` — preservation, not residue), temp dir removed. QA records lived only on the scratch DB.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL E2E VERIFIED — gates + smoke + Edge 7/7, scratch cleaned, DB preserved)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
