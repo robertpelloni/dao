@@ -1,3 +1,18 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — gates + smoke + 7/7 Edge crawl with desktop viewport, no code change)
+
+## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB preserved, docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main`; all local branches ZERO unique commits vs `main`; zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`.
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` does not hide memory/session docs. No `.env` values written anywhere.
+- **Gates VERIFIED live:** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites)**, `vite build` green (pre-existing >500kB chunk warning only).
+- **Scratch smoke VERIFIED (:3169, DB backed up + restored):** version match 1.1.160; QA create 201 + GET read-back FOUND; malformed vote-shape honestly 400 (1.1.160 guard holds). QA rows lived only on the scratch run.
+- **Edge CDP E2E VERIFIED (isolated headless Edge :9336, viewport 1920x1080 in-script, scratch :3146/:5199):** **7/7 nav tabs CLICKED** (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge); switcher `alice|bob|charlie|dave` round-trip OK; mobile 390px `scrollW=innerW`; `?power=off` hides Power controls; **zero page errors, zero failed requests** on the focused verification passes. First wide run showed transient `ERR_NO_BUFFER_SPACE` + in-page 401 probe-exhaust; focused re-probes came back fully clean (empty-state CLEAR FILTERS true, bell panel true, detail effects+specs+vote+milestone all true). Earlier 4/7 partial was a viewport artifact (default headless width collapses the sidebar), fixed by `setViewportSize(1920x1080)`.
+- **Muse.ai sweep parked:** shared `:9222` shows only the generic `Chat — Bobbi` thread — no dao-specific lane, thread context unverified. External post needs Robert + 2-model unanimous consensus + green checks.
+- **Cleanup VERIFIED:** scratch backend/frontend/audit-Edge stopped by identity-checked PIDs (ports confirmed down); crawl screenshots reverted; probe scripts removed; `dao.db` preserved at parked dirty state. Untracked relay/report docs + `.sqbak` untouched (user property).
+- **Secrets:** one scratch login token appeared only in process output, never written to a file; nothing copied anywhere.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore, push go-ahead (requested below).
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN via escalated shell — gates + smoke + 7/7 Edge crawl, no code change)
 
 ## Loop pass (1.1.160 tree, escalated shell; scratch cleaned, DB preserved, docs record only)
