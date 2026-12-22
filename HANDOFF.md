@@ -1,3 +1,28 @@
+# HANDOFF: 2026-12-22 (loop pass, FULL E2E VERIFIED — gates + smoke + Edge 7/7, scratch cleaned, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Gates VERIFIED live:** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **336/336 (58 suites)** — 55 `tests/` suites + 3 archived protocol-bot suites (prior 331/331 counts excluded the archive path; nothing added or removed, exit 0, known worker force-exit warning only). `vite build` green (19.5s, pre-existing >500kB chunk warning only).
+- **Scratch smoke VERIFIED (throwaway :3157, current `dist`, DB backed up):** version match 1.1.160; 10/10 authenticated GETs 200; write round-trip `[QA-AUDIT-TEST]` create 201 (server-side id) + GET read-back FOUND + valid vote 200; malformed vote-shape honestly 400 (1.1.160 guard holds). One probe-script bug of mine (PS hashtable quoting) killed before any check ran — backend rebooted clean, no false data recorded.
+- **Edge CDP E2E VERIFIED (isolated headless Edge, listeners attached before navigation):** **7/7 nav tabs CLICKED** (System Overview, Treasury, Identity & Power, Active Proposals, Committees, Autonomous Tasks, Cross-Chain Bridge), **zero console errors, zero page errors, zero failed requests, zero bad-status** on the full-tab run. Detail screen pixel-verified: "What Changes If It Passes" effects block + specs + calldata folds + Support/Oppose + milestones + crowdfunding. Proposals search narrows on "Bridge"; no-match shows empty state + Clear-filters control, clicking it restores the list. Bell panel opens with follow affordance. Mobile 390px `scrollW=innerW` (no overflow) on the earlier run.
+- **Probe notes (not defects):** shared `:9222` and reused audit browsers wedge new CDP sessions after ~2 connections (WS connects, protocol stalls) — fresh profile + fresh port + single pass is the remedy; sidebar collapses off-canvas below desktop width so crawls must launch with `--window-size=1920,1080`; "Clear filters" is CSS-uppercased (`Clear filters` in DOM, case-sensitive probe regexes miss it); in-page 401s are the known unauthenticated probe-exhaust pattern.
+- **Cleanup VERIFIED:** scratch backend + vite PIDs killed by own identity-checked PIDs (ports :3157/:5199 confirmed down), both audit-Edge trees killed by profile-matched PIDs, crawl screenshots reverted (`git checkout -- .cdp-tmp/shot-*.png`), TEMP probe/profile dirs removed. `dao.db` SHA256-verified restored to the parked dirty state (`AF5A51EC…`, `git status -- dao.db` still `M` — preservation, not residue). QA records lived only on the scratch DB. Untracked relay/report docs + `.sqbak` + `shot-specs.png` untouched.
+- **Muse.ai sweep parked:** generic `(9) Chat — Bobbi` tab only, no dao lane verified — external post needs Robert + 2-model unanimous consensus. User tabs untouched throughout.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot (36), store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
+# HANDOFF: 2026-12-22 (loop pass, steady-state — no code delta, no commit)
+
+## Loop pass (1.1.160 tree, shell via require_escalated; no code change, NOT pushed)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main`; zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`. All 6 local branches carry ZERO unique commits vs `main` (`rev-list --count main..branch` = 0 each) — nothing to merge, nothing stranded. Tracked tree: `M dao.db` only; untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` left untouched (user property, not mine to delete).
+- **Version triple VERIFIED by direct read:** `VERSION.md` + `package.json` + `CHANGELOG` head = 1.1.160. No code delta since today's green pass (docs-only commits on top of the 1.1.160 release) — full `npx jest` 331/331 + `vite build` + scratch smoke + 7/7-tab Edge CDP crawl stand on record from the 2026-12-22 passes, not re-run per nondestructive hygiene (no redundant passes).
+- **Edge CDP `:9222` VERIFIED reachable (`/json/version` 200, Edg/159):** target list shows the generic `(9) Chat — Bobbi` tab at `https://muse.ai/` plus unrelated pages — no dao-specific lane, thread context unverified. Muse.ai/Gemini/ChatGPT debate + external post stays parked for Robert (needs verified lane + 2-model unanimous consensus + checks). User tabs untouched; no CDP navigation or tab closes performed.
+- **Secrets:** no `.env` files found (bounded search); `BEGIN PRIVATE KEY` hits only HANDOFF prose about prior sweeps — no key blocks copied anywhere.
+- **Gap extraction:** no new gaps. Open items stay parked for Robert: doctrine conflict (`BUILDER-PROMPT.md:168` FINAL One-UI vs `prompts.txt:49` Always-Show vs `PARITY.md` Power switch), Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+- **Tiers:** Tier 1 = dao core (steady-state 1.1.160, sole CWD project); Tier 2/3 = none inside CWD — no baseline spend warranted this pass.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, §4 Edge CDP crawl VERIFIED — 7/7 tabs, detail/search/bell round-trips, zero page errors)
 
 ## Loop pass (1.1.160 tree, escalated shell; scratch API :3139 + dev frontend :5199, cleaned, DB dirty-state preserved)
