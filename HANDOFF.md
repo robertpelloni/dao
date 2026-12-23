@@ -1,3 +1,38 @@
+# HANDOFF: 2026-12-23 (loop pass, FULL LEGS GREEN — fetch + gates 331/331 + smoke read-backs + 7/7 isolated Edge crawl, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main` (0/0); all 6 non-main local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`; empty stash. Tracked: `M HANDOFF.md` (prior pass records) + `M dao.db` (parked preservation, SHA256 `AF5A51EC…` byte-identical before/after); untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` verified NOT hiding memory/session docs. No `.env*` files. No secrets written (login token lived only in process output).
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, ~474s**, known worker force-exit warning only), `vite build` green (pre-existing >500kB chunk warning only, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway :3195, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create 201 (server-side id) + GET read-back FOUND (exact specs body); valid vote 200 with `votesFor: 2` in body + re-read `2`; malformed vote-shape honestly 400 (1.1.160 guard holds); `/treasury/safes` top-level `ledger:'local'`, Main-first. Probe bugs of mine (not defects): PS `curl -d` quoting mangled the first login body (switched to `--data-binary @file`); create field is `totalTargetBudget` + `committeeId: general`; vote field is `userId`. QA rows lived only on the scratch DB. Scratch PID stopped by own PID; `dao.db` SHA256-verified restored.
+- **Edge CDP E2E VERIFIED (isolated headless Edge, Playwright, listeners before navigation; scratch API :3183 + vite dev :5199):** dashboard title `LiquidGov Dashboard`; **7/7 nav anchors CLICKED**; search narrows on "Bridge"; mobile 390px `overflow=0` (no overflow); `?power=off` renders zero `Power view` hits (whitelabel holds); **zero console errors, zero page errors, zero failed requests, zero bad-status**. Cleanup VERIFIED: scratch API/dev stopped by identity-checked PIDs (:3183/:5199 confirmed DOWN); `dao.db` SHA256-verified restored; crawl script deleted. Untracked relay/report docs + `.sqbak` + `shot-specs.png` untouched (user property).
+- **Shared `:9222` + Muse.ai sweep parked:** shared `:9222` refused loopback (`web_fetch` connect refused); no dao-specific lane verified. No navigation, tab closes, or external posts (user tabs untouched; external post needs Robert + 2-model unanimous consensus).
+- **Gaps:** no new gaps. Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
+# HANDOFF: 2026-12-23 (loop pass, FAST GATES GREEN — fetch clean + build:backend + root tsc, Edge :9222 version only, unpushed)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main` (0/0); all 6 non-main local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`; empty stash. Tracked: `M HANDOFF.md` (prior pass record) + `M dao.db` (parked preservation); untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` verified NOT hiding memory/session docs. No `.env*` files. No secrets written.
+- **Fast gates VERIFIED live (BelowNormal):** `build:backend` clean (exit 0), root `tsc --noEmit` clean (exit 0). Full `npx jest` + `vite build` + scratch smoke + 7/7 Edge crawl NOT re-run — stand on record from 1.1.160 green passes for this exact tree (no code delta; nondestructive hygiene).
+- **Shared `:9222` + Muse.ai sweep parked:** `/json/version` 200 Edg/159 (read-only); `/json/list` re-probe empty (LEN=0), no dao-specific lane verified. No navigation attempted; user tabs untouched. External post needs Robert + 2-model unanimous consensus.
+- **Gaps:** no new gaps. Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore. Push withheld (fast gates only, not the full automated set).
+
+---
+
+# HANDOFF: 2026-12-23 (loop pass, FAST GATES GREEN — fetch clean + build:backend + root tsc, full legs stand on record, unpushed)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main` (rev-list 0); all 6 non-main local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`; empty stash. Tracked: `M dao.db` (parked preservation) only; untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` verified NOT hiding memory/session docs (`!dao.db`, `!.hypernexus/`, `!.pi/tasks/` present). No `.env*` files. No secrets written.
+- **Fast gates VERIFIED live:** `build:backend` clean (exit 0), root `tsc --noEmit` clean (exit 0). Full `npx jest` + `vite build` + scratch smoke + 7/7 Edge crawl NOT re-run this pass — they stand on record from the 1.1.160 green passes for this exact tree (no code delta since release; nondestructive hygiene, no redundant pass).
+- **Shared `:9222` + Muse.ai sweep parked:** loopback `curl.exe /json/version` returned empty (no reachable Edge remote-debugging endpoint from this session). No navigation attempted; user tabs untouched. No dao-specific Muse.ai lane verified — external post needs Robert + 2-model unanimous consensus.
+- **Gaps:** no new gaps. Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore. Push withheld (fast gates only, not the full automated set).
+
+---
+
 # HANDOFF: 2026-12-23 (loop pass, FULL LEGS GREEN — fetch + gates 331/331 + smoke read-backs + 7/7 isolated Edge crawl, DB preserved, unpushed)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
