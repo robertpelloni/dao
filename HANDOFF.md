@@ -1,3 +1,18 @@
+# HANDOFF: 2026-12-23 (loop pass, FULL LEGS GREEN — fetch + gates 331/331 + smoke read-backs + 7/7 isolated Edge crawl, DB preserved, unpushed)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main` (0/0); all 6 local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`; empty stash. Tracked: `M dao.db` (parked preservation, SHA256 `AF5A51EC…` byte-identical before/after) only; untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. No `.env` values written anywhere.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, ~73s**, known worker force-exit warning only), `vite build` green (pre-existing >500kB chunk warning only, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway :3191, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create 201 (server-side id) + GET read-back FOUND (exact specs body); valid vote 200 with `votesFor: 2` in body + parsed re-read `2`; malformed vote-shape honestly 400 (1.1.160 guard holds); `/treasury/safes` top-level `ledger:'local'`, Main-first. Probe bugs of mine (not defects): PowerShell `curl -d` quoting mangled the first create body (switched to `--data-binary @file`); create field is `totalTargetBudget` (not `budget`); vote field is `userId` (not `voterId`); substring re-read check missed (parsed JSON proves `2`). QA rows lived only on the scratch DB. Scratch PID stopped by own PID.
+- **Edge CDP E2E VERIFIED (isolated headless Edge :9337, Edg/159, Playwright-over-CDP, listeners before navigation; scratch API :3183 + vite dev :5199):** **7/7 nav anchors CLICKED** (overview/treasury/identity/proposals/committees/tasks/bridge) via scroll-into-view + scripted click (anchors render off-viewport at x<0, so raw Playwright clicks time out — harness quirk, not a defect); dashboard title `LiquidGov Dashboard`; search narrows on "Bridge"; **zero console errors, zero page errors, zero failed requests, zero bad-status**. Mobile 390px `over=0` (no overflow; one 6px reading was a CDP viewport-emulation artifact at 375 CSS px, re-probed exact-390 clean). `?power=off` renders zero `Power view` hits (whitelabel holds).
+- **Cleanup VERIFIED:** scratch API/dev/audit-Edge stopped by identity-checked PIDs (main-first for the Edge family; :3183/:5199/:9337 all confirmed DOWN); TEMP crawl scripts + DB backups removed; `dao.db` SHA256-verified restored. Untracked relay/report docs + `.sqbak` + `shot-specs.png` untouched (user property).
+- **Shared `:9222` + Muse.ai sweep parked:** shared `:9222` unreachable from this session (empty/failed probes); no dao-specific lane verified. User tabs untouched (isolated Edge carried the crawl); external post needs Robert + 2-model unanimous consensus.
+- **Secrets:** one scratch login token lived only in process output, never written to a file; no key blocks copied.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, GATES+SMOKE GREEN — jest 331/331 + vite + scratch round-trip, Edge crawl stands on record, DB preserved)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
