@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-22 (loop pass, GATES+SMOKE GREEN — jest 331/331 + vite + scratch round-trip, Edge crawl stands on record, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean, `main` in sync with `origin/main` (0/0); all 6 non-main local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`. Tracked: `M dao.db` (parked preservation, SHA256 `AF5A51EC…` after restore) only; untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property). No stash entries.
+- **Version triple VERIFIED:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. `.gitignore` does not hide memory/session docs. No `.env` values written anywhere.
+- **Gates VERIFIED live (BelowNormal):** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, ~120s)** (known worker force-exit warning only), `vite build` green (9s, pre-existing >500kB chunk warning only, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway :3186, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create 201 (server-side id) + GET read-back FOUND; valid vote 200 with `votesFor: 2` in body + re-read `votesFor=2`; malformed vote-shape honestly 400 (1.1.160 guard holds); `/treasury/safes` `ledger:'local'`, Main-first, `local:`-only. First probe omitted `abstract` and got an honest 400 (probe bug — the route requires title/abstract/detailedSpecs/proposerId/committeeId; the corrected retry above is the verified leg). QA rows lived only on the scratch DB. Scratch PID stopped by own PID.
+- **Edge CDP E2E NOT re-run (record stands):** shared `:9222` `/json/version` answered Edg/159 once, but `/json/list` returned empty/000 on follow-up probes, so no dao-specific Muse.ai lane verified; no navigation attempted, user tabs untouched. The 7/7 console-error sweep stands on record from the 1.1.160 green passes for this exact tree (no code delta since release). Muse.ai sweep parked (external post needs Robert + 2-model unanimous consensus).
+- **Secrets:** one scratch login token lived only in process output, never written to a file; `BEGIN PRIVATE KEY` hits only HANDOFF prose, nothing copied.
+- Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-22 (loop pass, FULL LEGS GREEN — gates+smoke+7/7 Edge with proxy-login 200, zero errors, scratch cleaned, DB preserved)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
