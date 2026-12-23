@@ -1,3 +1,16 @@
+# HANDOFF: 2026-12-23 (loop pass, FULL LEGS GREEN — fetch + fast gates + jest 331/331 + vite + smoke read-backs + 7/7 isolated Edge crawl, DB preserved)
+
+## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
+- **Git sanitization VERIFIED live:** `fetch origin --prune` clean (`FETCH_OK`), `main` in sync with `origin/main` (0/0); all 6 non-main local branches ZERO unique commits vs `main` (incl. 2 Dependabot); zero submodules; single remote `origin https://github.com/robertpelloni/dao.git`; empty stash. Tracked: `M dao.db` (parked preservation, SHA256 `AF5A51EC…` byte-identical before/after); untracked relay/report docs + `.sqbak` + `.cdp-tmp/shot-specs.png` untouched (user property).
+- **Version triple VERIFIED live:** `VERSION.md` + `package.json` + CHANGELOG head = 1.1.160. No `.env*` files. No secrets written (scratch login token lived only in process output, auto-redacted).
+- **Gates VERIFIED live:** `build:backend` clean, root `tsc --noEmit` clean, frontend `tsc --noEmit` clean, `npx jest` **331/331 (55 suites, ~105s**, known worker force-exit warning only), `vite build` green (pre-existing >500kB chunk warning only, PWA 10 entries).
+- **Scratch smoke VERIFIED (throwaway :3195, current `dist`, DB backed up + restored):** version match 1.1.160; login ok; QA create 201 (server-side id) + GET read-back FOUND (exact specs body); valid vote 200 with `votesFor: 2`; malformed vote-shape honestly 400 (1.1.160 guard holds); `/treasury/safes` top-level `ledger:'local'`, Main-first, `local:`-only. QA rows lived only on scratch DB. Scratch PID stopped by own PID; `dao.db` SHA256-verified restored.
+- **Edge CDP E2E VERIFIED (isolated headless Edge, Playwright, listeners before navigation; scratch API :3183 + vite dev :5199):** dashboard title `LiquidGov Dashboard`; **7/7 nav anchors CLICKED**; Bridge present; mobile 390px `overflow=0` (no overflow); `?power=off` renders zero `Power view` hits (whitelabel holds); **zero console errors, zero page errors, zero failed requests, zero bad-status**. Cleanup VERIFIED: scratch API/dev stopped by identity-checked PIDs (:3183/:5199 confirmed DOWN); DB SHA256-verified restored; crawl script deleted. Untracked user property untouched.
+- **Shared `:9222` + Muse.ai sweep parked:** shared `:9222` refused loopback (`web_fetch` connect refused 10061); no dao-specific lane verified. No navigation, tab closes, or external posts (user tabs untouched; external post needs Robert + 2-model unanimous consensus).
+- **Gaps:** no new gaps. Still parked for Robert: doctrine ruling, Muse.ai external post + 2-model consensus, next milestone, Dependabot, store creds, Phase 12.2b/12.3d/12.4, `.sqbak` pristine restore.
+
+---
+
 # HANDOFF: 2026-12-23 (loop pass, FULL LEGS GREEN — fetch + gates 331/331 + smoke read-backs + 7/7 isolated Edge crawl, DB preserved)
 
 ## Loop pass (1.1.160 tree, escalated shell; no code change — docs record only)
